@@ -223,12 +223,23 @@ class ModelsActivity : ComponentActivity() {
                         return@LedgerPage
                     }
                     if (sessions) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(enabled = !working, onClick = backToSessions) {
                                 Text(stringResource(R.string.back_to_sessions))
                             }
-                            TextButton(enabled = !working, onClick = { reload++ }) {
-                                Text(stringResource(R.string.note_refresh))
+                            TextButton(
+                                enabled = !working,
+                                onClick = {
+                                    if (inspection?.optJSONObject("session") == null) reload++
+                                    else showNoteActions = !showNoteActions
+                                },
+                            ) {
+                                val label = when {
+                                    inspection?.optJSONObject("session") == null -> R.string.note_refresh
+                                    showNoteActions -> R.string.hide_note_actions
+                                    else -> R.string.note_actions
+                                }
+                                Text(stringResource(label))
                             }
                         }
                     } else {
@@ -276,18 +287,11 @@ class ModelsActivity : ComponentActivity() {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val summary = inspection?.optJSONObject("summary")
                                 val hasText = (inspection?.optJSONArray("lines")?.length() ?: 0) > 0
-                                LedgerPanel(accent = true) {
-                                    SummarySection(
-                                        sessionId, summary, inspection?.optJSONArray("summary_providers"),
-                                        hasText, idle && !working && loadedRevision == reload,
-                                        startRequest = ::startRequest, save = ::saveRevision,
-                                        onSaved = { result = null; reload++ },
-                                    )
-                                }
-                                OutlinedButton(onClick = { showNoteActions = !showNoteActions }) {
-                                    Text(stringResource(if (showNoteActions) R.string.hide_note_actions else R.string.note_actions))
-                                }
+                                val tracks = inspection?.optJSONArray("tracks")
                                 if (showNoteActions) LedgerPanel {
+                                    TextButton(enabled = !working, onClick = { reload++ }) {
+                                        Text(stringResource(R.string.note_refresh))
+                                    }
                                     TextButton(enabled = !working, onClick = { rename = true }) {
                                         Text(stringResource(R.string.session_rename))
                                     }
@@ -299,6 +303,31 @@ class ModelsActivity : ComponentActivity() {
                                             }
                                         }
                                     }
+                                    if (tracks != null && tracks.length() > 0) {
+                                        TextButton(onClick = {
+                                            showAudio = !showAudio
+                                            if (!showAudio && trackFilter != null) {
+                                                trackFilter = null
+                                                after = null
+                                                priorPages.clear()
+                                            }
+                                        }) {
+                                            Text(stringResource(if (showAudio) R.string.note_hide_audio else R.string.note_show_audio))
+                                        }
+                                    }
+                                    if (!textOnly) {
+                                        TextButton(enabled = !working, onClick = { showModels = !showModels }) {
+                                            Text(stringResource(if (showModels) R.string.note_hide_models else R.string.note_show_models))
+                                        }
+                                    }
+                                }
+                                LedgerPanel(accent = true) {
+                                    SummarySection(
+                                        sessionId, summary, inspection?.optJSONArray("summary_providers"),
+                                        hasText, idle && !working && loadedRevision == reload,
+                                        startRequest = ::startRequest, save = ::saveRevision,
+                                        onSaved = { result = null; reload++ },
+                                    )
                                 }
                                 if (rename) {
                                     TextRevisionEditor(title, R.string.session_rename, !working,
@@ -308,19 +337,6 @@ class ModelsActivity : ComponentActivity() {
                                             .put("session_id", sessionId).put("text", value)).also { code ->
                                             if (code == 0) { rename = false; reload++ }
                                         }
-                                    }
-                                }
-                                val tracks = inspection?.optJSONArray("tracks")
-                                if (tracks != null && tracks.length() > 0) {
-                                    TextButton(onClick = {
-                                        showAudio = !showAudio
-                                        if (!showAudio && trackFilter != null) {
-                                            trackFilter = null
-                                            after = null
-                                            priorPages.clear()
-                                        }
-                                    }) {
-                                        Text(stringResource(if (showAudio) R.string.note_hide_audio else R.string.note_show_audio))
                                     }
                                 }
                                 if (showAudio) SessionAudio(tracks, trackFilter,
@@ -377,11 +393,6 @@ class ModelsActivity : ComponentActivity() {
                                             tracks = savedTracks, sourceLanguage = language,
                                         )
                                     }
-                                }
-                            }
-                            if (sessions && !textOnly) {
-                                TextButton(enabled = !working, onClick = { showModels = !showModels }) {
-                                    Text(stringResource(if (showModels) R.string.note_hide_models else R.string.note_show_models))
                                 }
                             }
                             if (!textOnly && (!sessions || showModels)) LanguagePicker(language, !working) { language = it }

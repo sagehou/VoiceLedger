@@ -172,12 +172,14 @@ class AndroidRuntimeSmoke : Instrumentation() {
     private fun captureScreen(intent: Intent, name: String, expected: String) {
         val screen = startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
+            runOnMainSync { check(screen.actionBar == null) { "$name has a platform action bar." } }
             val automation = uiAutomation
             val deadline = SystemClock.elapsedRealtime() + 12_000
             do {
                 val hasContent = containsVisibleText(automation.rootInActiveWindow, expected)
                 if (hasContent || SystemClock.elapsedRealtime() >= deadline) {
                     waitForIdleSync()
+                    automation.waitForIdle(250, 5_000)
                     val image = checkNotNull(automation.takeScreenshot()) { "$name screenshot unavailable." }
                     try {
                         File(targetContext.cacheDir, "ui-$name.png").outputStream().use {

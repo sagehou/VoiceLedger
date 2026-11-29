@@ -45,6 +45,9 @@ timeout 220s bash -c '
 adb shell -T getprop ro.product.cpu.abilist | tee artifacts/android-emulator-abis.txt | grep -q arm64-v8a
 adb shell -T settings put system screen_off_timeout 1800000
 adb shell -T wm dismiss-keyguard
+adb shell -T settings put global window_animation_scale 0
+adb shell -T settings put global transition_animation_scale 0
+adb shell -T settings put global animator_duration_scale 0
 apk="${1:-app/build/outputs/apk/debug/app-debug.apk}"
 seed_apk="${2:-$RUNNER_TEMP/voiceledger-upgrade-base.apk}"
 version_code() {
