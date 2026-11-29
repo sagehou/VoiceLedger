@@ -173,11 +173,10 @@ class AndroidRuntimeSmoke : Instrumentation() {
         val screen = startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             val automation = uiAutomation
-            val deadline = SystemClock.elapsedRealtime() + 10_000
-            while (SystemClock.elapsedRealtime() < deadline) {
-                val visible = automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(expected)
-                    ?.any { it.isVisibleToUser && it.text?.contains(expected) == true } == true
-                if (visible) {
+            val deadline = SystemClock.elapsedRealtime() + 12_000
+            do {
+                val hasContent = containsVisibleText(automation.rootInActiveWindow, expected)
+                if (hasContent || SystemClock.elapsedRealtime() >= deadline) {
                     waitForIdleSync()
                     val image = checkNotNull(automation.takeScreenshot()) { "$name screenshot unavailable." }
                     try {
@@ -187,15 +186,21 @@ class AndroidRuntimeSmoke : Instrumentation() {
                     } finally {
                         image.recycle()
                     }
+                    check(hasContent) { "$name did not show the expected control or note." }
                     return
                 }
                 SystemClock.sleep(80)
-            }
-            error("$name did not show the expected control or note.")
+            } while (true)
         } finally {
             runOnMainSync(screen::finish)
             waitForIdleSync()
         }
+    }
+
+    private fun containsVisibleText(node: AccessibilityNodeInfo?, text: String): Boolean {
+        if (node == null || !node.isVisibleToUser) return false
+        if (node.text?.contains(text) == true || node.contentDescription?.contains(text) == true) return true
+        return (0 until node.childCount).any { containsVisibleText(node.getChild(it), text) }
     }
 
     private fun verifyRecording() {

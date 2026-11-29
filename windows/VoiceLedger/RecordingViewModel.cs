@@ -14,6 +14,8 @@ using VoiceLedger.Core;
 
 namespace VoiceLedger;
 
+internal sealed record RecordingSource(SourceMode Mode, string Name);
+
 internal sealed record TrackRow(Guid Id, string Source, string Endpoint, string Status, string Saved, bool CanReconnect);
 
 internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposable
@@ -62,7 +64,13 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
     public LiveLine[] LiveLines { get; private set; } = Array.Empty<LiveLine>();
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public SourceMode[] Modes { get; } = Enum.GetValues<SourceMode>();
+    internal static IReadOnlyList<RecordingSource> SourceChoices { get; } =
+    [
+        new(SourceMode.Mic, "Microphone"),
+        new(SourceMode.System, "System audio"),
+        new(SourceMode.Both, "Microphone and system audio"),
+    ];
+    public IReadOnlyList<RecordingSource> Modes => SourceChoices;
     public IReadOnlyList<CaptureEndpoint> Microphones { get; private set; } = Array.Empty<CaptureEndpoint>();
     public IReadOnlyList<CaptureEndpoint> RenderEndpoints { get; private set; } = Array.Empty<CaptureEndpoint>();
     public IReadOnlyList<TrackRow> Tracks => rows;
@@ -108,8 +116,9 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
     public bool CanSelect => !busy && !Active;
     public bool CanSelectMic => CanSelect && mode != SourceMode.System;
     public bool CanSelectSystem => CanSelect && mode != SourceMode.Mic;
-    public bool CanStart => CanSelect && store is not null && playback is null && (mode == SourceMode.System || mic?.IsAvailable == true)
-        && (mode == SourceMode.Mic || system?.IsAvailable == true);
+    public bool CanStart => CanSelect && store is not null && playback is null && !EndpointUnavailable;
+    private bool EndpointUnavailable => (ShowMicrophone && mic?.IsAvailable != true)
+        || (ShowSystemEndpoint && system?.IsAvailable != true);
     public bool ShowStartRecording => !Active;
     public bool ShowPauseRecording => session?.State == SessionState.Recording;
     public bool ShowResumeRecording => Active && session!.Tracks.Any(track => track.Core.State == TrackState.Paused);
@@ -123,13 +132,19 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         SessionState.Preparing => "Preparing",
         SessionState.Completed => "Saved",
         SessionState.Interrupted => "Interrupted",
-        _ => busy ? "Preparing" : "Ready",
+        _ when busy => "Preparing",
+        _ when EndpointUnavailable => "Check audio source",
+        _ => "Ready",
     };
     public string? CaptureMessage
     {
         get
         {
             string message = Status;
+            if (message == "Ready" && EndpointUnavailable)
+            {
+                return "Select an available audio device below.";
+            }
             return message == CaptureState || message == session?.State.ToString() ? null : message;
         }
     }

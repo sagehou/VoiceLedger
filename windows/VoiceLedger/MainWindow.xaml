@@ -162,7 +162,8 @@
           <Border Style="{StaticResource Panel}">
             <StackPanel>
               <TextBlock Text="Audio source" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
-              <ComboBox x:Name="ModeSelector" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"
+              <ComboBox x:Name="ModeSelector" ItemsSource="{Binding Modes}" DisplayMemberPath="Name" SelectedValuePath="Mode"
+                        SelectedValue="{Binding Mode}"
                         AutomationProperties.Name="Audio source" IsEnabled="{Binding CanSelect}" />
               <Label Content="_Microphone" Target="{Binding ElementName=MicSelector}" Padding="0,8,0,4"
                      Visibility="{Binding ShowMicrophone, Converter={StaticResource VisibleWhen}}" />

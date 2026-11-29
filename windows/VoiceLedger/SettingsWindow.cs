@@ -16,7 +16,12 @@ internal sealed class SettingsWindow : Window
     private readonly StackPanel form = new() { Margin = new Thickness(24, 0, 24, 16), MaxWidth = 720 };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly RecordingViewModel recording;
-    private readonly ComboBox source = new() { ItemsSource = Enum.GetValues<SourceMode>() };
+    private readonly ComboBox source = new()
+    {
+        ItemsSource = RecordingViewModel.SourceChoices,
+        DisplayMemberPath = nameof(RecordingSource.Name),
+        SelectedValuePath = nameof(RecordingSource.Mode),
+    };
     private readonly ComboBox microphone = new() { DisplayMemberPath = nameof(DeviceChoice.Name) };
     private readonly ComboBox system = new() { DisplayMemberPath = nameof(DeviceChoice.Name) };
     private readonly ComboBox language = new() { ItemsSource = SpeechWorker.Languages };
@@ -95,7 +100,7 @@ internal sealed class SettingsWindow : Window
         RecordingDefaults saved = snapshot.Preferences.Recording;
         var recordingFields = new StackPanel();
         recordingFields.Children.Add(LedgerUi.Heading("Recording and language"));
-        source.SelectedItem = Enum.Parse<SourceMode>(saved.SourceMode, ignoreCase: true);
+        source.SelectedValue = Enum.Parse<SourceMode>(saved.SourceMode, ignoreCase: true);
         Field(recordingFields, "Default recording source", source);
         LoadDevices(microphone, recording.Microphones, saved.MicrophoneId);
         Field(recordingFields, "Default microphone", microphone);
@@ -215,7 +220,7 @@ internal sealed class SettingsWindow : Window
         {
             Recording = snapshot.Preferences.Recording with
             {
-                SourceMode = ((SourceMode)source.SelectedItem).ToString().ToLowerInvariant(),
+                SourceMode = ((SourceMode)source.SelectedValue).ToString().ToLowerInvariant(),
                 MicrophoneId = (microphone.SelectedItem as DeviceChoice)?.Id,
                 SystemId = (system.SelectedItem as DeviceChoice)?.Id,
                 LiveTranscription = live.IsChecked == true,

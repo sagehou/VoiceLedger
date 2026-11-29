@@ -68,14 +68,16 @@ instrument() {
 }
 
 instrument | tee artifacts/android-runtime.log
+for screen in recording settings sessions note; do
+    if adb shell -T run-as com.voiceledger.app test -s "cache/ui-$screen.png"; then
+        adb exec-out run-as com.voiceledger.app cat "cache/ui-$screen.png" > "artifacts/android-ui-$screen.png"
+        test -s "artifacts/android-ui-$screen.png"
+    fi
+done
 for stage in recording recording_pause_resume settings workspace device_profile sensevoice_memory model_download; do
     grep -Fx "INSTRUMENTATION_RESULT: $stage=passed" artifacts/android-runtime.log
 done
 grep -Fx 'INSTRUMENTATION_CODE: -1' artifacts/android-runtime.log
-for screen in recording settings sessions note; do
-    adb exec-out run-as com.voiceledger.app cat "cache/ui-$screen.png" > "artifacts/android-ui-$screen.png"
-    test -s "artifacts/android-ui-$screen.png"
-done
 
 timeout 45s bash -c '
     until [[ "$(adb shell -T id -u 2>/dev/null)" == 0 ]]; do

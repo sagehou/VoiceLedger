@@ -134,29 +134,4 @@
     <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
   </Style>
-
-  <Style TargetType="TextBox">
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Padding" Value="8,5" />
-    <Setter Property="Background" Value="{DynamicResource PaperBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style TargetType="PasswordBox">
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Padding" Value="8,5" />
-    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style TargetType="ComboBox">
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Padding" Value="9,4" />
-    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style TargetType="CheckBox">
-    <Setter Property="MinHeight" Value="24" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
 </ResourceDictionary>

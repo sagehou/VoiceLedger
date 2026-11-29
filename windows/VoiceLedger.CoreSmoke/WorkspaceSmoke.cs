@@ -64,7 +64,11 @@ internal static class WorkspaceSmoke
         using (var drawing = visual.RenderOpen())
         {
             drawing.DrawRectangle(window.Background, null, bounds);
-            drawing.DrawRectangle(new VisualBrush(content), null, bounds);
+            drawing.DrawRectangle(new VisualBrush(content)
+            {
+                ViewboxUnits = BrushMappingMode.Absolute,
+                Viewbox = bounds,
+            }, null, bounds);
         }
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(bounds.Width), (int)Math.Ceiling(bounds.Height),
             96, 96, PixelFormats.Pbgra32);
