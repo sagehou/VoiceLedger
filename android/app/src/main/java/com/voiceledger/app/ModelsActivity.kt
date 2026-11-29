@@ -178,7 +178,7 @@ class ModelsActivity : ComponentActivity() {
                     if (browsing) {
                         LedgerTitle(stringResource(R.string.sessions))
                         val focus = LocalFocusManager.current
-                        val submit = {
+                        val submit: () -> Unit = {
                             focus.clearFocus()
                             requestedSearch = search
                             reload++
