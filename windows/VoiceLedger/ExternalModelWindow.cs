@@ -23,7 +23,17 @@ internal sealed class ExternalModelWindow : Window
         SizeToContent = SizeToContent.Height;
         MaxHeight = SystemParameters.WorkArea.Height - 32;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Content = new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        LedgerUi.StyleWindow(this);
+        var layout = new DockPanel();
+        var footer = new StackPanel { Margin = new Thickness(18, 10, 18, 15) };
+        var footerSurface = new Border { Child = footer, BorderThickness = new Thickness(0, 1, 0, 0) };
+        footerSurface.SetResourceReference(Border.BackgroundProperty, "PaperBrush");
+        footerSurface.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        DockPanel.SetDock(footerSurface, Dock.Bottom);
+        layout.Children.Add(footerSurface);
+        layout.Children.Add(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        Content = layout;
+        fields.Children.Add(LedgerUi.Heading(Title));
 
         var tracks = new ComboBox
         {
@@ -61,20 +71,17 @@ internal sealed class ExternalModelWindow : Window
         fields.Children.Add(status);
         bool savedKeyUnavailable = false;
 
-        fields.Children.Add(new TextBlock
-        {
-            Text = summary
-                ? "Saved transcript text will be sent to the service above, in parts for long sessions. Check its data handling and billing terms."
-                : "Audio from the selected track will be sent to the service above. Check its data handling and billing terms.",
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 16, 0, 10),
-        });
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var send = new Button { Content = summary ? "Send text and generate" : "Send audio for transcription", Padding = new Thickness(9, 5, 9, 5) };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(8, 0, 0, 0) };
+        var notice = LedgerUi.Caption(summary
+            ? "Saved transcript text will be sent to the selected service, in parts for long sessions. Check its data handling and billing terms."
+            : "Audio from the selected track will be sent to the selected service. Check its data handling and billing terms.");
+        notice.Margin = new Thickness(0, 0, 0, 10);
+        footer.Children.Add(notice);
+        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        var send = LedgerUi.Primary(new Button { Content = summary ? "Send text and generate" : "Send audio for transcription" });
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
         buttons.Children.Add(send);
         buttons.Children.Add(cancel);
-        fields.Children.Add(buttons);
+        footer.Children.Add(buttons);
 
         void Refresh()
         {

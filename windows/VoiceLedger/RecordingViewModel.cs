@@ -54,8 +54,10 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         }
     }
     public bool CanConfigureSpeech => CanSelect && LiveEnabled;
+    public bool ShowLiveTranscript => liveWorker is not null || liveStatus is not null || LiveLines.Length > 0;
+    public string? LiveSetupStatus => LiveEnabled ? liveSetup : null;
     private string? liveStatus;
-    public string? LiveStatus => liveStatus ?? (LiveEnabled ? liveSetup : null);
+    public string? LiveStatus => liveStatus;
     public string? LiveTranslationStatus { get; private set; }
     public LiveLine[] LiveLines { get; private set; } = Array.Empty<LiveLine>();
 
@@ -108,6 +110,29 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
     public bool CanSelectSystem => CanSelect && mode != SourceMode.Mic;
     public bool CanStart => CanSelect && store is not null && playback is null && (mode == SourceMode.System || mic?.IsAvailable == true)
         && (mode == SourceMode.Mic || system?.IsAvailable == true);
+    public bool ShowStartRecording => !Active;
+    public bool ShowPauseRecording => session?.State == SessionState.Recording;
+    public bool ShowResumeRecording => Active && session!.Tracks.Any(track => track.Core.State == TrackState.Paused);
+    public bool ShowMicrophone => mode != SourceMode.System;
+    public bool ShowSystemEndpoint => mode != SourceMode.Mic;
+    public string CaptureState => session?.State switch
+    {
+        SessionState.Recording => "Recording",
+        SessionState.Paused => "Paused",
+        SessionState.Stopping => "Saving audio",
+        SessionState.Preparing => "Preparing",
+        SessionState.Completed => "Saved",
+        SessionState.Interrupted => "Interrupted",
+        _ => busy ? "Preparing" : "Ready",
+    };
+    public string? CaptureMessage
+    {
+        get
+        {
+            string message = Status;
+            return message == CaptureState || message == session?.State.ToString() ? null : message;
+        }
+    }
     public bool CanPause => !busy && session?.State == SessionState.Recording;
     public bool CanResume => !busy && Active && session!.Tracks.Any(track => track.Core.State == TrackState.Paused);
     public bool CanStop => !busy && Active;
@@ -345,7 +370,7 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         {
             liveSetup = "Could not check the transcription model.";
         }
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LiveStatus)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LiveSetupStatus)));
     }
 
     private async Task WatchSpeechAsync(RecordingSession recording, string language, bool translate)

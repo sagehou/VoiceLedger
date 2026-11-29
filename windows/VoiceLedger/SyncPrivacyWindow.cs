@@ -42,7 +42,9 @@ internal sealed class SyncPrivacyWindow : Window
         Height = 580;
         MinWidth = 320;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        LedgerUi.StyleWindow(this);
         Content = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        form.Children.Add(LedgerUi.Heading("Sync & privacy", page: true));
         form.Children.Add(keyStatus);
         form.Children.Add(keyActions);
         AutomationProperties.SetName(shownKey, "Recovery key");

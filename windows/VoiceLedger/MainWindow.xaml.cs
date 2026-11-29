@@ -40,6 +40,7 @@ public partial class MainWindow : Window
         SystemEvents.PowerModeChanged += PowerModeChanged;
     }
 
+    private void FocusRecording(object sender, RoutedEventArgs e) => RecordingScroll.ScrollToTop();
     private async void RefreshDevices(object sender, RoutedEventArgs e) => await viewModel.InitializeAsync(initial: false);
     private async void StartRecording(object sender, RoutedEventArgs e) => await viewModel.StartAsync();
     private async void PauseRecording(object sender, RoutedEventArgs e) => await viewModel.PauseAsync();

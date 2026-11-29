@@ -1,4 +1,14 @@
 <resources>
+    <string name="session_search_action">Search</string>
+    <string name="session_clear_search">Clear search</string>
+    <string name="session_has_transcript">Transcript saved</string>
+    <plurals name="session_audio_missing">
+        <item quantity="one">%d missing audio segment</item>
+        <item quantity="other">%d missing audio segments</item>
+    </plurals>
+    <string name="note_actions">Note actions</string>
+    <string name="hide_note_actions">Hide note actions</string>
+    <string name="note_edit_segment">Edit segment</string>
     <string name="session_note">Session note</string>
     <string name="note_open_saved">Open recording note</string>
     <string name="note_refresh">Refresh note</string>

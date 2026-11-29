@@ -18,6 +18,7 @@ internal sealed class ServiceProfileWindow : Window
         MaxHeight = SystemParameters.WorkArea.Height;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        LedgerUi.StyleWindow(this);
         var fields = new StackPanel { Margin = new Thickness(18) };
         Content = new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var name = new TextBox { MaxLength = 64, Text = previous?.Name ?? "" };

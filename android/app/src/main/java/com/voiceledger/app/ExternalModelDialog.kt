@@ -8,6 +8,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -125,12 +128,13 @@ internal fun ExternalModelDialog(
                     if (savedKeyUnavailable) Text(stringResource(R.string.external_key_unavailable),
                         color = MaterialTheme.colorScheme.error)
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(stringResource(if (summary) R.string.summary_disclosure else R.string.external_disclosure),
-                    style = MaterialTheme.typography.bodySmall)
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = enabled && (summary || (language != null && trackId != null)) && baseUrl.isNotBlank() && model.isNotBlank()
                     && (key.isNotBlank() || (!savedKeyUnavailable && (profile?.protectedKey != null || custom))),
                 onClick = {
@@ -139,7 +143,7 @@ internal fun ExternalModelDialog(
                         try { ServiceKey.open(profile, address) }
                         catch (_: Exception) {
                             savedKeyUnavailable = true
-                            return@TextButton
+                            return@Button
                         }
                     } else key.trim()
                     val settings = JSONObject()
@@ -164,8 +168,8 @@ internal fun ExternalChoice(
     label: String, value: String?, choices: Map<String, String>, enabled: Boolean = true, select: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton(enabled = enabled, onClick = { expanded = true }) {
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(enabled = enabled, onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Text(value?.let(choices::get)?.let { stringResource(R.string.external_choice, label, it) } ?: label)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

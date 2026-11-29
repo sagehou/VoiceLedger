@@ -5,16 +5,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -46,6 +45,7 @@ import kotlinx.coroutines.withContext
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val store = PreferencesStore(applicationContext)
         setContent {
             var snapshot by remember { mutableStateOf<PreferencesSnapshot?>(null) }
@@ -54,36 +54,33 @@ class SettingsActivity : ComponentActivity() {
                 snapshot = withContext(Dispatchers.IO) { runCatching { store.read() }.getOrNull() }
                 failure = snapshot == null
             }
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge)
-                        TextButton(onClick = { startActivity(Intent(this@SettingsActivity, ModelsActivity::class.java)) }) {
-                            Text(stringResource(R.string.models))
-                        }
-                        TextButton(onClick = { startActivity(Intent(this@SettingsActivity, SyncPrivacyActivity::class.java)) }) {
-                            Text(stringResource(R.string.sync_privacy))
-                        }
-                        val loaded = snapshot
-                        if (loaded == null) {
-                            Text(stringResource(if (failure) R.string.settings_load_error else R.string.settings_loading))
-                        } else SettingsForm(loaded, store) {
-                            setResult(RESULT_OK)
-                            finish()
-                        }
-
+            VoiceLedgerTheme {
+                val loaded = snapshot
+                if (loaded == null) {
+                    LedgerPage(page = WorkspacePage.Settings, navigate = { openWorkspace(it) }) {
+                        LedgerTitle(stringResource(R.string.settings))
+                        Text(stringResource(if (failure) R.string.settings_load_error else R.string.settings_loading))
                     }
-                }
+                } else SettingsForm(
+                    loaded, store, navigate = { openWorkspace(it) },
+                    openModels = { startActivity(Intent(this@SettingsActivity, ModelsActivity::class.java)) },
+                    openSync = { startActivity(Intent(this@SettingsActivity, SyncPrivacyActivity::class.java)) },
+                    onSaved = ::finish,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SettingsForm(snapshot: PreferencesSnapshot, store: PreferencesStore, onSaved: () -> Unit) {
+private fun SettingsForm(
+    snapshot: PreferencesSnapshot,
+    store: PreferencesStore,
+    navigate: (WorkspacePage) -> Unit,
+    openModels: () -> Unit,
+    openSync: () -> Unit,
+    onSaved: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var preferences by remember(snapshot) { mutableStateOf(snapshot.preferences) }
     var selectedService by remember { mutableStateOf(preferences.services.firstOrNull()?.id) }
@@ -93,92 +90,116 @@ private fun SettingsForm(snapshot: PreferencesSnapshot, store: PreferencesStore,
     var error by remember { mutableStateOf<Int?>(null) }
     BackHandler(enabled = saving) {}
     val recording = preferences.recording
-    val model = LiveAsrModel.entries.firstOrNull { it.id == recording.liveModelId } ?: LiveAsrModel.Whisper
-    Text(stringResource(R.string.settings_recording), style = MaterialTheme.typography.titleLarge)
-    RecordingOption(R.string.settings_live_transcription, recording.liveTranscription, !saving) {
-        preferences = preferences.copy(recording = recording.copy(liveTranscription = it))
-    }
-    LanguagePicker(recording.language, enabled = !saving, label = R.string.settings_language) {
-        preferences = preferences.copy(recording = recording.copy(language = it))
-    }
-    LiveModelPicker(model, enabled = !saving) { preferences = preferences.copy(recording = recording.copy(liveModelId = it.id)) }
-    RecordingOption(R.string.settings_live_translation, recording.liveTranslation, !saving) {
-        preferences = preferences.copy(recording = recording.copy(liveTranslation = it))
-    }
-
-    Text(stringResource(R.string.settings_external_models), style = MaterialTheme.typography.titleLarge)
     val services = preferences.services
-    val selected = services.firstOrNull { it.id == selectedService }
-    if (services.isEmpty()) {
-        Text(stringResource(R.string.settings_no_services))
-    } else {
-        ExternalChoice(stringResource(R.string.settings_services), selectedService, services.associate { it.id to it.name }, !saving) {
-            selectedService = it
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(enabled = !saving && services.size < snapshot.serviceLimit, onClick = {
-            editTarget = null
-            editing = true
-        }) { Text(stringResource(R.string.settings_add_service)) }
-        if (selected != null) {
-            TextButton(enabled = !saving, onClick = {
-                editTarget = selected
-                editing = true
-            }) { Text(stringResource(R.string.settings_edit_service)) }
-            TextButton(enabled = !saving, onClick = {
-                val remaining = services.filter { it.id != selected.id }
-                preferences = preferences.copy(
-                    services = remaining,
-                    transcription = preferences.transcription?.takeUnless { it.serviceId == selected.id },
-                    summary = preferences.summary?.takeUnless { it.serviceId == selected.id },
-                )
-                selectedService = remaining.firstOrNull()?.id
-            }) { Text(stringResource(R.string.settings_remove_service)) }
-        }
-    }
-    if (editing) {
-        ServiceProfileDialog(snapshot.transcriptionProviders, editTarget, onDismiss = { editing = false }) { profile ->
-            val previous = editTarget
-            preferences = if (previous == null) preferences.copy(services = services + profile)
-            else preferences.copy(
-                services = services.map { if (it.id == profile.id) profile else it },
-                transcription = replaceProvider(preferences.transcription, previous, profile, snapshot.transcriptionProviders),
-                summary = replaceProvider(preferences.summary, previous, profile, snapshot.summaryProviders),
-            )
-            selectedService = profile.id
-            editing = false
-        }
-    }
-    ModelDefaultField(R.string.settings_transcription_default, preferences.transcription, services,
-        snapshot.transcriptionProviders, !saving) { preferences = preferences.copy(transcription = it) }
-    ModelDefaultField(R.string.settings_summary_default, preferences.summary, services,
-        snapshot.summaryProviders, !saving) { preferences = preferences.copy(summary = it) }
-
-    error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-    Button(enabled = !saving, onClick = {
-        saving = true
-        error = null
-        val updated = preferences
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) { store.save(updated) }
-                onSaved()
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (failure: CoreException) {
-                error = when (failure.code) {
-                    -39 -> R.string.settings_conflict
-                    -41 -> R.string.settings_invalid
-                    else -> R.string.settings_save_error
+    val model = LiveAsrModel.entries.firstOrNull { it.id == recording.liveModelId } ?: LiveAsrModel.Whisper
+    val footer: @Composable () -> Unit = {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 7.dp)) {
+                    error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                    Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), onClick = {
+                        saving = true
+                        error = null
+                        val updated = preferences
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { store.save(updated) }
+                                onSaved()
+                            } catch (failure: CancellationException) {
+                                throw failure
+                            } catch (failure: CoreException) {
+                                error = when (failure.code) {
+                                    -39 -> R.string.settings_conflict
+                                    -41 -> R.string.settings_invalid
+                                    else -> R.string.settings_save_error
+                                }
+                            } catch (_: Exception) {
+                                error = R.string.settings_save_error
+                            } catch (_: LinkageError) {
+                                error = R.string.settings_save_error
+                            } finally { saving = false }
+                        }
+                    }) { Text(stringResource(if (saving) R.string.settings_saving else R.string.settings_save)) }
                 }
-            } catch (_: Exception) {
-                error = R.string.settings_save_error
-            } catch (_: LinkageError) {
-                error = R.string.settings_save_error
-            } finally { saving = false }
+            }
         }
-    }) { Text(stringResource(if (saving) R.string.settings_saving else R.string.settings_save)) }
+    }
+    LedgerPage(page = WorkspacePage.Settings, navigate = navigate, navigationEnabled = !saving, footer = footer) {
+        LedgerTitle(stringResource(R.string.settings))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(enabled = !saving, onClick = openModels, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.local_models))
+            }
+            OutlinedButton(enabled = !saving, onClick = openSync, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.sync_privacy))
+            }
+        }
+        LedgerPanel {
+            LedgerSectionTitle(stringResource(R.string.settings_recording))
+            RecordingOption(R.string.settings_live_transcription, recording.liveTranscription, !saving) {
+                preferences = preferences.copy(recording = recording.copy(liveTranscription = it))
+            }
+            LanguagePicker(recording.language, enabled = !saving, label = R.string.settings_language) {
+                preferences = preferences.copy(recording = recording.copy(language = it))
+            }
+            LiveModelPicker(model, enabled = !saving) { preferences = preferences.copy(recording = recording.copy(liveModelId = it.id)) }
+            RecordingOption(R.string.settings_live_translation, recording.liveTranslation, !saving) {
+                preferences = preferences.copy(recording = recording.copy(liveTranslation = it))
+            }
+        }
+        LedgerPanel {
+            LedgerSectionTitle(stringResource(R.string.settings_external_models))
+            val selected = services.firstOrNull { it.id == selectedService }
+            if (services.isEmpty()) {
+                Text(stringResource(R.string.settings_no_services))
+            } else {
+                ExternalChoice(stringResource(R.string.settings_services), selectedService, services.associate { it.id to it.name }, !saving) {
+                    selectedService = it
+                }
+            }
+            OutlinedButton(enabled = !saving && services.size < snapshot.serviceLimit, onClick = {
+                editTarget = null
+                editing = true
+            }) { Text(stringResource(R.string.settings_add_service)) }
+            if (selected != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(enabled = !saving, onClick = {
+                    editTarget = selected
+                    editing = true
+                }) { Text(stringResource(R.string.settings_edit_service)) }
+                TextButton(enabled = !saving, onClick = {
+                    val remaining = services.filter { it.id != selected.id }
+                    preferences = preferences.copy(
+                        services = remaining,
+                        transcription = preferences.transcription?.takeUnless { it.serviceId == selected.id },
+                        summary = preferences.summary?.takeUnless { it.serviceId == selected.id },
+                    )
+                    selectedService = remaining.firstOrNull()?.id
+                }) { Text(stringResource(R.string.settings_remove_service)) }
+            }
+            if (editing) {
+                ServiceProfileDialog(snapshot.transcriptionProviders, editTarget, onDismiss = { editing = false }) { profile ->
+                    val previous = editTarget
+                    preferences = if (previous == null) preferences.copy(services = services + profile)
+                    else preferences.copy(
+                        services = services.map { if (it.id == profile.id) profile else it },
+                        transcription = replaceProvider(preferences.transcription, previous, profile, snapshot.transcriptionProviders),
+                        summary = replaceProvider(preferences.summary, previous, profile, snapshot.summaryProviders),
+                    )
+                    selectedService = profile.id
+                    editing = false
+                }
+            }
+        }
+        if (services.isNotEmpty()) LedgerPanel {
+            LedgerSectionTitle(stringResource(R.string.settings_default_models))
+            ModelDefaultField(R.string.settings_transcription_default, preferences.transcription, services,
+                snapshot.transcriptionProviders, !saving) { preferences = preferences.copy(transcription = it) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ModelDefaultField(R.string.settings_summary_default, preferences.summary, services,
+                snapshot.summaryProviders, !saving) { preferences = preferences.copy(summary = it) }
+        }
+    }
 }
 
 @Composable

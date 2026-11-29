@@ -1,4 +1,7 @@
 <resources>
+    <string name="recording_page">Recording</string>
+    <string name="recording_ready">Ready</string>
+    <string name="live_transcript_section">Live transcript</string>
     <string name="app_name">VoiceLedger</string>
     <string name="recording_channel">Microphone recording</string>
     <string name="recording_notification">VoiceLedger is recording</string>

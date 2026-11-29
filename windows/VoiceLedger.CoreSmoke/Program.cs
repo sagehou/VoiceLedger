@@ -8,6 +8,12 @@ if (args.Length == 4 && args[0] == "--live-speech")
     return;
 }
 
+if (args.Length == 2 && args[0] == "--workspace")
+{
+    VoiceLedger.WorkspaceSmoke.Run(args[1]);
+    return;
+}
+
 if (args.Length != 2)
 {
     throw new ArgumentException("Supply the ABI fixture and the generated domain fixture directory.");

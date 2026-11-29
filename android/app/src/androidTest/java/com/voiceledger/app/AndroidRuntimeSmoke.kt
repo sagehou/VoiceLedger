@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
@@ -82,6 +83,9 @@ class AndroidRuntimeSmoke : Instrumentation() {
             stage = "settings"
             verifySettings()
             result.putString(stage, "passed")
+            stage = "workspace"
+            verifyWorkspace()
+            result.putString(stage, "passed")
             stage = "device_profile"
             DeviceProfiler.capture(app)
             val profile = JSONObject(File(app.noBackupFilesDir, "device-profile-v1.json").readText())
@@ -146,24 +150,75 @@ class AndroidRuntimeSmoke : Instrumentation() {
         }
     }
 
+    private fun verifyWorkspace() {
+        val app = targetContext
+        captureScreen(Intent(app, MainActivity::class.java), "recording", app.getString(R.string.start_recording))
+        captureScreen(Intent(app, SettingsActivity::class.java), "settings", app.getString(R.string.settings_save))
+
+        val recordings = File(app.filesDir, "recordings")
+        val sessionId = writeSmokeRecording(recordings)
+        fun saveNote(action: JSONObject) {
+            NativeCore.speechRequest(speechRequest(app, action.put("session_id", sessionId)))
+        }
+        val title = "Weekly planning"
+        val summary = "The team agreed to review the draft on Thursday."
+        saveNote(JSONObject().put("op", "rename_session").put("text", title))
+        saveNote(JSONObject().put("op", "save_summary").put("expected_revision_id", JSONObject.NULL).put("text", summary))
+        val sessions = Intent(app, ModelsActivity::class.java).putExtra("sessions", true)
+        captureScreen(Intent(sessions), "sessions", title)
+        captureScreen(sessions.putExtra("session_id", sessionId), "note", summary)
+    }
+
+    private fun captureScreen(intent: Intent, name: String, expected: String) {
+        val screen = startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            val automation = uiAutomation
+            val deadline = SystemClock.elapsedRealtime() + 10_000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val visible = automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(expected)
+                    ?.any { it.isVisibleToUser && it.text?.contains(expected) == true } == true
+                if (visible) {
+                    waitForIdleSync()
+                    val image = checkNotNull(automation.takeScreenshot()) { "$name screenshot unavailable." }
+                    try {
+                        File(targetContext.cacheDir, "ui-$name.png").outputStream().use {
+                            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                        }
+                    } finally {
+                        image.recycle()
+                    }
+                    return
+                }
+                SystemClock.sleep(80)
+            }
+            error("$name did not show the expected control or note.")
+        } finally {
+            runOnMainSync(screen::finish)
+            waitForIdleSync()
+        }
+    }
+
     private fun verifyRecording() {
         val root = File(targetContext.cacheDir, "recording-smoke-${UUID.randomUUID()}")
         try {
-            AudioLibrary(root).use { library ->
-                val conflict = runCatching { AudioLibrary(root).close() }.exceptionOrNull()
-                check(conflict is CoreException && conflict.code == -21) { "Expected a single recording writer." }
-                RecordingManifest(library) { _, _ -> }.use { manifest ->
-                    manifest.prepare(0)
-                    manifest.beginStream(0, null)
-                    val time = CaptureTimeline(0).next(PACKET_FRAMES, 20_000_000, null)
-                    manifest.append(ShortArray(PACKET_FRAMES) { (it % 40 * 100).toShort() }, time)
-                    val saved = manifest.finish(StopRequest(CaptureEnd.User, time.endNs))
-                    check(saved.chunks == 1)
-                }
-            }
+            writeSmokeRecording(root)
             check(recoverLibrary(root).first?.chunks == 1) { "Committed audio missing after reopen." }
         } finally {
             root.deleteRecursively()
+        }
+    }
+
+    private fun writeSmokeRecording(root: File): String = AudioLibrary(root).use { library ->
+        val conflict = runCatching { AudioLibrary(root).close() }.exceptionOrNull()
+        check(conflict is CoreException && conflict.code == -21) { "Expected a single recording writer." }
+        RecordingManifest(library) { _, _ -> }.use { manifest ->
+            manifest.prepare(0)
+            manifest.beginStream(0, null)
+            val time = CaptureTimeline(0).next(PACKET_FRAMES, 20_000_000, null)
+            manifest.append(ShortArray(PACKET_FRAMES) { (it % 40 * 100).toShort() }, time)
+            val saved = manifest.finish(StopRequest(CaptureEnd.User, time.endNs))
+            check(saved.chunks == 1)
+            manifest.sessionId
         }
     }
 

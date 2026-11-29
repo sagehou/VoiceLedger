@@ -8,22 +8,26 @@ import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,12 +39,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -72,9 +80,6 @@ class MainActivity : ComponentActivity() {
     private var startRequested = false
     private var pendingSpeech: LiveSpeechOptions? = null
     private var liveModels by mutableStateOf<Map<LiveAsrModel, String>>(emptyMap())
-    private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) preferences = PreferencesStore(this).readOrDefault()
-    }
     private val microphonePermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (startRequested) {
@@ -90,42 +95,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        preferences = PreferencesStore(this).readOrDefault()
+        enableEdgeToEdge()
         RecordingService.createChannel(this)
         RecordingService.recoverOnLaunch(this)
         setContent {
             val status by RecordingStatusStore.state.collectAsState()
             val liveSpeech by LiveSpeech.state.collectAsState()
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(Modifier.safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
-                        RecordingScreen(
-                            status, liveSpeech, liveModels, preferences.recording, preferences.revision,
-                            start = ::requestStart,
-                            stop = { RecordingService.stop(this@MainActivity) },
-                            pause = { RecordingService.pause(this@MainActivity) },
-                            resume = {
-                                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                                    RecordingService.resume(this@MainActivity)
-                                }
-                            },
-                            openNote = { sessionId ->
-                                startActivity(Intent(this@MainActivity, ModelsActivity::class.java)
-                                    .putExtra("sessions", true).putExtra("session_id", sessionId))
-                            },
-                            openSessions = {
-                                startActivity(Intent(this@MainActivity, ModelsActivity::class.java).putExtra("sessions", true))
-                            },
-                            openSettings = { settings.launch(Intent(this@MainActivity, SettingsActivity::class.java)) },
-                        )
-                    }
-                }
+            VoiceLedgerTheme {
+                RecordingScreen(
+                    status, liveSpeech, liveModels, preferences.recording, preferences.revision,
+                    start = ::requestStart,
+                    stop = { RecordingService.stop(this@MainActivity) },
+                    pause = { RecordingService.pause(this@MainActivity) },
+                    resume = {
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                            RecordingService.resume(this@MainActivity)
+                        }
+                    },
+                    openNote = { sessionId ->
+                        startActivity(Intent(this@MainActivity, ModelsActivity::class.java)
+                            .putExtra("sessions", true).putExtra("session_id", sessionId))
+                    },
+                    navigate = { openWorkspace(it) },
+                )
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        preferences = PreferencesStore(this).readOrDefault()
         lifecycleScope.launch {
             liveModels = withContext(Dispatchers.IO) {
                 LiveAsrModel.entries.associateWith { model ->
@@ -198,9 +197,8 @@ private fun RecordingScreen(
     stop: () -> Unit,
     pause: () -> Unit,
     resume: () -> Unit,
-    openSessions: () -> Unit,
     openNote: (String) -> Unit,
-    openSettings: () -> Unit,
+    navigate: (WorkspacePage) -> Unit,
 ) {
     var transcribe by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.liveTranscription) }
     var language by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.language) }
@@ -209,48 +207,32 @@ private fun RecordingScreen(
         mutableStateOf(LiveAsrModel.entries.firstOrNull { it.id == defaults.liveModelId } ?: LiveAsrModel.Whisper)
     }
     val idle = status.phase == RecordingPhase.Idle
-    val recording = status.phase == RecordingPhase.Recording
-    val paused = status.phase == RecordingPhase.Paused
-    Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
-        val phase = when (status.phase) {
-            RecordingPhase.Recovering -> R.string.recovering_recordings
-            RecordingPhase.Preparing -> R.string.preparing_recording
-            RecordingPhase.Recording -> R.string.recording_in_progress
-            RecordingPhase.Pausing -> R.string.pausing_recording
-            RecordingPhase.Paused -> R.string.recording_paused
-            RecordingPhase.Stopping -> R.string.saving_recording
-            RecordingPhase.Idle -> null
-        }
-        phase?.let { Text(stringResource(it)) }
-        if (recording || paused) {
-            Text(DateUtils.formatElapsedTime(status.elapsedNs / SECOND_NS))
-        }
-        status.saved?.let {
-            if (it.chunks > 0) {
-                Text(stringResource(R.string.saved_audio, it.chunks, DateUtils.formatElapsedTime(it.throughNs / SECOND_NS)))
-            } else if (status.phase == RecordingPhase.Idle) {
-                Text(stringResource(R.string.no_saved_audio))
-            }
-            if (it.gaps > 0) Text(stringResource(R.string.saved_gaps, it.gaps))
-            if (it.unknownTail) Text(stringResource(R.string.unknown_tail))
-        }
-        status.recovery?.takeIf { status.phase == RecordingPhase.Idle }?.let {
-            Text(
-                stringResource(
-                    R.string.recovery_report, it.interrupted, it.recoveredChunks,
-                    it.knownTailLossNs / 1_000_000, it.elapsedMs,
-                ),
-            )
+    LedgerPage(page = WorkspacePage.Record, navigate = navigate) {
+        LedgerTitle(stringResource(R.string.recording_page))
+        RecordingCard(status, start = { start(if (transcribe) LiveSpeechOptions(language, translate, model) else null) },
+            stop = stop, pause = pause, resume = resume)
+        status.failure?.message()?.let {
+            Text(stringResource(it), color = MaterialTheme.colorScheme.error)
         }
         if (status.thermal) Text(stringResource(R.string.thermal_pressure))
         if (status.lowMemory) Text(stringResource(R.string.memory_pressure))
-        status.failure?.message()?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-        if (idle) {
+        status.recovery?.takeIf { idle }?.let {
+            Text(stringResource(R.string.recovery_report, it.interrupted, it.recoveredChunks,
+                it.knownTailLossNs / 1_000_000, it.elapsedMs), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (idle) status.saved?.sessionId?.let { sessionId ->
+            OutlinedButton(onClick = { openNote(sessionId) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.note_open_saved))
+            }
+        }
+        if (speech.running || speech.result != null || speech.lines.isNotEmpty() || speech.partials.isNotEmpty()) {
+            LedgerPanel {
+                LedgerSectionTitle(stringResource(R.string.live_transcript_section))
+                LiveTranscript(speech)
+            }
+        }
+        if (idle) LedgerPanel {
+            LedgerSectionTitle(stringResource(R.string.transcript))
             RecordingOption(R.string.live_transcription, transcribe) { transcribe = it }
             if (transcribe) {
                 LiveModelPicker(model) { model = it }
@@ -261,28 +243,84 @@ private fun RecordingScreen(
                     "not_installed" -> R.string.live_install
                     else -> R.string.live_worker_unavailable
                 }
-                modelStatus?.let { Text(stringResource(it)) }
+                modelStatus?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (recording) Button(onClick = pause) { Text(stringResource(R.string.pause_recording)) }
-            if (paused) Button(onClick = resume) { Text(stringResource(R.string.resume_recording)) }
-            if (idle) {
-                Button(onClick = { start(if (transcribe) LiveSpeechOptions(language, translate, model) else null) }) {
-                    Text(stringResource(R.string.start_recording))
-                }
-            } else if (status.phase != RecordingPhase.Recovering) {
-                Button(onClick = stop, enabled = status.phase != RecordingPhase.Stopping) {
-                    Text(stringResource(R.string.stop_recording))
+    }
+}
+
+@Composable
+private fun RecordingCard(status: RecordingStatus, start: () -> Unit, stop: () -> Unit, pause: () -> Unit, resume: () -> Unit) {
+    val phase = status.phase
+    val label = when (phase) {
+        RecordingPhase.Recovering -> R.string.recovering_recordings
+        RecordingPhase.Preparing -> R.string.preparing_recording
+        RecordingPhase.Recording -> R.string.recording_in_progress
+        RecordingPhase.Pausing -> R.string.pausing_recording
+        RecordingPhase.Paused -> R.string.recording_paused
+        RecordingPhase.Stopping -> R.string.saving_recording
+        RecordingPhase.Idle -> R.string.recording_ready
+    }
+    val signal = when (phase) {
+        RecordingPhase.Recording -> Color(0xFFFF8193)
+        RecordingPhase.Paused -> Color(0xFFF4C87E)
+        else -> Color(0xFF9CB1FF)
+    }
+    val caption = Color(0xFFC1CFE9)
+    Surface(
+        Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        color = Color(0xFF172641), contentColor = Color.White,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF293D60), contentColor = Color.White) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Surface(Modifier.size(8.dp), shape = CircleShape, color = signal) {}
+                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
                 }
             }
+            val time = DateUtils.formatElapsedTime(status.elapsedNs / SECOND_NS)
+            Text(
+                if (time.length == 5) "00:$time" else time,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal, fontSize = 43.sp, lineHeight = 52.sp,
+                ),
+            )
+            Text(stringResource(R.string.model_mic), color = caption, style = MaterialTheme.typography.labelLarge)
+            if (phase == RecordingPhase.Idle) {
+                Button(
+                    onClick = start, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3656DB), contentColor = Color.White),
+                ) { Text(stringResource(R.string.start_recording)) }
+            } else if (phase != RecordingPhase.Recovering) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = stop, enabled = phase != RecordingPhase.Stopping, modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFB52A45), contentColor = Color.White,
+                            disabledContainerColor = Color(0xFF293D60), disabledContentColor = caption,
+                        ),
+                    ) { Text(stringResource(R.string.stop_recording)) }
+                    if (phase == RecordingPhase.Recording || phase == RecordingPhase.Paused) {
+                        val paused = phase == RecordingPhase.Paused
+                        Button(
+                            onClick = if (paused) resume else pause,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF293D60), contentColor = Color.White),
+                        ) { Text(stringResource(if (paused) R.string.resume_recording else R.string.pause_recording)) }
+                    }
+                }
+            }
+            status.saved?.let {
+                if (it.chunks > 0) {
+                    Text(stringResource(R.string.saved_audio, it.chunks, DateUtils.formatElapsedTime(it.throughNs / SECOND_NS)),
+                        color = caption, style = MaterialTheme.typography.bodySmall)
+                } else if (phase == RecordingPhase.Idle) {
+                    Text(stringResource(R.string.no_saved_audio), color = caption, style = MaterialTheme.typography.bodySmall)
+                }
+                if (it.gaps > 0) Text(stringResource(R.string.saved_gaps, it.gaps), color = caption)
+                if (it.unknownTail) Text(stringResource(R.string.unknown_tail), color = caption)
+            }
         }
-        if (idle) status.saved?.sessionId?.let { sessionId ->
-            Button(onClick = { openNote(sessionId) }) { Text(stringResource(R.string.note_open_saved)) }
-        }
-        LiveTranscript(speech)
-        Button(onClick = openSessions) { Text(stringResource(R.string.sessions)) }
-        Button(onClick = openSettings) { Text(stringResource(R.string.settings)) }
     }
 }
 
@@ -290,7 +328,7 @@ private fun RecordingScreen(
 internal fun LiveModelPicker(model: LiveAsrModel, enabled: Boolean = true, select: (LiveAsrModel) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Button(enabled = enabled, onClick = { expanded = true }) {
+        OutlinedButton(enabled = enabled, onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.live_model, stringResource(model.label)))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -307,12 +345,13 @@ internal fun LiveModelPicker(model: LiveAsrModel, enabled: Boolean = true, selec
 @Composable
 internal fun RecordingOption(label: Int, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange).padding(8.dp),
+        modifier = Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Checkbox(checked, onCheckedChange = null, enabled = enabled)
-        Text(stringResource(label))
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -344,10 +383,11 @@ private fun LiveTranscript(status: LiveSpeechStatus) {
         }
         else -> R.string.live_resume
     }
-    message?.let { Text(stringResource(it)) }
+    message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     if (status.translationPending) Text(stringResource(R.string.live_translation_pending))
     for (line in status.partials + status.lines.asReversed()) {
-        Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 if (line.language.isEmpty()) stringResource(R.string.live_untagged_partial)
                 else stringResource(
@@ -355,9 +395,11 @@ private fun LiveTranscript(status: LiveSpeechStatus) {
                     stringResource(detectedLanguage(line.language)),
                 ),
                 style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 line.text,
+                style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.semantics {
                     testTag = if (line.partial) LIVE_PARTIAL_TAG else LIVE_FINAL_TAG
                     testTagsAsResourceId = true

@@ -13,7 +13,7 @@ namespace VoiceLedger;
 
 internal sealed class SettingsWindow : Window
 {
-    private readonly StackPanel form = new() { Margin = new Thickness(20) };
+    private readonly StackPanel form = new() { Margin = new Thickness(24, 0, 24, 16), MaxWidth = 720 };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly RecordingViewModel recording;
     private readonly ComboBox source = new() { ItemsSource = Enum.GetValues<SourceMode>() };
@@ -26,6 +26,8 @@ internal sealed class SettingsWindow : Window
     private readonly DefaultPicker transcription = new();
     private readonly DefaultPicker summary = new();
     private readonly List<ServiceProfile> services = new();
+    private readonly TextBlock emptyServices = LedgerUi.Caption("No saved services.");
+    private readonly StackPanel defaults = new();
     private PreferencesSnapshot? original;
     private bool saving;
 
@@ -35,16 +37,25 @@ internal sealed class SettingsWindow : Window
     {
         this.recording = recording;
         Title = "Settings";
-        Width = 620;
-        Height = 700;
-        MinWidth = 350;
+        Width = 660;
+        Height = 740;
+        MinWidth = 420;
+        MinHeight = 400;
         MaxHeight = SystemParameters.WorkArea.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        LedgerUi.StyleWindow(this);
         var layout = new DockPanel();
-        var footer = new StackPanel { Margin = new Thickness(20, 6, 20, 14) };
-        DockPanel.SetDock(footer, Dock.Bottom);
+        var header = LedgerUi.Heading("Settings", page: true);
+        header.Margin = new Thickness(24, 20, 24, 14);
+        DockPanel.SetDock(header, Dock.Top);
+        layout.Children.Add(header);
+        var footer = new StackPanel { Margin = new Thickness(24, 8, 24, 10) };
+        var footerSurface = new Border { Child = footer, BorderThickness = new Thickness(0, 1, 0, 0) };
+        footerSurface.SetResourceReference(Border.BackgroundProperty, "PaperBrush");
+        footerSurface.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        DockPanel.SetDock(footerSurface, Dock.Bottom);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var save = new Button { Content = "Save settings", IsEnabled = false, Padding = new Thickness(10, 5, 10, 5) };
+        var save = LedgerUi.Primary(new Button { Content = "Save settings", IsEnabled = false });
         save.Click += async (_, _) => await SaveAsync(save);
         actions.Children.Add(save);
         actions.Children.Add(new Button
@@ -53,7 +64,7 @@ internal sealed class SettingsWindow : Window
         });
         footer.Children.Add(status);
         footer.Children.Add(actions);
-        layout.Children.Add(footer);
+        layout.Children.Add(footerSurface);
         layout.Children.Add(new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         Content = layout;
         Closing += (_, args) => { if (saving) args.Cancel = true; };
@@ -81,27 +92,31 @@ internal sealed class SettingsWindow : Window
 
     private void Build(PreferencesSnapshot snapshot)
     {
-        RecordingDefaults defaults = snapshot.Preferences.Recording;
-        Heading("Recording and language");
-        source.SelectedItem = Enum.Parse<SourceMode>(defaults.SourceMode, ignoreCase: true);
-        Field(form, "Default recording source", source);
-        LoadDevices(microphone, recording.Microphones, defaults.MicrophoneId);
-        Field(form, "Default microphone", microphone);
-        LoadDevices(system, recording.RenderEndpoints, defaults.SystemId);
-        Field(form, "Default system audio device", system);
-        live.IsChecked = defaults.LiveTranscription;
+        RecordingDefaults saved = snapshot.Preferences.Recording;
+        var recordingFields = new StackPanel();
+        recordingFields.Children.Add(LedgerUi.Heading("Recording and language"));
+        source.SelectedItem = Enum.Parse<SourceMode>(saved.SourceMode, ignoreCase: true);
+        Field(recordingFields, "Default recording source", source);
+        LoadDevices(microphone, recording.Microphones, saved.MicrophoneId);
+        Field(recordingFields, "Default microphone", microphone);
+        LoadDevices(system, recording.RenderEndpoints, saved.SystemId);
+        Field(recordingFields, "Default system audio device", system);
+        live.IsChecked = saved.LiveTranscription;
         live.Margin = new Thickness(0, 10, 0, 6);
-        form.Children.Add(live);
-        language.SelectedIndex = SpeechWorker.LanguageIndex(defaults.Language);
-        Field(form, "Default transcription language", language);
-        translate.IsChecked = defaults.LiveTranslation;
+        recordingFields.Children.Add(live);
+        language.SelectedIndex = SpeechWorker.LanguageIndex(saved.Language);
+        Field(recordingFields, "Default transcription language", language);
+        translate.IsChecked = saved.LiveTranslation;
         translate.Margin = new Thickness(0, 8, 0, 0);
-        form.Children.Add(translate);
+        recordingFields.Children.Add(translate);
+        form.Children.Add(LedgerUi.Panel(recordingFields));
 
-        Heading("External models");
+        var serviceFields = new StackPanel();
+        serviceFields.Children.Add(LedgerUi.Heading("External models"));
+        serviceFields.Children.Add(emptyServices);
         services.AddRange(snapshot.Preferences.Services);
         AutomationProperties.SetName(profiles, "Saved services");
-        form.Children.Add(profiles);
+        serviceFields.Children.Add(profiles);
         var profileActions = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         var add = AddButton(profileActions, "Add service", () => EditProfile(snapshot, null));
         var edit = AddButton(profileActions, "Edit service", () =>
@@ -117,13 +132,15 @@ internal sealed class SettingsWindow : Window
             RefreshProfiles(speech, text);
         });
         profiles.SelectionChanged += (_, _) => RefreshActions();
-        form.Children.Add(profileActions);
-        Heading("Default external transcription");
-        Field(form, "Transcription service", transcription.Service);
-        Field(form, "Transcription model ID", transcription.Model);
-        Heading("Default summary");
-        Field(form, "Summary service", summary.Service);
-        Field(form, "Summary model ID", summary.Model);
+        serviceFields.Children.Add(profileActions);
+        defaults.Margin = new Thickness(0, 14, 0, 0);
+        defaults.Children.Add(LedgerUi.Heading("Default models"));
+        Field(defaults, "Transcription service", transcription.Service);
+        Field(defaults, "Transcription model ID", transcription.Model);
+        Field(defaults, "Summary service", summary.Service);
+        Field(defaults, "Summary model ID", summary.Model);
+        serviceFields.Children.Add(defaults);
+        form.Children.Add(LedgerUi.Panel(serviceFields));
         transcription.Service.SelectionChanged += (_, _) => FillModel(transcription, snapshot.ExternalTranscriptionProviders);
         summary.Service.SelectionChanged += (_, _) => FillModel(summary, snapshot.SummaryProviders);
         RefreshProfiles(snapshot.Preferences.Transcription, snapshot.Preferences.Summary);
@@ -158,6 +175,8 @@ internal sealed class SettingsWindow : Window
 
     private void RefreshProfiles(ModelDefault? speech, ModelDefault? text, Guid? selected = null)
     {
+        emptyServices.Visibility = services.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        defaults.Visibility = profiles.Visibility = services.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         profiles.ItemsSource = services.ToArray();
         profiles.SelectedItem = services.FirstOrDefault(profile => profile.Id == selected) ?? services.FirstOrDefault();
         var choices = new List<ServiceChoice> { new(null, "Choose when sending") };
@@ -245,11 +264,6 @@ internal sealed class SettingsWindow : Window
         picker.ItemsSource = choices;
         picker.SelectedItem = choices.First(choice => choice.Id == id);
     }
-
-    private void Heading(string text) => form.Children.Add(new TextBlock
-    {
-        Text = text, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 7),
-    });
 
     internal static Label Field(Panel panel, string name, Control control)
     {

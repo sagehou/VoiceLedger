@@ -262,6 +262,10 @@ jobs:
       - name: Run WPF ABI and synthetic capture checks
         run: |
           dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- contracts/fixtures/ffi-v1.tsv artifacts/domain-fixtures-v1 2>&1 | Tee-Object artifacts/windows-ffi.log
+      - name: Render the Windows recording and settings pages
+        run: |
+          dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --workspace artifacts 2>&1 | Tee-Object artifacts/windows-ui.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify the PowerShell WASAPI evidence script
         shell: powershell
         run: |
@@ -331,6 +335,7 @@ jobs:
           path: |
             artifacts/windows/
             artifacts/windows-*.log
+            artifacts/windows-ui-*.png
             artifacts/Measure-WasapiEvidence.ps1
 
   android-client:

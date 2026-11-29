@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 using VoiceLedger.Core;
 
@@ -16,7 +17,8 @@ namespace VoiceLedger;
 
 internal sealed class ModelsWindow : Window
 {
-    private readonly StackPanel content = new() { Margin = new Thickness(20) };
+    private readonly StackPanel content = new() { Margin = new Thickness(28, 23, 28, 18), MaxWidth = 830 };
+    private readonly ScrollViewer scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     private readonly TextBlock partial = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Func<bool> canWork;
     private readonly ComboBox language = new()
@@ -47,13 +49,22 @@ internal sealed class ModelsWindow : Window
         selectedSession = initialSession;
         language.SelectedIndex = SpeechWorker.LanguageIndex(PreferencesStore.ReadOrDefault().Recording.Language);
         Title = sessions ? "Sessions" : "Models";
-        Width = sessions ? 700 : 520;
-        Height = sessions ? 660 : 400;
-        MinWidth = 320;
+        Width = sessions ? 840 : 680;
+        Height = 710;
+        MinWidth = 420;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        LedgerUi.StyleWindow(this);
+        scroll.Content = content;
+        Content = scroll;
         AddLine(sessions ? "Loading sessions…" : "Loading models…");
         Loaded += async (_, _) => await LoadAsync();
+        search.KeyDown += async (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            await BrowseSessionsAsync();
+        };
     }
 
     protected override void OnClosed(EventArgs e)
@@ -66,12 +77,21 @@ internal sealed class ModelsWindow : Window
 
     private async Task BrowseSessionsAsync()
     {
+        bool restoreFocus = search.IsKeyboardFocusWithin;
+        if (search.Parent is Panel previousSearchBar) previousSearchBar.Children.Remove(search);
         content.Children.Clear();
+        scroll.ScrollToTop();
+        content.Children.Add(LedgerUi.Heading("Sessions", page: true));
         AutomationProperties.SetName(search, "Search saved sessions");
-        var submit = new Button { Content = "Search sessions", HorizontalAlignment = HorizontalAlignment.Left };
+        var searchBar = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var submit = new Button { Content = "Search", Margin = new Thickness(8, 0, 0, 0) };
+        AutomationProperties.SetName(submit, "Search sessions");
+        DockPanel.SetDock(submit, Dock.Right);
         submit.Click += async (_, _) => await BrowseSessionsAsync();
-        content.Children.Add(search);
-        content.Children.Add(submit);
+        searchBar.Children.Add(submit);
+        searchBar.Children.Add(search);
+        content.Children.Add(searchBar);
+        if (restoreFocus) search.Focus();
         string query = search.Text;
         int version = ++searchVersion;
         try
@@ -85,38 +105,54 @@ internal sealed class ModelsWindow : Window
                 string id = Read(session, "id");
                 var date = DateTimeOffset.FromUnixTimeMilliseconds(session.GetProperty("created_at_ms").GetInt64());
                 string title = Read(session, "title");
-                string name = string.IsNullOrEmpty(title) ? "" : $"{title}\n";
                 var duration = TimeSpan.FromSeconds(session.GetProperty("elapsed_ns").GetInt64() / 1_000_000_000.0);
-                string state = session.GetProperty("interrupted").GetBoolean() ? "Interrupted" : "Completed";
-                long saved = session.GetProperty("committed").GetInt64();
+                bool interrupted = session.GetProperty("interrupted").GetBoolean();
                 long missing = session.GetProperty("missing").GetInt64();
                 string transcript = session.GetProperty("has_transcript").GetBoolean() ? "Transcript saved" : "No transcript";
                 string availability = session.GetProperty("text_only").GetBoolean()
-                    ? "Synced text · Audio unavailable on this device" : $"Audio {saved} saved · {missing} missing · {transcript}";
+                    ? "Synced text · Audio unavailable on this device"
+                    : missing > 0 ? $"{missing} missing segments · {transcript}" : transcript;
+                var labels = new StackPanel();
+                labels.Children.Add(new TextBlock
+                {
+                    Text = title.Length == 0 ? date.LocalDateTime.ToString("g") : title,
+                    TextWrapping = TextWrapping.Wrap, FontSize = 16, FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(0, 0, 0, 4),
+                });
+                string metadata = $"{duration:g} · {(interrupted ? "Interrupted" : "Completed")} · {availability}";
+                if (title.Length != 0) metadata = $"{date.LocalDateTime:g} · {metadata}";
+                labels.Children.Add(LedgerUi.Caption(metadata));
                 var item = new Button
                 {
-                    Content = new TextBlock
-                    {
-                        Text = $"{name}{date.LocalDateTime:g} · {duration:g} · {state}\n{availability}",
-                        TextWrapping = TextWrapping.Wrap,
-                    },
-                    Margin = new Thickness(0, 6, 0, 0),
+                    Content = labels, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(16, 12, 16, 9), Margin = new Thickness(0, 0, 0, 8),
                 };
                 item.Click += async (_, _) =>
                 {
                     if (working || selectedSession is not null) return;
                     selectedSession = id;
                     ResetNote();
+                    scroll.ScrollToTop();
                     await LoadAsync();
                 };
                 content.Children.Add(item);
             }
             if (history.RootElement.GetArrayLength() == 0)
             {
-                AddLine(query.Length == 0 ? "No saved sessions." : "No matching sessions.");
-                var back = new Button { Content = "Return to recording", HorizontalAlignment = HorizontalAlignment.Left };
-                back.Click += (_, _) => Close();
-                content.Children.Add(back);
+                var empty = new StackPanel();
+                AddLine(query.Length == 0 ? "No saved sessions." : "No matching sessions.", panel: empty);
+                var action = LedgerUi.Primary(new Button
+                {
+                    Content = query.Length == 0 ? "Return to recording" : "Clear search",
+                    HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+                });
+                action.Click += async (_, _) =>
+                {
+                    if (query.Length == 0) Close();
+                    else { search.Clear(); await BrowseSessionsAsync(); }
+                };
+                empty.Children.Add(action);
+                content.Children.Add(LedgerUi.Panel(empty));
             }
         }
         catch (Exception failure) when (failure is InvalidOperationException or JsonException or TypeInitializationException)
@@ -156,8 +192,8 @@ internal sealed class ModelsWindow : Window
             content.Children.Clear();
             if (sessions)
             {
-                var navigation = new WrapPanel();
-                var back = new Button { Content = "Back to sessions", Margin = new Thickness(0, 0, 8, 0) };
+                var navigation = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) };
+                var back = new Button { Content = "Back to sessions", Margin = new Thickness(0, 0, 8, 4) };
                 back.Click += async (_, _) =>
                 {
                     if (working) return;
@@ -174,26 +210,31 @@ internal sealed class ModelsWindow : Window
                 }
                 content.Children.Add(navigation);
             }
+            if (!sessions) content.Children.Add(LedgerUi.Heading("Local models", page: true));
             if (status is not null) AddLine(status);
             else if (speech.RootElement.GetProperty("job") is { ValueKind: JsonValueKind.Object } job
                 && JobStatus(job) is { } text) AddLine(text);
-            var modelControls = new StackPanel();
+            var modelControls = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
             var transcript = new StackPanel();
+            var noteControls = new StackPanel();
             var models = new Expander
             {
                 Header = "Transcription and translation models", Content = modelControls, IsExpanded = showModels,
-                Margin = new Thickness(0, 8, 0, 8),
+                FontWeight = FontWeights.SemiBold,
             };
             models.Expanded += (_, _) => showModels = true;
             models.Collapsed += (_, _) => showModels = false;
             if (sessionId is not null)
             {
                 string title = Read(speech.RootElement, "title");
-                if (sessions) AddHeading(title.Length > 0 ? title : "Session note", 25);
-                var created = DateTimeOffset.FromUnixTimeMilliseconds(session.GetProperty("created_at_ms").GetInt64());
-                AddLine($"{created.LocalDateTime:g}");
-                if (textOnly) AddLine("Synced text · Audio unavailable on this device");
-                else
+                if (sessions)
+                {
+                    var created = DateTimeOffset.FromUnixTimeMilliseconds(session.GetProperty("created_at_ms").GetInt64());
+                    content.Children.Add(LedgerUi.Caption($"{created.LocalDateTime:g}"));
+                    content.Children.Add(LedgerUi.Heading(title.Length > 0 ? title : "Session note", page: true));
+                    if (textOnly) content.Children.Add(LedgerUi.Caption("Synced text · Audio unavailable on this device"));
+                }
+                if (!textOnly)
                 {
                     AddLine("Transcription language", panel: modelControls);
                     if (language.Parent is Panel previousPanel) previousPanel.Children.Remove(language);
@@ -201,15 +242,21 @@ internal sealed class ModelsWindow : Window
                 }
                 if (sessions)
                 {
+                    bool hasText = lines.GetArrayLength() > 0;
+                    AddSummary(sessionId, speech.RootElement.GetProperty("summary"),
+                        speech.RootElement.GetProperty("summary_providers").Clone(), hasText);
+                    var noteTools = new StackPanel();
                     ShowTextEditor("Rename session", title, "Title saved.", text => new
                     {
                         op = "rename_session", session_id = sessionId, text,
-                    }, maxLength: 64, allowBlank: true);
-                    bool hasText = lines.GetArrayLength() > 0;
+                    }, maxLength: 64, allowBlank: true, panel: noteTools);
                     if (hasText || speech.RootElement.GetProperty("summary").GetProperty("current").ValueKind == JsonValueKind.Object)
-                        AddExport(sessionId);
-                    AddSummary(sessionId, speech.RootElement.GetProperty("summary"),
-                        speech.RootElement.GetProperty("summary_providers").Clone(), hasText);
+                        AddExport(sessionId, noteTools);
+                    noteControls.Children.Add(new Expander
+                    {
+                        Header = "Note actions", Content = noteTools, FontWeight = FontWeights.SemiBold,
+                        Margin = new Thickness(0, 0, 0, 6),
+                    });
                     if (!textOnly)
                     {
                         JsonElement tracks = speech.RootElement.GetProperty("tracks").Clone();
@@ -224,7 +271,9 @@ internal sealed class ModelsWindow : Window
                         var audio = new Expander { Header = "Audio and playback", Content = sessionAudio, IsExpanded = showAudio };
                         audio.Expanded += (_, _) => showAudio = true;
                         audio.Collapsed += (_, _) => showAudio = false;
-                        content.Children.Add(audio);
+                        audio.Margin = new Thickness(0, 0, 0, 6);
+                        audio.FontWeight = FontWeights.SemiBold;
+                        noteControls.Children.Add(audio);
                         if (tracks.EnumerateArray().Any(track => track.GetProperty("committed_chunks").GetInt64() > 0))
                         {
                             JsonElement providers = speech.RootElement.GetProperty("external_transcription_providers").Clone();
@@ -250,7 +299,8 @@ internal sealed class ModelsWindow : Window
                 AddLine("This saved note is unavailable.");
                 return;
             }
-            if (sessions && !textOnly) content.Children.Add(models);
+            if (sessions && !textOnly) noteControls.Children.Add(models);
+            if (sessions) content.Children.Add(LedgerUi.Panel(noteControls));
             if (!sessions) content.Children.Add(modelControls);
             foreach (JsonElement candidate in report.RootElement.GetProperty("candidates").EnumerateArray())
             {
@@ -262,15 +312,16 @@ internal sealed class ModelsWindow : Window
                 bool installed = choice.GetProperty("installed").GetBoolean();
                 bool translation = model.TryGetProperty("translation", out _);
                 string? blockedBy = choice.GetProperty("blocked_by").GetString();
-                AddLine($"{Read(model, "name")} · {Read(model, "quantization")}", bold: true, panel: modelControls);
-                AddLine($"{Read(runtime, "id")} {Read(runtime, "version")} · {Read(model.GetProperty("license"), "id")}", panel: modelControls);
+                var card = new StackPanel();
+                AddLine($"{Read(model, "name")} · {Read(model, "quantization")}", bold: true, panel: card);
+                AddLine($"{Read(runtime, "id")} {Read(runtime, "version")} · {Read(model.GetProperty("license"), "id")}", panel: card);
                 string languages = string.Join(", ", model.GetProperty("languages").EnumerateArray().Select(language => language.GetString()));
-                AddLine($"Languages {languages} · Download {Mib(candidate.GetProperty("download_bytes").GetInt64())}", panel: modelControls);
+                AddLine($"Languages {languages} · Download {Mib(candidate.GetProperty("download_bytes").GetInt64())}", panel: card);
                 JsonElement ram = model.GetProperty("peak_ram_estimate");
                 AddLine(ram.ValueKind == JsonValueKind.Null
                     ? "Peak RAM estimate unavailable"
-                    : $"Estimated peak RAM {Mib(ram.GetProperty("bytes").GetInt64())}", panel: modelControls);
-                AddLine($"Benchmark pending · {Status(blockedBy)}", panel: modelControls);
+                    : $"Estimated peak RAM {Mib(ram.GetProperty("bytes").GetInt64())}", panel: card);
+                AddLine($"Benchmark pending · {Status(blockedBy)}", panel: card);
                 var action = new Button
                 {
                     Content = !installed ? "Download and verify"
@@ -292,14 +343,18 @@ internal sealed class ModelsWindow : Window
                     };
                     await RunAsync(request, operation);
                 };
-                modelControls.Children.Add(action);
+                action.Margin = new Thickness(0, 6, 0, 0);
+                card.Children.Add(action);
+                modelControls.Children.Add(LedgerUi.Panel(card));
                 if (translation && installed && !hasEnglish)
                     action.ToolTip = "Transcribe an English recording first.";
             }
             if (sessions && sessionId is not null)
             {
-                AddHeading("Transcript");
-                content.Children.Add(transcript);
+                var document = new StackPanel();
+                document.Children.Add(LedgerUi.Heading("Transcript"));
+                document.Children.Add(transcript);
+                content.Children.Add(LedgerUi.Panel(document));
                 await LoadTranscriptPageAsync(sessionId, transcript, textOnly ? null : models);
             }
             else if (sessionId is not null)
@@ -399,7 +454,7 @@ internal sealed class ModelsWindow : Window
 
     private void AddTranscriptLine(StackPanel panel, string sessionId, JsonElement line)
     {
-        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var row = new StackPanel();
         string source = Read(line, "source") == "mic" ? "Microphone" : "System loopback";
         string detected = SpeechWorker.LanguageName(Read(line, "language"));
         var time = TimeSpan.FromTicks(line.GetProperty("start_ns").GetInt64() / 100);
@@ -407,7 +462,7 @@ internal sealed class ModelsWindow : Window
         bool labeled = speaker.ValueKind == JsonValueKind.Object;
         string name = labeled ? Read(speaker, "name") : "";
         string metadata = name.Length > 0 ? $" · {name}" : "";
-        AddLine($"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00} · {source} · {detected}{metadata}", bold: true, panel: row);
+        row.Children.Add(LedgerUi.Caption($"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00} · {source} · {detected}{metadata}"));
         AddLine(Read(line, "text"), panel: row, body: sessions);
 
         string utterance = Read(line, "utterance_id");
@@ -459,12 +514,15 @@ internal sealed class ModelsWindow : Window
             });
         }
         else row.Children.Add(edits);
-        panel.Children.Add(row);
+        var paragraph = new Border { Child = row, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 13, 0, 13) };
+        paragraph.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        panel.Children.Add(paragraph);
     }
 
     private void AddSummary(string sessionId, JsonElement summary, JsonElement providers, bool hasText)
     {
-        AddHeading("Summary");
+        var panel = new StackPanel();
+        panel.Children.Add(LedgerUi.Heading("Summary"));
         JsonElement current = summary.GetProperty("current");
         JsonElement draft = summary.GetProperty("draft");
         bool exists = current.ValueKind == JsonValueKind.Object;
@@ -486,20 +544,20 @@ internal sealed class ModelsWindow : Window
 
         if (exists)
         {
-            if (current.GetProperty("stale").GetBoolean()) AddLine("Transcript changed since this summary.");
-            AddLine(Read(current, "text"), body: true);
+            if (current.GetProperty("stale").GetBoolean()) panel.Children.Add(LedgerUi.Caption("Transcript changed since this summary."));
+            AddLine(Read(current, "text"), panel: panel, body: true);
         }
-        else AddLine("No summary yet.");
+        else panel.Children.Add(LedgerUi.Caption("No summary yet."));
 
         ShowTextEditor(exists ? "Edit summary" : "Create summary…", exists ? Read(current, "text") : "",
             "Summary saved.", text => new
             {
                 op = "save_summary", session_id = sessionId, expected_revision_id = expected, text,
-            }, alternate: !exists && hasText ? generate : null, saveOperation: "save_summary");
-        if (exists && hasText) content.Children.Add(generate);
+            }, panel: panel, alternate: !exists && hasText ? generate : null, saveOperation: "save_summary", primary: !exists);
+        if (exists && hasText) panel.Children.Add(generate);
         if (draft.ValueKind == JsonValueKind.Object)
         {
-            if (draft.GetProperty("stale").GetBoolean()) AddLine("Generate a new draft from the updated transcript.");
+            if (draft.GetProperty("stale").GetBoolean()) panel.Children.Add(LedgerUi.Caption("Generate a new draft from the updated transcript."));
             else
             {
                 string draftId = Read(draft, "id");
@@ -507,12 +565,13 @@ internal sealed class ModelsWindow : Window
                 {
                     op = "save_summary", session_id = sessionId, expected_revision_id = expected,
                     draft_id = draftId, text,
-                }, saveOperation: "save_summary");
+                }, panel: panel, saveOperation: "save_summary");
             }
         }
+        content.Children.Add(LedgerUi.Panel(panel, accent: true));
     }
 
-    private void AddExport(string sessionId)
+    private void AddExport(string sessionId, StackPanel panel)
     {
         var button = new Button { Content = "Export note", HorizontalAlignment = HorizontalAlignment.Left };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -545,8 +604,9 @@ internal sealed class ModelsWindow : Window
             }
             finally { button.IsEnabled = true; }
         };
-        content.Children.Add(button);
-        content.Children.Add(status);
+        button.Margin = new Thickness(0, 6, 0, 0);
+        panel.Children.Add(button);
+        panel.Children.Add(status);
     }
 
     private void ShowTranslation(string sessionId, JsonElement line, StackPanel row, StackPanel edits)
@@ -575,35 +635,46 @@ internal sealed class ModelsWindow : Window
 
     private void ShowTextEditor(string label, string initial, string success, Func<string, object> action,
         int maxLength = 8192, bool allowBlank = false, StackPanel? panel = null, Button? alternate = null,
-        string saveOperation = "save_translation")
+        string saveOperation = "save_translation", bool primary = false)
     {
         panel ??= content;
         var edit = new Button
         {
             Content = label,
             HorizontalAlignment = HorizontalAlignment.Left,
-            IsEnabled = canWork(),
+            IsEnabled = canWork(), Margin = new Thickness(0, 6, 0, 0),
         };
+        if (primary) LedgerUi.Primary(edit);
         var input = new TextBox
         {
             Text = initial, TextWrapping = TextWrapping.Wrap, AcceptsReturn = !allowBlank,
-            MaxLength = maxLength, MinHeight = allowBlank ? 0 : 60, Visibility = Visibility.Collapsed,
+            MaxLength = maxLength, MinHeight = allowBlank ? 36 : 86, MaxHeight = 240,
+            VerticalContentAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Visibility = Visibility.Collapsed, Margin = new Thickness(0, 5, 0, 0),
         };
         AutomationProperties.SetName(input, label);
-        var save = new Button
+        var save = LedgerUi.Primary(new Button
         {
-            Content = "Save", HorizontalAlignment = HorizontalAlignment.Left,
-            Visibility = Visibility.Collapsed, IsEnabled = allowBlank || !string.IsNullOrWhiteSpace(initial),
-        };
+            Content = "Save", IsEnabled = allowBlank || !string.IsNullOrWhiteSpace(initial),
+        });
+        var actions = new WrapPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
+        var cancel = new Button { Content = "Cancel", Margin = new Thickness(6, 0, 8, 0) };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         edit.Click += (_, _) =>
         {
-            input.Visibility = Visibility.Visible;
-            save.Visibility = Visibility.Visible;
+            if (working || !canWork()) return;
+            input.Visibility = actions.Visibility = Visibility.Visible;
             edit.Visibility = Visibility.Collapsed;
-            if (alternate is not null) alternate.Visibility = Visibility.Visible;
             input.Focus();
         };
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        cancel.Click += (_, _) =>
+        {
+            if (working) return;
+            input.Text = initial;
+            input.Visibility = actions.Visibility = error.Visibility = Visibility.Collapsed;
+            edit.Visibility = Visibility.Visible;
+            edit.Focus();
+        };
         bool ValidText() => (allowBlank || !string.IsNullOrWhiteSpace(input.Text)) && Encoding.UTF8.GetByteCount(input.Text) <= 8192;
         input.TextChanged += (_, _) =>
         {
@@ -638,14 +709,12 @@ internal sealed class ModelsWindow : Window
                 error.Visibility = Visibility.Visible;
             }
         };
+        actions.Children.Add(save);
+        actions.Children.Add(cancel);
+        if (alternate is not null) actions.Children.Add(alternate);
         panel.Children.Add(edit);
         panel.Children.Add(input);
-        panel.Children.Add(save);
-        if (alternate is not null)
-        {
-            alternate.Visibility = Visibility.Collapsed;
-            panel.Children.Add(alternate);
-        }
+        panel.Children.Add(actions);
         panel.Children.Add(error);
     }
 
@@ -763,12 +832,6 @@ internal sealed class ModelsWindow : Window
         _ => null,
     };
 
-    private void AddHeading(string text, double size = 18) => content.Children.Add(new TextBlock
-    {
-        Text = text, FontSize = size, FontWeight = FontWeights.SemiBold,
-        TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 14, 0, 6),
-    });
-
     private void AddLine(string text, bool bold = false, StackPanel? panel = null, bool body = false)
     {
         (panel ?? content).Children.Add(new TextBlock
@@ -776,7 +839,8 @@ internal sealed class ModelsWindow : Window
             Text = text,
             TextWrapping = TextWrapping.Wrap,
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-            FontSize = body ? 15 : 12,
+            FontSize = body ? 17 : 14,
+            LineHeight = body ? 25 : double.NaN,
             Margin = new Thickness(0, bold ? 12 : 0, 0, 5),
         });
     }
