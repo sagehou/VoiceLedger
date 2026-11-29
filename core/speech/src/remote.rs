@@ -71,6 +71,29 @@ pub(crate) const SUMMARY_PROVIDERS: [Provider; 4] = [
     PROVIDERS[3],
 ];
 
+pub(crate) fn provider(presets: &'static [Provider], id: &str) -> Result<&'static Provider> {
+    presets
+        .iter()
+        .find(|provider| provider.id == id)
+        .ok_or(Error::ExternalConfiguration)
+}
+
+pub(crate) fn valid_model_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 192 && id.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+impl Provider {
+    pub(crate) fn address<'a>(&self, custom: Option<&'a str>) -> Result<(&'a str, bool)> {
+        let base = match (self.id, custom) {
+            ("custom", Some(url)) => url.trim(),
+            ("custom", None) | (_, Some(_)) => return Err(Error::ExternalConfiguration),
+            (_, None) => self.base_url,
+        }
+        .trim_end_matches('/');
+        Ok((base, require_tls(base)?))
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Settings {
@@ -192,28 +215,18 @@ pub(crate) struct Service {
 
 impl Service {
     pub fn connect(settings: Settings, presets: &'static [Provider], path: &str) -> Result<Self> {
-        let provider = presets
-            .iter()
-            .find(|provider| provider.id == settings.provider)
-            .ok_or(Error::ExternalConfiguration)?;
+        let provider = provider(presets, &settings.provider)?;
         let model_id = settings.model_id.trim();
         let key = settings.api_key.as_deref().unwrap_or("").trim();
-        if model_id.is_empty()
-            || model_id.len() > 192
-            || !model_id.bytes().all(|byte| byte.is_ascii_graphic())
+        if !valid_model_id(model_id)
             || key.len() > 4096
             || !key.bytes().all(|byte| byte.is_ascii_graphic())
             || (provider.id != "custom" && key.is_empty())
         {
             return Err(Error::ExternalConfiguration);
         }
-        let base_url = match (provider.id, settings.base_url.as_deref()) {
-            ("custom", Some(url)) => url.trim(),
-            ("custom", None) | (_, Some(_)) => return Err(Error::ExternalConfiguration),
-            (_, None) => provider.base_url,
-        }
-        .trim_end_matches('/');
-        let (endpoint, tls) = endpoint(base_url, path)?;
+        let (base, tls) = provider.address(settings.base_url.as_deref())?;
+        let endpoint = format!("{base}{path}");
         let mut config = Config::builder()
             .https_only(tls)
             .max_redirects(0)
@@ -287,7 +300,7 @@ impl Service {
     }
 }
 
-fn endpoint(base_url: &str, path: &str) -> Result<(String, bool)> {
+fn require_tls(base_url: &str) -> Result<bool> {
     if base_url.len() > 2048 || base_url.contains(['#', '?']) {
         return Err(Error::ExternalConfiguration);
     }
@@ -300,17 +313,16 @@ fn endpoint(base_url: &str, path: &str) -> Result<(String, bool)> {
     if host.is_empty() {
         return Err(Error::ExternalConfiguration);
     }
-    let tls = match uri.scheme_str() {
-        Some("https") => true,
+    match uri.scheme_str() {
+        Some("https") => Ok(true),
         Some("http")
             if host.eq_ignore_ascii_case("localhost")
                 || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback()) =>
         {
-            false
+            Ok(false)
         }
-        _ => return Err(Error::ExternalConfiguration),
-    };
-    Ok((format!("{base_url}{path}"), tls))
+        _ => Err(Error::ExternalConfiguration),
+    }
 }
 
 #[derive(Deserialize)]

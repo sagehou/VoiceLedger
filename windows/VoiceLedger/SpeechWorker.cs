@@ -14,13 +14,17 @@ internal static class SpeechWorker
 {
     internal static string ProfileDirectory { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VoiceLedger");
-    internal static string Request(object action) => JsonSerializer.Serialize(new
+    internal static string Request(object action, string? directory = null)
     {
-        recordings = Path.Combine(ProfileDirectory, "Recordings"),
-        profiles = ProfileDirectory,
-        adapters = Path.Combine(AppContext.BaseDirectory, "speech"),
-        action,
-    });
+        directory ??= ProfileDirectory;
+        return JsonSerializer.Serialize(new
+        {
+            recordings = Path.Combine(directory, "Recordings"),
+            profiles = directory,
+            adapters = Path.Combine(AppContext.BaseDirectory, "speech"),
+            action,
+        });
+    }
 
     private static ProcessStartInfo StartInfo(string pipe, string executable)
     {
@@ -37,6 +41,7 @@ internal static class SpeechWorker
 
     internal static string[] Languages { get; } = ["Auto", "Chinese", "English", "Japanese"];
     internal static string LanguageCode(int index) => index switch { 1 => "zh", 2 => "en", 3 => "ja", _ => "auto" };
+    internal static int LanguageIndex(string code) => code switch { "zh" => 1, "en" => 2, "ja" => 3, _ => 0 };
     internal static string LanguageName(string code) => code switch
     {
         "zh" => "Chinese",

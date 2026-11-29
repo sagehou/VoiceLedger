@@ -74,8 +74,7 @@
           </Button.Style>
         </Button>
         <Button Content="Sessions" Padding="12,6" Margin="0,0,8,6" IsEnabled="{Binding CanSelect}" Click="OpenSessions" />
-        <Button Content="Models" Padding="12,6" Margin="0,0,8,6" IsEnabled="{Binding CanSelect}" Click="OpenModels" />
-        <Button Content="Sync &amp; privacy" Padding="12,6" Margin="0,0,8,6" Click="OpenSyncPrivacy" />
+        <Button Content="Settings" Padding="12,6" Margin="0,0,8,6" Click="OpenSettings" />
       </WrapPanel>
       <TextBlock Text="{Binding LiveStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <TextBlock Text="{Binding LiveTranslationStatus}" TextWrapping="Wrap" />

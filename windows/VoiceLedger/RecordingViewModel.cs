@@ -34,6 +34,8 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
     private TrackRow[] rows = Array.Empty<TrackRow>();
     private string? error;
     private CancellationTokenSource? liveWorker;
+    private RecordingDefaults defaults = new();
+    private bool defaultsPending;
     private bool liveEnabled;
     private string? liveSetup;
 
@@ -132,6 +134,9 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
             if (error is not null) return error;
             if (busy) return "Updating recording…";
             if (playback is not null) return "Playing saved audio.";
+            if (!Active && (mode != SourceMode.System && defaults.MicrophoneId is not null && mic?.IsAvailable != true
+                || mode != SourceMode.Mic && defaults.SystemId is not null && system?.IsAvailable != true))
+                return "A saved recording device is unavailable. Choose an available device.";
             if (session is null) return recoveryStatus ?? "Ready";
             if (session.JournalError) return "Recording metadata could not be saved. Check available storage.";
             if (session.State == SessionState.Paused && session.Tracks.All(track => track.Core.State != TrackState.Paused))
@@ -149,6 +154,11 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
 
     internal async Task InitializeAsync(bool initial)
     {
+        if (initial)
+        {
+            var preferences = await Task.Run(PreferencesStore.ReadOrDefault);
+            ApplyRecordingDefaults(preferences.Recording);
+        }
         if (store is null)
         {
             await ExecuteAsync(async () =>
@@ -175,16 +185,30 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         await RefreshDevicesAsync(initial);
     }
 
+    internal void ApplyRecordingDefaults(RecordingDefaults saved)
+    {
+        defaults = saved;
+        defaultsPending = !CanSelect;
+        if (defaultsPending) return;
+        mode = Enum.Parse<SourceMode>(saved.SourceMode, ignoreCase: true);
+        mic = Selection(Microphones, saved.MicrophoneId);
+        system = Selection(RenderEndpoints, saved.SystemId);
+        SpeechLanguage = SpeechWorker.LanguageIndex(saved.Language);
+        TranslateLive = saved.LiveTranslation;
+        LiveEnabled = saved.LiveTranscription;
+        Update();
+    }
+
     internal Task RefreshDevicesAsync(bool initial = false) => ExecuteAsync(async () =>
     {
         if (Active) return;
-        string? previousMic = mic?.Id;
-        string? previousSystem = system?.Id;
+        string? previousMic = initial ? defaults.MicrophoneId : mic?.Id ?? defaults.MicrophoneId;
+        string? previousSystem = initial ? defaults.SystemId : system?.Id ?? defaults.SystemId;
         var (endpoints, diagnostic) = await Task.Run(EndpointCatalog.Read);
         Microphones = endpoints.Where(item => item.Source == CaptureSource.Mic).ToArray();
         RenderEndpoints = endpoints.Where(item => item.Source == CaptureSource.System).ToArray();
-        mic = Selection(Microphones, previousMic, initial);
-        system = Selection(RenderEndpoints, previousSystem, initial);
+        mic = Selection(Microphones, previousMic);
+        system = Selection(RenderEndpoints, previousSystem);
         error = diagnostic ?? (endpoints.Any(item => item.IsAvailable) ? null : "No active audio endpoints found.");
     }, "Audio endpoints could not be listed. Refresh devices to try again.");
 
@@ -456,6 +480,11 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
 
     private void Update()
     {
+        if (defaultsPending && CanSelect)
+        {
+            ApplyRecordingDefaults(defaults);
+            return;
+        }
         TrackRow[] updated = session?.Tracks.Select(track => new TrackRow(track.Files.Id,
             track.Files.Endpoint.Source == CaptureSource.Mic ? "Microphone" : "System loopback",
             track.Files.Endpoint.Name,
@@ -468,9 +497,9 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }
 
-    private static CaptureEndpoint? Selection(IReadOnlyList<CaptureEndpoint> endpoints, string? previous, bool initial) =>
-        initial ? endpoints.FirstOrDefault(item => item.IsDefault && item.IsAvailable)
-            : endpoints.FirstOrDefault(item => StringComparer.Ordinal.Equals(previous, item.Id));
+    private static CaptureEndpoint? Selection(IReadOnlyList<CaptureEndpoint> endpoints, string? id) =>
+        id is null ? endpoints.FirstOrDefault(item => item.IsDefault && item.IsAvailable)
+            : endpoints.FirstOrDefault(item => StringComparer.Ordinal.Equals(id, item.Id));
 
     private static string FailureLabel(CaptureEnd reason) => reason switch
     {

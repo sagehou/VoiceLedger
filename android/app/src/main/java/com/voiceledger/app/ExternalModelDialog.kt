@@ -20,10 +20,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.voiceledger.app.core.PreferencesStore
+import com.voiceledger.app.core.ProviderPreset
+import com.voiceledger.app.core.ServiceKey
+import com.voiceledger.app.core.ServiceProfile
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -38,15 +43,23 @@ internal fun ExternalModelDialog(
     sourceLanguage: String = "auto",
 ) {
     val summary = tracks == null
-    val providers = remember(presets) {
-        List(presets.length()) { presets.getJSONObject(it) }.associateBy { it.getString("id") }
+    val context = LocalContext.current
+    val preferences = remember { PreferencesStore(context).readOrDefault() }
+    val target = if (summary) preferences.summary else preferences.transcription
+    val providers = remember(presets) { ProviderPreset.read(presets).associateBy(ProviderPreset::id) }
+    val saved = preferences.services
+    val choices = saved.associateBy(ServiceProfile::id)
+    var selection by remember { mutableStateOf(target?.serviceId?.takeIf { it in choices } ?: providers.keys.first()) }
+    val profile = choices[selection]
+    val provider = providers.getValue(profile?.provider ?: selection)
+    val custom = provider.id == "custom"
+    val editableAddress = custom && profile == null
+    var baseUrl by remember(selection) { mutableStateOf(profile?.baseUrl ?: provider.baseUrl) }
+    var model by remember(selection) {
+        mutableStateOf(target?.takeIf { it.serviceId == selection }?.modelId ?: provider.modelId)
     }
-    var providerId by remember(presets) { mutableStateOf(providers.keys.first()) }
-    val provider = providers.getValue(providerId)
-    val custom = providerId == "custom"
-    var baseUrl by remember(providerId) { mutableStateOf(provider.getString("base_url")) }
-    var model by remember(providerId) { mutableStateOf(provider.getString("model_id")) }
-    var key by remember(providerId) { mutableStateOf("") }
+    var key by remember(selection) { mutableStateOf("") }
+    var savedKeyUnavailable by remember(selection) { mutableStateOf(false) }
     var language by remember { mutableStateOf(sourceLanguage.takeUnless { it == "auto" }) }
     var trackId by remember { mutableStateOf(tracks?.firstOrNull()?.getString("id")) }
     val trackLabels = tracks.orEmpty().associate { track ->
@@ -54,8 +67,9 @@ internal fun ExternalModelDialog(
             if (track.getString("source") == "mic") R.string.model_mic else R.string.model_loopback,
         )
     }
-    val providerLabels = providers.mapValues { (id, preset) ->
-        if (id == "custom") stringResource(R.string.external_custom) else preset.getString("name")
+    val serviceLabels = saved.associate { it.id to it.name } + providers.mapValues { (id, preset) ->
+        val name = if (id == "custom") stringResource(R.string.external_custom) else preset.name
+        if (saved.isNotEmpty()) stringResource(R.string.external_one_time, name) else name
     }
     val languages = mapOf(
         "zh" to stringResource(R.string.model_chinese),
@@ -72,11 +86,11 @@ internal fun ExternalModelDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (!summary) ExternalChoice(stringResource(R.string.external_track), trackId, trackLabels) { trackId = it }
-                    ExternalChoice(stringResource(R.string.external_provider), providerId, providerLabels) { providerId = it }
+                    ExternalChoice(stringResource(R.string.settings_service), selection, serviceLabels) { selection = it }
                     OutlinedTextField(
                         value = baseUrl,
                         onValueChange = {
-                            if (custom && it.length <= 2048) {
+                            if (editableAddress && it.length <= 2048) {
                                 key = ""
                                 baseUrl = it
                             }
@@ -84,7 +98,7 @@ internal fun ExternalModelDialog(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.external_base_url)) },
                         singleLine = true,
-                        readOnly = !custom,
+                        readOnly = !editableAddress,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     )
                     OutlinedTextField(
@@ -99,11 +113,17 @@ internal fun ExternalModelDialog(
                         value = key,
                         onValueChange = { if (it.length <= 4096) key = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(if (custom) R.string.external_key_optional else R.string.external_key)) },
+                        label = { Text(stringResource(when {
+                            profile?.protectedKey != null -> R.string.external_saved_key
+                            custom -> R.string.external_key_optional
+                            else -> R.string.external_key
+                        })) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     )
+                    if (savedKeyUnavailable) Text(stringResource(R.string.external_key_unavailable),
+                        color = MaterialTheme.colorScheme.error)
                 }
                 Text(stringResource(if (summary) R.string.summary_disclosure else R.string.external_disclosure),
                     style = MaterialTheme.typography.bodySmall)
@@ -112,13 +132,21 @@ internal fun ExternalModelDialog(
         confirmButton = {
             TextButton(
                 enabled = enabled && (summary || (language != null && trackId != null)) && baseUrl.isNotBlank() && model.isNotBlank()
-                    && (custom || key.isNotBlank()),
+                    && (key.isNotBlank() || (!savedKeyUnavailable && (profile?.protectedKey != null || custom))),
                 onClick = {
+                    val address = baseUrl.trim().trimEnd('/')
+                    val credential = if (key.isBlank() && profile?.protectedKey != null) {
+                        try { ServiceKey.open(profile, address) }
+                        catch (_: Exception) {
+                            savedKeyUnavailable = true
+                            return@TextButton
+                        }
+                    } else key.trim()
                     val settings = JSONObject()
-                        .put("provider", providerId)
-                        .put("base_url", if (custom) baseUrl.trim() else JSONObject.NULL)
+                        .put("provider", provider.id)
+                        .put("base_url", if (custom) address else JSONObject.NULL)
                         .put("model_id", model.trim())
-                        .put("api_key", key)
+                        .put("api_key", credential)
                     key = ""
                     val action = JSONObject().put("op", if (summary) "summarize" else "transcribe_external")
                         .put("session_id", sessionId).put("approved", true).put("settings", settings)
@@ -132,10 +160,12 @@ internal fun ExternalModelDialog(
 }
 
 @Composable
-private fun ExternalChoice(label: String, value: String?, choices: Map<String, String>, select: (String) -> Unit) {
+internal fun ExternalChoice(
+    label: String, value: String?, choices: Map<String, String>, enabled: Boolean = true, select: (String) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }) {
+        TextButton(enabled = enabled, onClick = { expanded = true }) {
             Text(value?.let(choices::get)?.let { stringResource(R.string.external_choice, label, it) } ?: label)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

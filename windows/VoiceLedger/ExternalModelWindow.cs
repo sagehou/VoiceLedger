@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using VoiceLedger.Core;
 
 namespace VoiceLedger;
 
@@ -33,13 +34,14 @@ internal sealed class ExternalModelWindow : Window
             DisplayMemberPath = nameof(Track.Name),
             SelectedIndex = 0,
         };
-        var providers = new ComboBox
-        {
-            ItemsSource = presets.EnumerateArray()
-                .Select(provider => new Provider(Read(provider, "id"), Read(provider, "name"), Read(provider, "base_url"), Read(provider, "model_id")))
-                .ToArray(),
-            DisplayMemberPath = nameof(Provider.Name),
-        };
+        var preferences = PreferencesStore.ReadOrDefault();
+        var modelDefault = summary ? preferences.Summary : preferences.Transcription;
+        var options = PreferencesStore.ReadPresets(presets);
+        var saved = preferences.Services.Select(profile => new ServiceChoice(
+            options.First(provider => provider.Id == profile.Provider), profile, profile.Name));
+        var manual = options.Select(provider => new ServiceChoice(provider, null, preferences.Services.Length == 0 ? provider.Name : $"{provider.Name} (one-time)"));
+        var choices = saved.Concat(manual).ToArray();
+        var providers = new ComboBox { ItemsSource = choices, DisplayMemberPath = nameof(ServiceChoice.Name) };
         var baseUrl = new TextBox { MaxLength = 2048 };
         var model = new TextBox { MaxLength = 192 };
         var language = new ComboBox
@@ -50,11 +52,14 @@ internal sealed class ExternalModelWindow : Window
         var credential = new PasswordBox { MaxLength = 4096 };
 
         if (!summary) AddField("Saved track", tracks);
-        AddField("Provider", providers);
+        AddField("Service", providers);
         AddField("Base URL", baseUrl);
         AddField("Model ID", model);
         if (!summary) AddField("Audio language", language);
         var keyLabel = AddField("API key", credential);
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        fields.Children.Add(status);
+        bool savedKeyUnavailable = false;
 
         fields.Children.Add(new TextBlock
         {
@@ -75,19 +80,24 @@ internal sealed class ExternalModelWindow : Window
         {
             using var password = credential.SecurePassword;
             send.IsEnabled = (summary || (tracks.SelectedItem is Track && language.SelectedIndex >= 0))
-                && providers.SelectedItem is Provider provider
+                && providers.SelectedItem is ServiceChoice choice
                 && !string.IsNullOrWhiteSpace(model.Text)
                 && !string.IsNullOrWhiteSpace(baseUrl.Text)
-                && (provider.Id == "custom" || password.Length > 0);
+                && (password.Length > 0 || (!savedKeyUnavailable
+                    && (choice.Profile?.ProtectedKey is not null || choice.Preset.Id == "custom")));
         }
 
         providers.SelectionChanged += (_, _) =>
         {
-            if (providers.SelectedItem is not Provider provider) return;
-            baseUrl.IsReadOnly = provider.Id != "custom";
-            keyLabel.Content = provider.Id == "custom" ? "API key (optional)" : "API key";
-            baseUrl.Text = provider.BaseUrl;
-            model.Text = provider.ModelId;
+            if (providers.SelectedItem is not ServiceChoice choice) return;
+            savedKeyUnavailable = false;
+            status.Visibility = Visibility.Collapsed;
+            baseUrl.IsReadOnly = choice.Profile is not null || choice.Preset.Id != "custom";
+            keyLabel.Content = choice.Profile?.ProtectedKey is not null ? "API key (uses saved key if blank)"
+                : choice.Preset.Id == "custom" ? "API key (optional)" : "API key";
+            baseUrl.Text = choice.Profile?.BaseUrl ?? choice.Preset.BaseUrl;
+            model.Text = modelDefault is not null && choice.Profile?.Id == modelDefault.ServiceId
+                ? modelDefault.ModelId : choice.Preset.ModelId;
             credential.Clear();
             Refresh();
         };
@@ -102,11 +112,25 @@ internal sealed class ExternalModelWindow : Window
         credential.PasswordChanged += (_, _) => Refresh();
         send.Click += (_, _) =>
         {
-            if (!send.IsEnabled || providers.SelectedItem is not Provider provider) return;
+            if (!send.IsEnabled || providers.SelectedItem is not ServiceChoice choice) return;
+            string address = baseUrl.Text.Trim().TrimEnd('/');
+            string? key = credential.Password.Trim();
+            if (key.Length == 0 && choice.Profile is { ProtectedKey: not null } profile)
+            {
+                try { key = ServiceKey.Open(profile, address); }
+                catch (Exception failure) when (ServiceKey.Failure(failure))
+                {
+                    savedKeyUnavailable = true;
+                    status.Text = "The saved API key is unavailable. Enter a key or update the service in Settings.";
+                    status.Visibility = Visibility.Visible;
+                    Refresh();
+                    return;
+                }
+            }
             var settings = new
             {
-                provider = provider.Id, base_url = provider.Id == "custom" ? baseUrl.Text.Trim() : null,
-                model_id = model.Text.Trim(), api_key = credential.Password,
+                provider = choice.Preset.Id, base_url = choice.Preset.Id == "custom" ? address : null,
+                model_id = model.Text.Trim(), api_key = key,
             };
             if (summary)
                 Request = new { op = "summarize", session_id = sessionId, approved = true, settings };
@@ -121,7 +145,8 @@ internal sealed class ExternalModelWindow : Window
             DialogResult = true;
         };
         Closed += (_, _) => credential.Clear();
-        providers.SelectedIndex = 0;
+        providers.SelectedItem = choices.FirstOrDefault(choice => choice.Profile is { } profile && profile.Id == modelDefault?.ServiceId)
+            ?? choices.First(choice => choice.Profile is null);
         Refresh();
     }
 
@@ -136,5 +161,5 @@ internal sealed class ExternalModelWindow : Window
     private static string Read(JsonElement value, string key) => value.GetProperty(key).GetString() ?? "";
 
     private sealed record Track(string Id, string Name);
-    private sealed record Provider(string Id, string Name, string BaseUrl, string ModelId);
+    private sealed record ServiceChoice(ProviderPreset Preset, ServiceProfile? Profile, string Name);
 }

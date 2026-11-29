@@ -44,7 +44,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.voiceledger.app.core.AppPreferences
 import com.voiceledger.app.core.NativeCore
+import com.voiceledger.app.core.PreferencesStore
+import com.voiceledger.app.core.RecordingDefaults
 import com.voiceledger.app.recording.CaptureEnd
 import com.voiceledger.app.recording.RecordingPhase
 import com.voiceledger.app.recording.RecordingService
@@ -65,9 +68,13 @@ internal const val LIVE_PARTIAL_TAG = "voiceledger_live_partial"
 internal const val LIVE_FINAL_TAG = "voiceledger_live_final"
 
 class MainActivity : ComponentActivity() {
+    private var preferences by mutableStateOf(AppPreferences())
     private var startRequested = false
     private var pendingSpeech: LiveSpeechOptions? = null
     private var liveModels by mutableStateOf<Map<LiveAsrModel, String>>(emptyMap())
+    private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) preferences = PreferencesStore(this).readOrDefault()
+    }
     private val microphonePermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (startRequested) {
@@ -83,6 +90,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        preferences = PreferencesStore(this).readOrDefault()
         RecordingService.createChannel(this)
         RecordingService.recoverOnLaunch(this)
         setContent {
@@ -92,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
                         RecordingScreen(
-                            status, liveSpeech, liveModels,
+                            status, liveSpeech, liveModels, preferences.recording, preferences.revision,
                             start = ::requestStart,
                             stop = { RecordingService.stop(this@MainActivity) },
                             pause = { RecordingService.pause(this@MainActivity) },
@@ -101,7 +109,6 @@ class MainActivity : ComponentActivity() {
                                     RecordingService.resume(this@MainActivity)
                                 }
                             },
-                            openModels = { startActivity(Intent(this@MainActivity, ModelsActivity::class.java)) },
                             openNote = { sessionId ->
                                 startActivity(Intent(this@MainActivity, ModelsActivity::class.java)
                                     .putExtra("sessions", true).putExtra("session_id", sessionId))
@@ -109,7 +116,7 @@ class MainActivity : ComponentActivity() {
                             openSessions = {
                                 startActivity(Intent(this@MainActivity, ModelsActivity::class.java).putExtra("sessions", true))
                             },
-                            openSyncPrivacy = { startActivity(Intent(this@MainActivity, SyncPrivacyActivity::class.java)) },
+                            openSettings = { settings.launch(Intent(this@MainActivity, SettingsActivity::class.java)) },
                         )
                     }
                 }
@@ -185,19 +192,22 @@ private fun RecordingScreen(
     status: RecordingStatus,
     speech: LiveSpeechStatus,
     liveModels: Map<LiveAsrModel, String>,
+    defaults: RecordingDefaults,
+    defaultsRevision: Long,
     start: (LiveSpeechOptions?) -> Unit,
     stop: () -> Unit,
     pause: () -> Unit,
     resume: () -> Unit,
-    openModels: () -> Unit,
     openSessions: () -> Unit,
     openNote: (String) -> Unit,
-    openSyncPrivacy: () -> Unit,
+    openSettings: () -> Unit,
 ) {
-    var transcribe by rememberSaveable { mutableStateOf(false) }
-    var language by rememberSaveable { mutableStateOf("auto") }
-    var translate by rememberSaveable { mutableStateOf(false) }
-    var model by rememberSaveable { mutableStateOf(LiveAsrModel.Whisper) }
+    var transcribe by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.liveTranscription) }
+    var language by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.language) }
+    var translate by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.liveTranslation) }
+    var model by rememberSaveable(defaultsRevision) {
+        mutableStateOf(LiveAsrModel.entries.firstOrNull { it.id == defaults.liveModelId } ?: LiveAsrModel.Whisper)
+    }
     val idle = status.phase == RecordingPhase.Idle
     val recording = status.phase == RecordingPhase.Recording
     val paused = status.phase == RecordingPhase.Paused
@@ -272,16 +282,15 @@ private fun RecordingScreen(
         }
         LiveTranscript(speech)
         Button(onClick = openSessions) { Text(stringResource(R.string.sessions)) }
-        Button(onClick = openModels) { Text(stringResource(R.string.models)) }
-        Button(onClick = openSyncPrivacy) { Text(stringResource(R.string.sync_privacy)) }
+        Button(onClick = openSettings) { Text(stringResource(R.string.settings)) }
     }
 }
 
 @Composable
-private fun LiveModelPicker(model: LiveAsrModel, select: (LiveAsrModel) -> Unit) {
+internal fun LiveModelPicker(model: LiveAsrModel, enabled: Boolean = true, select: (LiveAsrModel) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Button(onClick = { expanded = true }) {
+        Button(enabled = enabled, onClick = { expanded = true }) {
             Text(stringResource(R.string.live_model, stringResource(model.label)))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -296,13 +305,13 @@ private fun LiveModelPicker(model: LiveAsrModel, select: (LiveAsrModel) -> Unit)
 }
 
 @Composable
-private fun RecordingOption(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun RecordingOption(label: Int, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(8.dp),
+        modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Checkbox(checked, onCheckedChange = null)
+        Checkbox(checked, onCheckedChange = null, enabled = enabled)
         Text(stringResource(label))
     }
 }

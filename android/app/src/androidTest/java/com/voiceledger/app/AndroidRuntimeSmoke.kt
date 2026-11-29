@@ -7,6 +7,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import com.voiceledger.app.core.ModelDefault
+import com.voiceledger.app.core.PreferencesStore
+import com.voiceledger.app.core.ServiceKey
+import com.voiceledger.app.core.ServiceProfile
 import com.voiceledger.app.core.AudioLibrary
 import com.voiceledger.app.core.CoreException
 import com.voiceledger.app.core.DeviceProfiler
@@ -75,6 +79,9 @@ class AndroidRuntimeSmoke : Instrumentation() {
             stage = "recording_pause_resume"
             verifyPauseAndResume()
             result.putString(stage, "passed")
+            stage = "settings"
+            verifySettings()
+            result.putString(stage, "passed")
             stage = "device_profile"
             DeviceProfiler.capture(app)
             val profile = JSONObject(File(app.noBackupFilesDir, "device-profile-v1.json").readText())
@@ -101,6 +108,41 @@ class AndroidRuntimeSmoke : Instrumentation() {
         } catch (error: Throwable) {
             result.putString("failure", "$stage: ${error.javaClass.simpleName}: ${error.message}")
             finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    private fun verifySettings() {
+        val app = targetContext
+        val root = File(app.cacheDir, "settings-smoke-${java.util.UUID.randomUUID()}")
+        val store = PreferencesStore(app, root)
+        val original = store.read().preferences
+        val address = "https://fixture.example/v1"
+        val profile = ServiceProfile(java.util.UUID.randomUUID().toString(), "Loopback fixture", "custom", address)
+        val synthetic = "fixture-" + "x".repeat(4088)
+        val config = profile.copy(protectedKey = ServiceKey.protect(profile, address, synthetic))
+        try {
+            store.save(original.copy(
+                recording = original.recording.copy(
+                    language = "ja", liveTranscription = true, liveTranslation = true, liveModelId = LiveAsrModel.Whisper.id,
+                ),
+                services = listOf(config),
+                transcription = ModelDefault(config.id, "fixture-audio"),
+                summary = ModelDefault(config.id, "fixture-text"),
+            ))
+            val restored = PreferencesStore(app, root).read().preferences
+            check(restored.recording.language == "ja" && restored.recording.liveTranscription && restored.recording.liveTranslation)
+            check(restored.recording.liveModelId == LiveAsrModel.Whisper.id)
+            check(restored.transcription == ModelDefault(config.id, "fixture-audio"))
+            check(restored.summary == ModelDefault(config.id, "fixture-text"))
+            val service = restored.services.single()
+            check(ServiceKey.open(service, address) == synthetic)
+            check(runCatching { ServiceKey.open(service, "https://other.example/v1") }.isFailure)
+            val file = File(root, "preferences.v1.json")
+            check(!file.readText().contains(synthetic))
+            store.save(restored.copy(services = listOf(service.copy(protectedKey = null))))
+            check(PreferencesStore(app, root).read().preferences.services.single().protectedKey == null)
+        } finally {
+            root.deleteRecursively()
         }
     }
 

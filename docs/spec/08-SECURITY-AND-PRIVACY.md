@@ -23,7 +23,7 @@ Assume WebDAV/S3 storage is untrusted and may read, replace, replay, reorder, or
 - Local at-rest encryption must be separately specified; E2EE upload alone does not encrypt local database or files.
 
 ## Operational boundaries
-- Provider requests originate from an explicit send action that displays the service address and the type of data sent. Summary generation sends saved transcript text. Provider API keys are used in memory for the current request.
+- Provider requests originate from an explicit send action that displays the service address and the type of data sent. Summary generation sends saved transcript text. Provider API keys are used in memory for the current request. Users can explicitly save a key on this device with DPAPI or Android Keystore protection bound to the service address.
 - No telemetry containing content or stable device fingerprint.
 - Device revocation cannot erase already copied plaintext or old keys; document key rotation and vault migration semantics.
 - Deletion uses tombstones; remote physical purge is not promised in MVP.

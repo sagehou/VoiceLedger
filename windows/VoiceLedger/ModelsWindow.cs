@@ -45,6 +45,7 @@ internal sealed class ModelsWindow : Window
         this.canWork = canWork;
         this.sessions = sessions;
         selectedSession = initialSession;
+        language.SelectedIndex = SpeechWorker.LanguageIndex(PreferencesStore.ReadOrDefault().Recording.Language);
         Title = sessions ? "Sessions" : "Models";
         Width = sessions ? 700 : 520;
         Height = sessions ? 660 : 400;

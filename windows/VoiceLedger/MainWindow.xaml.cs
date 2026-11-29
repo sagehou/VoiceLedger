@@ -56,14 +56,13 @@ public partial class MainWindow : Window
             new ModelsWindow(() => viewModel.CanSelect, sessions: true, initialSession: sessionId) { Owner = this }.ShowDialog();
     }
 
-    private async void OpenModels(object sender, RoutedEventArgs e)
+    private async void OpenSettings(object sender, RoutedEventArgs e)
     {
-        new ModelsWindow(() => !viewModel.Active && !viewModel.Busy) { Owner = this }.ShowDialog();
+        var dialog = new SettingsWindow(viewModel) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.Saved is { } settings)
+            viewModel.ApplyRecordingDefaults(settings.Recording);
         await viewModel.RefreshLiveModelAsync();
     }
-
-    private void OpenSyncPrivacy(object sender, RoutedEventArgs e) =>
-        new SyncPrivacyWindow { Owner = this }.ShowDialog();
 
     private async void ReconnectEndpoint(object sender, RoutedEventArgs e)
     {

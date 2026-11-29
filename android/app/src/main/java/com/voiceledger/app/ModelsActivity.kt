@@ -44,6 +44,7 @@ import androidx.lifecycle.lifecycleScope
 import com.voiceledger.app.core.CoreException
 import com.voiceledger.app.core.DeviceProfiler
 import com.voiceledger.app.core.NativeCore
+import com.voiceledger.app.core.PreferencesStore
 import com.voiceledger.app.recording.RecordingPhase
 import com.voiceledger.app.recording.RecordingStatusStore
 import com.voiceledger.app.speech.SpeechConnection
@@ -74,13 +75,14 @@ class ModelsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sessions = intent.getBooleanExtra("sessions", false)
+        val defaultLanguage = PreferencesStore(this).readOrDefault().recording.language
         setContent {
             var selectedSession by rememberSaveable { mutableStateOf(intent.getStringExtra("session_id")) }
             var report by remember(selectedSession) { mutableStateOf<JSONObject?>(null) }
             var inspection by remember(selectedSession) { mutableStateOf<JSONObject?>(null) }
             var unavailable by remember(selectedSession) { mutableStateOf(false) }
             var loadedRevision by remember(selectedSession) { mutableStateOf(-1) }
-            var language by remember { mutableStateOf("auto") }
+            var language by rememberSaveable { mutableStateOf(defaultLanguage) }
             var edit by remember { mutableStateOf<JSONObject?>(null) }
             var editKind by remember { mutableStateOf(RevisionEditor.Transcript) }
             var rename by remember(selectedSession) { mutableStateOf(false) }
@@ -892,7 +894,9 @@ private fun ModelRow(
 }
 
 @Composable
-internal fun LanguagePicker(policy: String, enabled: Boolean, selected: (String) -> Unit) {
+internal fun LanguagePicker(
+    policy: String, enabled: Boolean, label: Int = R.string.transcription_language, selected: (String) -> Unit,
+) {
     val labels = mapOf(
         "auto" to R.string.model_auto,
         "zh" to R.string.model_chinese,
@@ -902,7 +906,7 @@ internal fun LanguagePicker(policy: String, enabled: Boolean, selected: (String)
     var expanded by remember { mutableStateOf(false) }
     Box {
         Button(onClick = { expanded = true }, enabled = enabled) {
-            Text(stringResource(R.string.transcription_language, stringResource(labels.getValue(policy))))
+            Text(stringResource(label, stringResource(labels.getValue(policy))))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             labels.forEach { (code, label) ->

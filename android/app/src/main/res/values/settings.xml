@@ -1,0 +1,32 @@
+<resources>
+    <string name="settings">Settings</string>
+    <string name="settings_loading">Loading settings…</string>
+    <string name="settings_load_error">Could not load settings.</string>
+    <string name="settings_recording">Recording and language</string>
+    <string name="settings_language">Default transcription language · %1$s</string>
+    <string name="settings_live_transcription">Live transcription by default</string>
+    <string name="settings_live_translation">Translate English to Simplified Chinese by default</string>
+    <string name="settings_external_models">External models</string>
+    <string name="settings_no_services">No saved services.</string>
+    <string name="settings_services">Saved services</string>
+    <string name="settings_add_service">Add service</string>
+    <string name="settings_edit_service">Edit service</string>
+    <string name="settings_remove_service">Remove service</string>
+    <string name="settings_service_name">Service name</string>
+    <string name="settings_service">Service</string>
+    <string name="settings_choose_on_send">Choose when sending</string>
+    <string name="settings_transcription_default">Default external transcription</string>
+    <string name="settings_summary_default">Default summary</string>
+    <string name="settings_store_key">Save API key on this device</string>
+    <string name="settings_keep_key">API key (leave blank to keep saved key)</string>
+    <string name="settings_key_error">Could not protect the API key.</string>
+    <string name="settings_save_service">Apply service</string>
+    <string name="settings_save">Save settings</string>
+    <string name="settings_saving">Saving settings…</string>
+    <string name="settings_save_error">Could not save settings.</string>
+    <string name="settings_conflict">Settings changed. Reopen this page and try again.</string>
+    <string name="settings_invalid">Check the service addresses and default model IDs.</string>
+    <string name="external_one_time">%1$s (one-time)</string>
+    <string name="external_saved_key">API key (uses saved key if blank)</string>
+    <string name="external_key_unavailable">The saved API key is unavailable. Enter a key or update the service in Settings.</string>
+</resources>
