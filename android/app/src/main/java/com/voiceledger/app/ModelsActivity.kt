@@ -684,12 +684,15 @@ private fun SessionRows(results: JSONArray, open: (String) -> Unit) {
             val title = item.optString("title").takeIf { !item.isNull("title") && it.isNotBlank() }
             val missing = item.getLong("missing")
             val details = when {
-                item.getBoolean("interrupted") -> stringResource(R.string.session_interrupted)
                 item.optBoolean("text_only") -> stringResource(R.string.session_text_only)
                 missing > 0 -> pluralStringResource(R.plurals.session_audio_missing, missing.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), missing)
                 item.optBoolean("has_transcript") -> stringResource(R.string.session_has_transcript)
-                else -> stringResource(R.string.session_audio_only)
+                item.getLong("committed") > 0 -> stringResource(R.string.session_audio_only)
+                else -> stringResource(R.string.no_saved_audio)
             }
+            val status = if (item.getBoolean("interrupted")) {
+                stringResource(R.string.session_interrupted) + " · " + details
+            } else details
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 66.dp)
                     .clickable(role = Role.Button, onClick = { open(item.getString("id")) })
@@ -700,7 +703,7 @@ private fun SessionRows(results: JSONArray, open: (String) -> Unit) {
                 LedgerIcon(LedgerGlyph.Note, size = 22.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(title ?: clock.format(created), style = MaterialTheme.typography.titleMedium)
-                    Text(details, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)
+                    Text(status, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)
                 }
                 Text(duration, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace,
                     color = palette.onSurfaceVariant)

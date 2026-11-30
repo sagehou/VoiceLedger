@@ -21,6 +21,7 @@ import com.voiceledger.app.recording.CaptureTimeline
 import com.voiceledger.app.recording.PACKET_FRAMES
 import com.voiceledger.app.recording.RecordingManifest
 import com.voiceledger.app.recording.RecordingPhase
+import com.voiceledger.app.recording.RecordingService
 import com.voiceledger.app.recording.RecordingStatusStore
 import com.voiceledger.app.recording.SAMPLE_RATE
 import com.voiceledger.app.recording.SECOND_NS
@@ -46,11 +47,13 @@ import org.json.JSONObject
 class AndroidRuntimeSmoke : Instrumentation() {
     private var installModel: String? = null
     private var benchmarkModel: String? = null
+    private var previewNote = false
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         installModel = arguments?.getString("install_model")
         benchmarkModel = arguments?.getString("benchmark_model")
+        previewNote = arguments?.getString("preview_note") == "true"
         start()
     }
 
@@ -59,6 +62,13 @@ class AndroidRuntimeSmoke : Instrumentation() {
         var stage = "recording"
         try {
             val app = targetContext
+            if (previewNote) {
+                stage = "saved_note"
+                verifySavedNote()
+                result.putString(stage, "passed")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
             val id = installModel ?: benchmarkModel
             if (id != null) {
                 val model = LiveAsrModel.entries.single { it.id == id }
@@ -157,26 +167,53 @@ class AndroidRuntimeSmoke : Instrumentation() {
 
         val recordings = File(app.filesDir, "recordings")
         val sessionId = writeSmokeRecording(recordings)
-        fun saveNote(action: JSONObject) {
-            NativeCore.speechRequest(speechRequest(app, action.put("session_id", sessionId)))
-        }
         val title = "Weekly planning"
         val summary = "The team agreed to review the draft on Thursday."
-        saveNote(JSONObject().put("op", "rename_session").put("text", title))
-        saveNote(JSONObject().put("op", "save_summary").put("expected_revision_id", JSONObject.NULL).put("text", summary))
+        savePreviewNote(sessionId, title, summary)
+        AudioLibrary(recordings).use { library ->
+            RecordingManifest(library) { _, _ -> }.use { manifest ->
+                manifest.prepare(0)
+                manifest.beginStream(0, null)
+                check(manifest.finish(StopRequest(CaptureEnd.User, 20_000_000)).chunks == 0)
+            }
+        }
         val sessions = Intent(app, ModelsActivity::class.java).putExtra("sessions", true)
-        captureScreen(Intent(sessions), "sessions", title)
+        captureScreen(Intent(sessions), "sessions", title, app.getString(R.string.no_saved_audio))
         captureScreen(sessions.putExtra("session_id", sessionId), "note", summary)
     }
 
-    private fun captureScreen(intent: Intent, name: String, expected: String) {
+    private fun verifySavedNote() {
+        val app = targetContext
+        fun query(action: JSONObject): String = NativeCore.speechRequest(speechRequest(app, action)).decodeToString()
+        val history = JSONArray(query(JSONObject().put("op", "history")))
+        val session = (0 until history.length()).map(history::getJSONObject).first { it.getBoolean("has_transcript") }
+        val id = session.getString("id")
+        val report = JSONObject(query(JSONObject().put("op", "transcript_page").put("session_id", id)))
+        val firstLine = report.getJSONArray("lines").getJSONObject(0).getString("text")
+        val summary = "Review the recorded sample and keep the original audio with the notes."
+        savePreviewNote(id, "Studio review", summary)
+        RecordingService.recoverOnLaunch(app)
+        val note = Intent(app, ModelsActivity::class.java).putExtra("sessions", true).putExtra("session_id", id)
+        captureScreen(note, "note", summary, firstLine)
+    }
+
+    private fun savePreviewNote(session: String, title: String, summary: String) {
+        val app = targetContext
+        NativeCore.speechRequest(speechRequest(app,
+            JSONObject().put("op", "rename_session").put("session_id", session).put("text", title)))
+        NativeCore.speechRequest(speechRequest(app, JSONObject().put("op", "save_summary")
+            .put("session_id", session).put("expected_revision_id", JSONObject.NULL).put("text", summary)))
+    }
+
+    private fun captureScreen(intent: Intent, name: String, vararg expected: String) {
         val screen = startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             runOnMainSync { check(screen.actionBar == null) { "$name has a platform action bar." } }
             val automation = uiAutomation
             val deadline = SystemClock.elapsedRealtime() + 12_000
             do {
-                val hasContent = containsVisibleText(automation.rootInActiveWindow, expected)
+                val root = automation.rootInActiveWindow
+                val hasContent = expected.all { containsVisibleText(root, it) }
                 if (hasContent || SystemClock.elapsedRealtime() >= deadline) {
                     waitForIdleSync()
                     automation.waitForIdle(250, 5_000)

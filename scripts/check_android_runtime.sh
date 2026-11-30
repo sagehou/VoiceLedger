@@ -135,4 +135,10 @@ for model in "${models[@]}"; do
     python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "first_visible_partial_ms", "completion_after_stop_ms")})' < "$raw/$model.json"
 done
 test "$benchmarks_passed" = true
+adb shell -T am force-stop com.voiceledger.app.test
+adb shell -T am force-stop com.voiceledger.app
+instrument -e preview_note true | tee artifacts/android-note.log
+grep -Fx 'INSTRUMENTATION_RESULT: saved_note=passed' artifacts/android-note.log
+adb exec-out run-as com.voiceledger.app cat cache/ui-note.png > artifacts/android-ui-note.png
+test -s artifacts/android-ui-note.png
 python3 ../scripts/report_android_asr.py live-speech "$raw" artifacts/android-asr-comparison.json
