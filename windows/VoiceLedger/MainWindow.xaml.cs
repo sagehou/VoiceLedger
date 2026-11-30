@@ -14,15 +14,16 @@ public partial class MainWindow : Window
     private readonly RecordingViewModel viewModel = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly Forms.NotifyIcon tray = new() { Icon = System.Drawing.SystemIcons.Application, Text = "VoiceLedger" };
-    private readonly Forms.ToolStripMenuItem trayStop = new("Stop recording");
+    private readonly Forms.ToolStripMenuItem trayStop = new(UiText.Get("StopRecording"));
     private bool closePromptPending;
 
     public MainWindow()
     {
         InitializeComponent();
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(UiText.Culture.IetfLanguageTag);
         DataContext = viewModel;
         var menu = new Forms.ContextMenuStrip();
-        var show = new Forms.ToolStripMenuItem("Show VoiceLedger");
+        var show = new Forms.ToolStripMenuItem(UiText.Get("ShowVoiceledger"));
         show.Click += (_, _) => Dispatcher.InvokeAsync(ShowFromTray);
         trayStop.Click += (_, _) => Dispatcher.InvokeAsync(() => { _ = viewModel.StopAsync(); });
         menu.Items.Add(show);
@@ -91,7 +92,7 @@ public partial class MainWindow : Window
         {
             bool active = button == selected;
             button.Tag = active ? "Selected" : null;
-            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "Selected page" : "");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? UiText.Get("SelectedPage") : "");
         }
     }
 
@@ -173,14 +174,14 @@ public partial class MainWindow : Window
     {
         var dialog = new Window
         {
-            Owner = this, Title = "Recording is active", WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this, Title = UiText.Get("RecordingIsActive"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false
         };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16) };
         var result = CloseAction.Cancel;
-        AddButton("Continue in background", CloseAction.Background);
-        AddButton("Stop and close", CloseAction.StopAndClose);
-        AddButton("Cancel", CloseAction.Cancel);
+        AddButton(UiText.Get("ContinueInBackground"), CloseAction.Background);
+        AddButton(UiText.Get("StopAndClose"), CloseAction.StopAndClose);
+        AddButton(UiText.Get("Cancel"), CloseAction.Cancel);
         dialog.Content = actions;
         dialog.ShowDialog();
         return result;

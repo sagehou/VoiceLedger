@@ -2,7 +2,6 @@ package com.voiceledger.app
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,7 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SettingsActivity : ComponentActivity() {
+class SettingsActivity : LedgerActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -64,6 +63,8 @@ class SettingsActivity : ComponentActivity() {
                     }
                 } else SettingsForm(
                     loaded, store, navigate = { openWorkspace(it) },
+                    appLanguage = AppLanguage.read(this@SettingsActivity),
+                    applyLanguage = { AppLanguage.apply(this@SettingsActivity, it) },
                     openModels = { startActivity(Intent(this@SettingsActivity, ModelsActivity::class.java)) },
                     openSync = { startActivity(Intent(this@SettingsActivity, SyncPrivacyActivity::class.java)) },
                 )
@@ -77,11 +78,14 @@ private fun SettingsForm(
     snapshot: PreferencesSnapshot,
     store: PreferencesStore,
     navigate: (WorkspacePage) -> Unit,
+    appLanguage: AppLanguage,
+    applyLanguage: (AppLanguage) -> Unit,
     openModels: () -> Unit,
     openSync: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var preferences by remember(snapshot) { mutableStateOf(snapshot.preferences) }
+    var interfaceLanguage by remember(appLanguage) { mutableStateOf(appLanguage) }
     var saved by remember(snapshot) { mutableStateOf<AppPreferences?>(null) }
     var selectedService by remember { mutableStateOf(preferences.services.firstOrNull()?.id) }
     var editing by remember { mutableStateOf(false) }
@@ -98,17 +102,25 @@ private fun SettingsForm(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 7.dp)) {
                     error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                    if (saved == preferences) Text(stringResource(R.string.settings_saved),
+                    if (saved == preferences && error == null) Text(stringResource(R.string.settings_saved),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), onClick = {
                         saving = true
                         error = null
                         val updated = preferences
+                        val locale = interfaceLanguage
                         scope.launch {
                             try {
                                 val persisted = withContext(Dispatchers.IO) { store.save(updated) }
                                 saved = persisted
                                 preferences = persisted
+                                if (locale != appLanguage) {
+                                    try {
+                                        applyLanguage(locale)
+                                    } catch (_: Exception) {
+                                        error = R.string.settings_language_save_error
+                                    }
+                                }
                             } catch (failure: CancellationException) {
                                 throw failure
                             } catch (failure: CoreException) {
@@ -130,6 +142,19 @@ private fun SettingsForm(
     }
     LedgerPage(page = WorkspacePage.Settings, navigate = navigate, navigationEnabled = !saving, footer = footer) {
         LedgerTitle(stringResource(R.string.settings))
+        LedgerPanel {
+            LedgerSelect(
+                label = stringResource(R.string.settings_interface_language),
+                current = interfaceLanguage,
+                choices = mapOf(
+                    AppLanguage.System to stringResource(R.string.settings_language_system),
+                    AppLanguage.SimplifiedChinese to "简体中文",
+                    AppLanguage.English to "English",
+                    AppLanguage.Japanese to "日本語",
+                ),
+                enabled = !saving,
+            ) { interfaceLanguage = it }
+        }
         LedgerPanel {
             LedgerSectionTitle(stringResource(R.string.settings_recording))
             RecordingOption(R.string.settings_live_transcription, recording.liveTranscription, !saving) {

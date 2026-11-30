@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Automation;
@@ -10,13 +11,14 @@ namespace VoiceLedger;
 
 internal static class WorkspaceSmoke
 {
-    internal static void Run(string output)
+    internal static void Run(string output, AppLanguage expected, AppLanguage next)
     {
         ExceptionDispatchInfo? failure = null;
         var ui = new Thread(() =>
         {
             try
             {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
                 var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.InitializeComponent();
                 app.Startup += async (_, _) =>
@@ -24,16 +26,37 @@ internal static class WorkspaceSmoke
                     try
                     {
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        if (UiText.StartupLanguage != expected)
+                            throw new InvalidOperationException($"Expected saved interface language {expected}.");
+                        string suffix = expected switch
+                        {
+                            AppLanguage.SimplifiedChinese => "-zh-Hans",
+                            AppLanguage.Japanese => "-ja",
+                            AppLanguage.English => "-en",
+                            _ => "",
+                        };
+                        string record = expected switch
+                        {
+                            AppLanguage.SimplifiedChinese => "开始录音",
+                            AppLanguage.Japanese => "録音を開始",
+                            _ => "Start recording",
+                        };
+                        string settings = expected switch
+                        {
+                            AppLanguage.SimplifiedChinese => "界面语言",
+                            AppLanguage.Japanese => "表示言語",
+                            _ => "Interface language",
+                        };
                         var main = (MainWindow)app.MainWindow;
                         var content = (FrameworkElement)main.Content;
                         var recorder = (RecordingViewModel)main.DataContext;
                         await WaitForAsync(() => recorder.History.Count > 0 && recorder.CanSelect, "recording library");
-                        await FindButtonAsync(content, "Start recording", enabled: false);
-                        Capture(main, Path.Combine(output, "windows-ui-recording.png"));
+                        await FindButtonAsync(content, record, enabled: false);
+                        Capture(main, Path.Combine(output, $"windows-ui-recording{suffix}.png"));
 
-                        await ClickAsync(content, "Sessions");
+                        await ClickAsync(content, UiText.Get("Sessions"));
                         Button note = await FindButtonAsync(content, "Studio review");
-                        Capture(main, Path.Combine(output, "windows-ui-sessions.png"));
+                        Capture(main, Path.Combine(output, $"windows-ui-sessions{suffix}.png"));
                         note.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         await WaitForAsync(() => VisibleText(content, "Review the recorded sample"), "saved summary");
                         var noteBody = VoiceLedger.Core.NativeCore.SpeechRequest(SpeechWorker.Request(new { op = "history", query = "Studio review" }));
@@ -43,13 +66,27 @@ internal static class WorkspaceSmoke
                             SpeechWorker.Request(new { op = "transcript_page", session_id = session })));
                         string line = page.RootElement.GetProperty("lines")[0].GetProperty("text").GetString()!;
                         await WaitForAsync(() => VisibleText(content, line), "saved transcript");
-                        Capture(main, Path.Combine(output, "windows-ui-note.png"));
+                        Capture(main, Path.Combine(output, $"windows-ui-note{suffix}.png"));
 
-                        await ClickAsync(content, "Settings");
-                        await FindButtonAsync(content, "Save settings");
-                        Capture(main, Path.Combine(output, "windows-ui-settings.png"));
-                        await ClickAsync(content, "Recording");
-                        await FindButtonAsync(content, "Start recording", enabled: false);
+                        await ClickAsync(content, UiText.Get("Settings"));
+                        var save = await FindButtonAsync(content, UiText.Get("SaveSettings"));
+                        await WaitForAsync(() => VisibleText(content, settings), settings);
+                        var selector = Descendants(content).OfType<ComboBox>().Single(control =>
+                            AutomationProperties.GetAutomationId(control) == "InterfaceLanguageSelector");
+                        if (!Equals(selector.SelectedValue, expected))
+                            throw new InvalidOperationException("The selected interface language did not survive relaunch.");
+                        Capture(main, Path.Combine(output, $"windows-ui-settings{suffix}.png"));
+                        var models = await FindButtonAsync(content, UiText.Get("LocalModels"));
+                        Task verifyModels = VerifyLocalModelsAsync(app, main, Path.Combine(output, $"windows-ui-models{suffix}.png"));
+                        models.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await verifyModels;
+                        selector.SelectedValue = next;
+                        save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await WaitForAsync(() => VisibleText(content, UiText.Get("UiLanguageRestart")), "language saved");
+                        if (UiText.ReadLanguage() != next)
+                            throw new InvalidOperationException("Saving Settings did not persist the interface language.");
+                        await ClickAsync(content, UiText.Get("Recording"));
+                        await FindButtonAsync(content, record, enabled: false);
                     }
                     catch (Exception error)
                     {
@@ -71,7 +108,29 @@ internal static class WorkspaceSmoke
         ui.Start();
         ui.Join();
         failure?.Throw();
-        Console.WriteLine("WPF navigation opened recording, sessions, a saved note and settings in one window.");
+        Console.WriteLine($"WPF opened in {expected} and saved {next} for the next launch.");
+    }
+
+    private static async Task VerifyLocalModelsAsync(App app, Window owner, string output)
+    {
+        Window? dialog = null;
+        try
+        {
+            await WaitForAsync(() => (dialog = app.Windows.OfType<Window>().FirstOrDefault(window =>
+                window.Owner == owner && window.IsVisible && window.Content is ModelsView)) is not null, "local models window");
+            Window models = dialog!;
+            var view = (ModelsView)models.Content;
+            const string firstModel = "Whisper Tiny multilingual";
+            string unavailable = UiText.Get("ModelCatalogUnavailableRecordingOnly");
+            await WaitForAsync(() => VisibleText(view, firstModel) || VisibleText(view, unavailable), "local models result");
+            Capture(models, output);
+            if (!VisibleText(view, firstModel))
+                throw new InvalidOperationException("Local Models showed the catalog error for the bundled catalog.");
+        }
+        finally
+        {
+            dialog?.Close();
+        }
     }
 
     private static void Capture(Window window, string path)

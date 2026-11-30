@@ -30,47 +30,47 @@ internal sealed class SyncPrivacyWindow : Window
     private readonly TextBox account = new() { MaxLength = 128 };
     private readonly TextBox bucket = new() { MaxLength = 63 };
     private readonly TextBox region = new() { MaxLength = 64 };
-    private readonly ComboBox provider = new() { ItemsSource = new[] { "WebDAV", "S3-compatible" }, SelectedIndex = 0 };
+    private readonly ComboBox provider = new() { ItemsSource = new[] { UiText.Get("Webdav"), UiText.Get("S3Compatible") }, SelectedIndex = 0 };
     private bool closed;
     private bool settingUp;
     private bool updatingKey;
 
     internal SyncPrivacyWindow()
     {
-        Title = "Sync & privacy";
+        Title = UiText.Get("SyncPrivacy");
         Width = 460;
         Height = 580;
         MinWidth = 320;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         LedgerUi.StyleWindow(this);
         Content = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        form.Children.Add(LedgerUi.Heading("Sync & privacy", page: true));
+        form.Children.Add(LedgerUi.Heading(UiText.Get("SyncPrivacy"), page: true));
         form.Children.Add(keyStatus);
         form.Children.Add(keyActions);
-        AutomationProperties.SetName(shownKey, "Recovery key");
+        AutomationProperties.SetName(shownKey, UiText.Get("RecoveryKey"));
         form.Children.Add(shownKey);
-        Field(form, "Provider", provider);
-        Field(form, "HTTPS endpoint", endpoint);
-        var accountLabel = Field(form, "Account", account);
-        var passwordLabel = Field(form, "Password", password);
+        Field(form, UiText.Get("Provider"), provider);
+        Field(form, UiText.Get("HttpsEndpoint"), endpoint);
+        var accountLabel = Field(form, UiText.Get("Account"), account);
+        var passwordLabel = Field(form, UiText.Get("Password"), password);
         var s3 = new StackPanel { Visibility = Visibility.Collapsed };
-        Field(s3, "Bucket", bucket);
-        Field(s3, "Region", region);
-        Field(s3, "Session token (optional)", token);
+        Field(s3, UiText.Get("Bucket"), bucket);
+        Field(s3, UiText.Get("Region"), region);
+        Field(s3, UiText.Get("SessionTokenOptional"), token);
         form.Children.Add(s3);
         provider.SelectionChanged += (_, _) =>
         {
             bool objectStorage = provider.SelectedIndex == 1;
             s3.Visibility = objectStorage ? Visibility.Visible : Visibility.Collapsed;
-            accountLabel.Content = objectStorage ? "Access key" : "Account";
-            passwordLabel.Content = objectStorage ? "Secret key" : "Password";
+            accountLabel.Content = objectStorage ? UiText.Get("AccessKey") : UiText.Get("Account");
+            passwordLabel.Content = objectStorage ? UiText.Get("SecretKey") : UiText.Get("Password");
             password.Clear();
             token.Clear();
         };
-        var check = Button("Check provider", CheckAsync);
-        check.ToolTip = "Tests an encrypted synthetic object in a separate random folder.";
+        var check = Button(UiText.Get("CheckProvider"), CheckAsync);
+        check.ToolTip = UiText.Get("TestsAnEncryptedSyntheticObjectIn");
         form.Children.Add(check);
-        AutomationProperties.SetName(devices, "Other vault devices");
+        AutomationProperties.SetName(devices, UiText.Get("OtherVaultDevices"));
         form.Children.Add(devices);
         form.Children.Add(syncActions);
         form.Children.Add(providerStatus);
@@ -91,23 +91,23 @@ internal sealed class SyncPrivacyWindow : Window
     {
         keyActions.Children.Clear();
         syncActions.Children.Clear();
-        keyStatus.Text = "Checking local vault key…";
+        keyStatus.Text = UiText.Get("CheckingLocalVaultKey");
         try
         {
             byte[]? identity = await Task.Run(() => UseKey(NativeVault.Identity));
             if (closed) return;
             if (identity is null)
             {
-                keyStatus.Text = "No vault key on this device.";
+                keyStatus.Text = UiText.Get("NoVaultKeyOnThisDevice");
                 if (settingUp)
                 {
-                    keyActions.Children.Add(Button("Create vault key", () => InstallAsync(create: true)));
-                    Field(keyActions, "Recovery key", import);
-                    keyActions.Children.Add(Button("Import recovery key", () => InstallAsync(create: false)));
+                    keyActions.Children.Add(Button(UiText.Get("CreateVaultKey"), () => InstallAsync(create: true)));
+                    Field(keyActions, UiText.Get("RecoveryKey"), import);
+                    keyActions.Children.Add(Button(UiText.Get("ImportRecoveryKey"), () => InstallAsync(create: false)));
                 }
                 else
                 {
-                    keyActions.Children.Add(Button("Set up vault", () =>
+                    keyActions.Children.Add(Button(UiText.Get("SetUpVault"), () =>
                     {
                         settingUp = true;
                         return RefreshKeyAsync();
@@ -117,31 +117,31 @@ internal sealed class SyncPrivacyWindow : Window
             else
             {
                 uint generation = BinaryPrimitives.ReadUInt32BigEndian(identity.AsSpan(16));
-                keyStatus.Text = $"Vault key ready · Generation {generation}";
-                keyActions.Children.Add(Button("Show or hide recovery key", ShowKeyAsync));
+                keyStatus.Text = UiText.Format("VaultKeyGeneration", generation);
+                keyActions.Children.Add(Button(UiText.Get("ShowOrHideRecoveryKey"), ShowKeyAsync));
                 if (updatingKey)
                 {
-                    Field(keyActions, "Updated recovery key", import);
-                    keyActions.Children.Add(Button("Join updated vault", JoinUpdatedAsync));
+                    Field(keyActions, UiText.Get("UpdatedRecoveryKey"), import);
+                    keyActions.Children.Add(Button(UiText.Get("JoinUpdatedVault"), JoinUpdatedAsync));
                 }
                 else
                 {
-                    keyActions.Children.Add(Button("Enter updated recovery key", () =>
+                    keyActions.Children.Add(Button(UiText.Get("EnterUpdatedRecoveryKey"), () =>
                     {
                         updatingKey = true;
                         return RefreshKeyAsync();
                     }));
                 }
-                syncActions.Children.Add(Button("Sync text", SyncAsync));
+                syncActions.Children.Add(Button(UiText.Get("SyncText"), SyncAsync));
                 if (VaultKeyProtection.PendingTarget(KeyDirectory) is { } pending)
-                    syncActions.Children.Add(Button("Resume device removal", () => RemoveAsync(pending)));
+                    syncActions.Children.Add(Button(UiText.Get("ResumeDeviceRemoval"), () => RemoveAsync(pending)));
                 else
-                    syncActions.Children.Add(Button("Remove selected device", () => RemoveAsync(null)));
+                    syncActions.Children.Add(Button(UiText.Get("RemoveSelectedDevice"), () => RemoveAsync(null)));
             }
         }
         catch (Exception failure) when (KeyError(failure))
         {
-            if (!closed) keyStatus.Text = "The local vault key is unavailable.";
+            if (!closed) keyStatus.Text = UiText.Get("VaultKeyUnavailable");
         }
     }
 
@@ -161,7 +161,7 @@ internal sealed class SyncPrivacyWindow : Window
         }
         catch (Exception failure) when (KeyError(failure))
         {
-            if (!closed) keyStatus.Text = "The vault key could not be saved. Check the recovery key or reopen this screen.";
+            if (!closed) keyStatus.Text = UiText.Get("VaultKeySaveFailed");
         }
         finally { CryptographicOperations.ZeroMemory(submitted); }
     }
@@ -183,7 +183,7 @@ internal sealed class SyncPrivacyWindow : Window
         }
         catch (Exception failure) when (KeyError(failure))
         {
-            if (!closed) keyStatus.Text = "The local vault key is unavailable.";
+            if (!closed) keyStatus.Text = UiText.Get("VaultKeyUnavailable");
         }
     }
 
@@ -207,7 +207,7 @@ internal sealed class SyncPrivacyWindow : Window
         action,
     };
 
-    private Task SyncAsync() => RunTransferAsync("Syncing encrypted text…", (configuration, key) =>
+    private Task SyncAsync() => RunTransferAsync(UiText.Get("SyncingEncryptedText"), (configuration, key) =>
         NativeSync.Transfer(Command(new { op = "synchronize" }), configuration, key), report =>
         {
             string? local = report.GetProperty("device").GetString();
@@ -217,7 +217,7 @@ internal sealed class SyncPrivacyWindow : Window
             devices.ItemsSource = other;
             devices.SelectedIndex = -1;
             devices.Visibility = other.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            return $"Text synced · {report.GetProperty("imported").GetInt32()} revisions imported\nThis device · {local}";
+            return UiText.Format("SyncedTextImported", report.GetProperty("imported").GetInt32()) + "\n" + UiText.Format("ThisDevice", local);
         });
 
     private async Task JoinUpdatedAsync()
@@ -226,7 +226,7 @@ internal sealed class SyncPrivacyWindow : Window
         import.Clear();
         try
         {
-            await RunTransferAsync("Verifying updated recovery key…", (configuration, key) =>
+            await RunTransferAsync(UiText.Get("VerifyingUpdatedRecoveryKey"), (configuration, key) =>
             {
                 var report = NativeSync.Transfer(Command(new { op = "verify_key" }), configuration, next);
                 try
@@ -235,7 +235,7 @@ internal sealed class SyncPrivacyWindow : Window
                     return report;
                 }
                 catch { report.Dispose(); throw; }
-            }, report => $"Vault generation {report.GetProperty("generation").GetUInt32()} joined.", refreshKey: true);
+            }, report => UiText.Format("VaultGenerationJoined", report.GetProperty("generation").GetUInt32()), refreshKey: true);
         }
         finally { CryptographicOperations.ZeroMemory(next); }
     }
@@ -246,14 +246,14 @@ internal sealed class SyncPrivacyWindow : Window
         if (pending is { } selected) target = selected;
         else if (!Guid.TryParse(devices.SelectedItem as string, out target))
         {
-            providerStatus.Text = "Sync text and select the device to remove.";
+            providerStatus.Text = UiText.Get("SyncTextAndSelectTheDevice");
             return;
         }
         if (pending is null && MessageBox.Show(this,
-            "Removal creates a new vault key. Share it with trusted devices. Previously copied data remains on those devices.",
-            "Remove device", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+            UiText.Get("RemovalCreatesANewVaultKey"),
+            UiText.Get("RemoveDevice"), MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
             return;
-        await RunTransferAsync("Removing device…", (configuration, key) =>
+        await RunTransferAsync(UiText.Get("RemovingDevice"), (configuration, key) =>
         {
             byte[] next = VaultKeyProtection.PrepareRotation(KeyDirectory, key, target);
             try
@@ -267,7 +267,7 @@ internal sealed class SyncPrivacyWindow : Window
                 catch { report.Dispose(); throw; }
             }
             finally { CryptographicOperations.ZeroMemory(next); }
-        }, report => $"Device removed · Share the generation {report.GetProperty("generation").GetUInt32()} recovery key.", refreshKey: true);
+        }, report => UiText.Format("VaultDeviceRemovedGeneration", report.GetProperty("generation").GetUInt32()), refreshKey: true);
     }
 
     private async Task RunTransferAsync(string progress, Func<byte[], byte[], JsonDocument> run,
@@ -281,7 +281,7 @@ internal sealed class SyncPrivacyWindow : Window
             if (closed) return;
             if (report is null)
             {
-                providerStatus.Text = "Set up the vault key first.";
+                providerStatus.Text = UiText.Get("SetUpTheVaultKeyFirst");
                 return;
             }
             providerStatus.Text = success(report.RootElement);
@@ -302,7 +302,7 @@ internal sealed class SyncPrivacyWindow : Window
         }
         catch (Exception failure) when (KeyError(failure) || failure is JsonException)
         {
-            if (!closed) providerStatus.Text = "The vault operation could not finish. Check the recovery key or retry.";
+            if (!closed) providerStatus.Text = UiText.Get("TheVaultOperationCouldNotFinish");
         }
         finally { CryptographicOperations.ZeroMemory(configuration); }
     }
@@ -310,11 +310,11 @@ internal sealed class SyncPrivacyWindow : Window
     private async Task CheckAsync()
     {
         byte[] request = ProviderConfig();
-        providerStatus.Text = "Checking provider…";
+        providerStatus.Text = UiText.Get("CheckingProvider");
         try
         {
             await Task.Run(() => NativeSync.CheckProvider(request));
-            if (!closed) providerStatus.Text = "Provider check passed.";
+            if (!closed) providerStatus.Text = UiText.Get("ProviderCheckPassed");
         }
         catch (CoreException failure)
         {
@@ -322,21 +322,21 @@ internal sealed class SyncPrivacyWindow : Window
         }
         catch (Exception failure) when (failure is TypeInitializationException or EntryPointNotFoundException)
         {
-            if (!closed) providerStatus.Text = "The provider check is unavailable.";
+            if (!closed) providerStatus.Text = UiText.Get("ProviderCheckUnavailable");
         }
         finally { CryptographicOperations.ZeroMemory(request); }
     }
 
     private static string ProviderError(int code) => code switch
     {
-        -60 => "Check the endpoint and required account fields.",
-        -61 => "The provider rejected the credentials.",
-        -62 => "The provider is out of storage.",
-        -63 => "The provider did not support the required storage operations.",
-        -65 => "The stored vault data could not be verified.",
-        -66 => "This vault generation has retired. Join with the current recovery key.",
-        -67 => "This device was removed from the vault.",
-        _ => "The provider could not be reached. Check the connection and retry.",
+        -60 => UiText.Get("CheckTheEndpointAndRequiredAccount"),
+        -61 => UiText.Get("TheProviderRejectedTheCredentials"),
+        -62 => UiText.Get("TheProviderIsOutOfStorage"),
+        -63 => UiText.Get("TheProviderDidNotSupportThe"),
+        -65 => UiText.Get("TheStoredVaultDataCouldNot"),
+        -66 => UiText.Get("ThisVaultGenerationHasRetiredJoin"),
+        -67 => UiText.Get("ThisDeviceWasRemovedFromThe"),
+        _ => UiText.Get("ProviderConnectionFailed"),
     };
 
     private static T? UseKey<T>(Func<byte[], T> action) where T : class

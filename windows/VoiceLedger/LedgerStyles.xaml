@@ -115,7 +115,7 @@
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
           </StackPanel>
           <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding}" Value="Stop recording">
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="Stop">
               <Setter TargetName="RecordDot" Property="Visibility" Value="Collapsed" />
               <Setter TargetName="StopMark" Property="Visibility" Value="Visible" />
             </DataTrigger>

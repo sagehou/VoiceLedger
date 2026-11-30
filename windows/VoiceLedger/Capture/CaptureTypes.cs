@@ -19,7 +19,15 @@ internal enum CaptureEnd
 internal sealed record CaptureEndpoint(string Id, string Name, CaptureSource Source, DeviceState State, bool IsDefault, string MixFormat)
 {
     internal bool IsAvailable => State == DeviceState.Active;
-    public string Display => $"{Name}{(IsDefault ? " (default)" : "")} · {State} · {MixFormat}";
+    private string StateLabel => UiText.Get(State switch
+    {
+        DeviceState.Active => "DeviceActive",
+        DeviceState.Disabled => "DeviceDisabled",
+        DeviceState.NotPresent => "DeviceNotPresent",
+        DeviceState.Unplugged => "DeviceUnplugged",
+        _ => "DeviceUnavailable",
+    });
+    public string Display => $"{Name}{(IsDefault ? UiText.Get("DefaultDeviceSuffix") : "")} · {StateLabel} · {MixFormat}";
 }
 
 internal sealed class CaptureClock

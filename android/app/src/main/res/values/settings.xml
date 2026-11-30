@@ -8,6 +8,9 @@
     <string name="settings_loading">Loading settings…</string>
     <string name="settings_load_error">Could not load settings.</string>
     <string name="settings_recording">Recording defaults</string>
+    <string name="settings_interface_language">Interface language</string>
+    <string name="settings_language_system">Follow system</string>
+    <string name="settings_language_save_error">Could not save the interface language.</string>
     <string name="settings_language">Transcription language</string>
     <string name="settings_live_transcription">Live transcription</string>
     <string name="settings_live_translation">Translate English to Simplified Chinese</string>

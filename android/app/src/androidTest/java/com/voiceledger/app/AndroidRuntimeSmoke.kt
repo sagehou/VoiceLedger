@@ -48,12 +48,16 @@ class AndroidRuntimeSmoke : Instrumentation() {
     private var installModel: String? = null
     private var benchmarkModel: String? = null
     private var previewNote = false
+    private var expectedLanguage: String? = null
+    private var nextLanguage: String? = null
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         installModel = arguments?.getString("install_model")
         benchmarkModel = arguments?.getString("benchmark_model")
         previewNote = arguments?.getString("preview_note") == "true"
+        expectedLanguage = arguments?.getString("interface_language")
+        nextLanguage = arguments?.getString("choose_language")
         start()
     }
 
@@ -62,6 +66,14 @@ class AndroidRuntimeSmoke : Instrumentation() {
         var stage = "recording"
         try {
             val app = targetContext
+            val locale = expectedLanguage
+            if (locale != null) {
+                stage = "interface_language"
+                verifyInterfaceLanguage(locale, checkNotNull(nextLanguage))
+                result.putString(stage, "passed")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
             if (previewNote) {
                 stage = "saved_note"
                 verifySavedNote()
@@ -160,6 +172,76 @@ class AndroidRuntimeSmoke : Instrumentation() {
         }
     }
 
+    private fun verifyInterfaceLanguage(expected: String, next: String) {
+        val app = targetContext
+        fun selection(tag: String): AppLanguage = if (tag == "system") AppLanguage.System
+            else AppLanguage.entries.single { it.tag == tag }
+
+        check(AppLanguage.read(app) == selection(expected)) { "Interface language did not survive relaunch." }
+        val (label, save, system, recording) = when (selection(expected)) {
+            AppLanguage.SimplifiedChinese -> listOf("界面语言", "保存设置", "跟随系统", "开始录音")
+            AppLanguage.Japanese -> listOf("表示言語", "設定を保存", "システムに従う", "録音を開始")
+            else -> listOf("Interface language", "Save settings", "Follow system", "Start recording")
+        }
+        fun display(language: AppLanguage) = when (language) {
+            AppLanguage.System -> system
+            AppLanguage.SimplifiedChinese -> "简体中文"
+            AppLanguage.English -> "English"
+            AppLanguage.Japanese -> "日本語"
+        }
+        if (expected != "system") {
+            captureScreen(Intent(app, MainActivity::class.java), "recording-$expected", recording)
+        }
+
+        val screen = startActivitySync(Intent(app, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            awaitVisible(label, display(selection(expected)), save)
+            if (expected != "system") saveScreenshot("settings-$expected")
+            val before = PreferencesStore(app).read().preferences.recording
+            clickLabel(label)
+            clickLabel(display(selection(next)))
+            clickLabel(save)
+            val deadline = SystemClock.elapsedRealtime() + 12_000
+            while (AppLanguage.read(app) != selection(next) && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(80)
+            }
+            check(AppLanguage.read(app) == selection(next)) { "Settings did not save the interface language." }
+            check(PreferencesStore(app).read().preferences.recording == before) { "Changing interface language changed recording defaults." }
+        } finally {
+            runOnMainSync(screen::finish)
+            waitForIdleSync()
+        }
+    }
+
+    private fun awaitVisible(vararg labels: String) {
+        val deadline = SystemClock.elapsedRealtime() + 12_000
+        do {
+            val root = uiAutomation.rootInActiveWindow
+            if (labels.all { containsVisibleText(root, it) }) return
+            SystemClock.sleep(80)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        error("The localized screen did not show the expected controls.")
+    }
+
+    private fun clickLabel(label: String) {
+        val deadline = SystemClock.elapsedRealtime() + 12_000
+        do {
+            val button = clickableWithText(uiAutomation.rootInActiveWindow, label)
+            if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            SystemClock.sleep(80)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        error("Could not activate the localized control '$label'.")
+    }
+
+    private fun clickableWithText(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {
+        if (node == null || !node.isVisibleToUser) return null
+        if (node.isClickable && node.isEnabled && containsVisibleText(node, label)) return node
+        for (index in 0 until node.childCount) {
+            clickableWithText(node.getChild(index), label)?.let { return it }
+        }
+        return null
+    }
+
     private fun verifyWorkspace() {
         val app = targetContext
         captureScreen(Intent(app, MainActivity::class.java), "recording", app.getString(R.string.start_recording))
@@ -215,16 +297,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
                 val root = automation.rootInActiveWindow
                 val hasContent = expected.all { containsVisibleText(root, it) }
                 if (hasContent || SystemClock.elapsedRealtime() >= deadline) {
-                    waitForIdleSync()
-                    automation.waitForIdle(250, 5_000)
-                    val image = checkNotNull(automation.takeScreenshot()) { "$name screenshot unavailable." }
-                    try {
-                        File(targetContext.cacheDir, "ui-$name.png").outputStream().use {
-                            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
-                        }
-                    } finally {
-                        image.recycle()
-                    }
+                    saveScreenshot(name)
                     check(hasContent) { "$name did not show the expected control or note." }
                     return
                 }
@@ -233,6 +306,20 @@ class AndroidRuntimeSmoke : Instrumentation() {
         } finally {
             runOnMainSync(screen::finish)
             waitForIdleSync()
+        }
+    }
+
+    private fun saveScreenshot(name: String) {
+        waitForIdleSync()
+        val automation = uiAutomation
+        automation.waitForIdle(250, 5_000)
+        val image = checkNotNull(automation.takeScreenshot()) { "$name screenshot unavailable." }
+        try {
+            File(targetContext.cacheDir, "ui-$name.png").outputStream().use {
+                check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            image.recycle()
         }
     }
 

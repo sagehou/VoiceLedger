@@ -1,6 +1,7 @@
 <Window x:Class="VoiceLedger.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:VoiceLedger"
         Title="VoiceLedger" Width="1180" Height="820" MinWidth="900" MinHeight="540"
         WindowStartupLocation="CenterScreen" Style="{StaticResource LedgerWindow}">
   <Window.Resources>
@@ -34,7 +35,7 @@
             <TextBlock Text="{Binding CaptureState}" Foreground="{DynamicResource RailMutedBrush}" />
             <TextBlock Text="{Binding Duration}" Foreground="{DynamicResource RailInkBrush}" FontSize="22"
                        Typography.NumeralAlignment="Tabular" Margin="0,2,0,10" />
-            <Button Content="Stop recording" Style="{StaticResource RecordButton}" IsEnabled="{Binding CanStop}"
+            <Button Content="{local:Loc StopRecording}" Tag="Stop" Style="{StaticResource RecordButton}" IsEnabled="{Binding CanStop}"
                     Click="StopRecording" HorizontalAlignment="Left" />
           </StackPanel>
         </Border>
@@ -49,27 +50,27 @@
                        FontWeight="SemiBold" VerticalAlignment="Center" />
           </StackPanel>
           <Button x:Name="RecordNav" Style="{StaticResource NavButton}" Tag="Selected"
-                  AutomationProperties.Name="Recording" AutomationProperties.ItemStatus="Selected page" Click="FocusRecording">
+                  AutomationProperties.Name="{local:Loc Recording}" AutomationProperties.ItemStatus="{local:Loc SelectedPage}" Click="FocusRecording">
             <StackPanel Orientation="Horizontal">
               <Path Data="M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 M8,5 A3,3 0 1 1 8,11 A3,3 0 1 1 8,5"
                     Stroke="{DynamicResource RailMutedBrush}" StrokeThickness="1.4" Margin="0,0,11,0" />
-              <TextBlock Text="Recording" />
+              <TextBlock Text="{local:Loc Recording}" />
             </StackPanel>
           </Button>
-          <Button x:Name="SessionsNav" Style="{StaticResource NavButton}" AutomationProperties.Name="Sessions"
+          <Button x:Name="SessionsNav" Style="{StaticResource NavButton}" AutomationProperties.Name="{local:Loc Sessions}"
                   Click="OpenSessions">
             <StackPanel Orientation="Horizontal">
               <Path Data="M3,2 H14 V14 H3 Z M6,6 H11 M6,10 H11" Stroke="{DynamicResource RailMutedBrush}"
                     StrokeThickness="1.4" Margin="0,0,12,0" VerticalAlignment="Center" />
-              <TextBlock Text="Sessions" />
+              <TextBlock Text="{local:Loc Sessions}" />
             </StackPanel>
           </Button>
-          <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" AutomationProperties.Name="Settings"
+          <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" AutomationProperties.Name="{local:Loc Settings}"
                   Click="OpenSettings">
             <StackPanel Orientation="Horizontal">
               <Path Data="M2,4 H14 M5,1 V7 M2,11 H14 M10,8 V14" Stroke="{DynamicResource RailMutedBrush}"
                     StrokeThickness="1.4" Margin="0,0,12,0" VerticalAlignment="Center" />
-              <TextBlock Text="Settings" />
+              <TextBlock Text="{local:Loc Settings}" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -79,9 +80,9 @@
     <ScrollViewer x:Name="RecordingScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="44,32,44,30" MaxWidth="1090">
         <DockPanel Margin="0,0,0,24">
-          <Button DockPanel.Dock="Right" Content="Open recording note" VerticalAlignment="Center" Click="OpenSavedNote"
+          <Button DockPanel.Dock="Right" Content="{local:Loc OpenRecordingNote}" VerticalAlignment="Center" Click="OpenSavedNote"
                   Visibility="{Binding CanOpenSavedNote, Converter={StaticResource VisibleWhen}}" />
-          <TextBlock Text="Recording" Style="{StaticResource PageTitle}" />
+          <TextBlock Text="{local:Loc Recording}" Style="{StaticResource PageTitle}" />
         </DockPanel>
 
         <Grid>
@@ -100,10 +101,10 @@
                         <Style TargetType="Ellipse">
                           <Setter Property="Fill" Value="{DynamicResource SignalBrush}" />
                           <Style.Triggers>
-                            <DataTrigger Binding="{Binding CaptureState}" Value="Recording">
+                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
                               <Setter Property="Fill" Value="{DynamicResource RecordingSignalBrush}" />
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding CaptureState}" Value="Paused">
+                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
                               <Setter Property="Fill" Value="{DynamicResource PausedSignalBrush}" />
                             </DataTrigger>
                           </Style.Triggers>
@@ -131,15 +132,15 @@
                 </StackPanel>
                 <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="24,15">
                   <WrapPanel>
-                    <Button Content="Start recording" Style="{StaticResource RecordButton}"
+                    <Button Content="{local:Loc StartRecording}" Style="{StaticResource RecordButton}"
                             Visibility="{Binding ShowStartRecording, Converter={StaticResource VisibleWhen}}"
                             IsEnabled="{Binding CanStart}" Click="StartRecording" />
-                    <Button Content="Stop recording" Style="{StaticResource RecordButton}"
+                    <Button Content="{local:Loc StopRecording}" Tag="Stop" Style="{StaticResource RecordButton}"
                             Visibility="{Binding Active, Converter={StaticResource VisibleWhen}}"
                             IsEnabled="{Binding CanStop}" Click="StopRecording" Margin="0,0,8,0" />
-                    <Button Content="Pause" MinHeight="46" Visibility="{Binding ShowPauseRecording, Converter={StaticResource VisibleWhen}}"
+                    <Button Content="{local:Loc Pause}" MinHeight="46" Visibility="{Binding ShowPauseRecording, Converter={StaticResource VisibleWhen}}"
                             IsEnabled="{Binding CanPause}" Click="PauseRecording" Margin="0,0,8,0" />
-                    <Button Content="Resume" MinHeight="46" Visibility="{Binding ShowResumeRecording, Converter={StaticResource VisibleWhen}}"
+                    <Button Content="{local:Loc Resume}" MinHeight="46" Visibility="{Binding ShowResumeRecording, Converter={StaticResource VisibleWhen}}"
                             IsEnabled="{Binding CanResume}" Click="ResumeRecording" />
                   </WrapPanel>
                 </Border>
@@ -148,7 +149,7 @@
             <Border Style="{StaticResource Panel}" Margin="0,24,0,0"
                     Visibility="{Binding ShowLiveTranscript, Converter={StaticResource VisibleWhen}}">
               <StackPanel>
-                <TextBlock Text="Live transcript" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                <TextBlock Text="{local:Loc LiveTranscript}" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
                 <TextBlock Text="{Binding LiveStatus}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Text="{Binding LiveTranslationStatus}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
@@ -186,7 +187,7 @@
                 <DataTemplate>
                   <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Content="Reconnect endpoint" Margin="12,0,0,0" VerticalAlignment="Center"
+                      <Button DockPanel.Dock="Right" Content="{local:Loc ReconnectEndpoint}" Margin="12,0,0,0" VerticalAlignment="Center"
                               Visibility="{Binding CanReconnect, Converter={StaticResource VisibleWhen}}" Click="ReconnectEndpoint" />
                       <StackPanel>
                         <TextBlock Text="{Binding Source}" FontWeight="SemiBold" />
@@ -201,18 +202,18 @@
             </ItemsControl>
 
             <Border Style="{StaticResource Panel}" Visibility="{Binding HasOutput, Converter={StaticResource VisibleWhen}}">
-              <Expander Header="Saved audio" FontWeight="SemiBold">
+              <Expander Header="{local:Loc SavedAudio}" FontWeight="SemiBold">
                 <StackPanel Margin="0,10,0,0" TextElement.FontWeight="Normal">
-                  <Label Content="Saved _track" Target="{Binding ElementName=SavedTrackSelector}" Padding="0,4" />
+                  <Label Content="{local:Loc SavedTrackAccessKey}" Target="{Binding ElementName=SavedTrackSelector}" Padding="0,4" />
                   <ComboBox x:Name="SavedTrackSelector" ItemsSource="{Binding History}" DisplayMemberPath="Display"
                             SelectedItem="{Binding HistorySelection}" IsEnabled="{Binding CanChooseHistory}" />
                   <WrapPanel Margin="0,8,0,0">
-                    <Label Content="_Time (s)" Target="{Binding ElementName=SeekTimeBox}" VerticalAlignment="Center" />
+                    <Label Content="{local:Loc TimeSecondsAccessKey}" Target="{Binding ElementName=SeekTimeBox}" VerticalAlignment="Center" />
                     <TextBox x:Name="SeekTimeBox" Width="76" Margin="0,0,8,6" Text="{Binding SeekTime, UpdateSourceTrigger=PropertyChanged}"
                              IsEnabled="{Binding CanChooseHistory}" />
-                    <Button Content="Play from time" Margin="0,0,8,6" IsEnabled="{Binding CanPlay}" Click="PlaySavedAudio" />
-                    <Button Content="Stop playback" Margin="0,0,8,6" IsEnabled="{Binding CanStopPlayback}" Click="StopPlayback" />
-                    <Button Content="Open recording folder" Margin="0,0,0,6" Click="OpenRecordingFolder" />
+                    <Button Content="{local:Loc PlayFromTime}" Margin="0,0,8,6" IsEnabled="{Binding CanPlay}" Click="PlaySavedAudio" />
+                    <Button Content="{local:Loc StopPlayback}" Margin="0,0,8,6" IsEnabled="{Binding CanStopPlayback}" Click="StopPlayback" />
+                    <Button Content="{local:Loc OpenRecordingFolder}" Margin="0,0,0,6" Click="OpenRecordingFolder" />
                   </WrapPanel>
                 </StackPanel>
               </Expander>
@@ -222,37 +223,37 @@
           <StackPanel Grid.Column="2" Visibility="{Binding ShowStartRecording, Converter={StaticResource VisibleWhen}}">
             <Border Style="{StaticResource Panel}">
               <StackPanel>
-              <TextBlock Text="Audio source" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
+              <TextBlock Text="{local:Loc AudioSource}" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
               <ComboBox x:Name="ModeSelector" ItemsSource="{Binding Modes}" DisplayMemberPath="Name" SelectedValuePath="Mode"
                         SelectedValue="{Binding Mode}"
-                        AutomationProperties.Name="Audio source" IsEnabled="{Binding CanSelect}" />
-              <Label Content="_Microphone" Target="{Binding ElementName=MicSelector}" Padding="0,8,0,4"
+                        AutomationProperties.Name="{local:Loc AudioSource}" IsEnabled="{Binding CanSelect}" />
+              <Label Content="{local:Loc MicrophoneAccessKey}" Target="{Binding ElementName=MicSelector}" Padding="0,8,0,4"
                      Visibility="{Binding ShowMicrophone, Converter={StaticResource VisibleWhen}}" />
               <ComboBox x:Name="MicSelector" ItemsSource="{Binding Microphones}" DisplayMemberPath="Display"
                         SelectedItem="{Binding Microphone}" IsEnabled="{Binding CanSelectMic}"
                         Visibility="{Binding ShowMicrophone, Converter={StaticResource VisibleWhen}}" />
-              <Label Content="System _audio device" Target="{Binding ElementName=SystemSelector}" Padding="0,8,0,4"
+              <Label Content="{local:Loc SystemAudioDeviceAccessKey}" Target="{Binding ElementName=SystemSelector}" Padding="0,8,0,4"
                      Visibility="{Binding ShowSystemEndpoint, Converter={StaticResource VisibleWhen}}" />
               <ComboBox x:Name="SystemSelector" ItemsSource="{Binding RenderEndpoints}" DisplayMemberPath="Display"
                         SelectedItem="{Binding SystemEndpoint}" IsEnabled="{Binding CanSelectSystem}"
                         Visibility="{Binding ShowSystemEndpoint, Converter={StaticResource VisibleWhen}}"
-                        ToolTip="Captures the selected Windows render endpoint's system mix." />
-              <Button Content="Refresh devices" Click="RefreshDevices" IsEnabled="{Binding CanSelect}"
+                        ToolTip="{local:Loc CapturesTheSelectedWindowsRenderEndpoint}" />
+              <Button Content="{local:Loc RefreshDevices}" Click="RefreshDevices" IsEnabled="{Binding CanSelect}"
                       HorizontalAlignment="Left" Margin="0,12,0,0" />
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
               <StackPanel>
-              <TextBlock Text="Transcription" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-              <CheckBox Content="Live transcription" IsChecked="{Binding LiveEnabled}" IsEnabled="{Binding CanSelect}"
-                        ToolTip="Uses the installed Whisper Tiny multilingual model." />
+              <TextBlock Text="{local:Loc Transcription}" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+              <CheckBox Content="{local:Loc LiveTranscription}" IsChecked="{Binding LiveEnabled}" IsEnabled="{Binding CanSelect}"
+                        ToolTip="{local:Loc UsesTheInstalledWhisperTinyMultilingual}" />
               <StackPanel Margin="0,7,0,0" Visibility="{Binding LiveEnabled, Converter={StaticResource VisibleWhen}}">
-                <Label Content="_Language" Target="{Binding ElementName=SpeechLanguagePicker}" Padding="0,0,0,4" />
+                <Label Content="{local:Loc LanguageAccessKey}" Target="{Binding ElementName=SpeechLanguagePicker}" Padding="0,0,0,4" />
                 <ComboBox x:Name="SpeechLanguagePicker" ItemsSource="{Binding SpeechLanguages}"
                           SelectedIndex="{Binding SpeechLanguage}" IsEnabled="{Binding CanConfigureSpeech}" />
                 <CheckBox IsChecked="{Binding TranslateLive}" IsEnabled="{Binding CanConfigureSpeech}"
-                          Margin="0,9,0,0" ToolTip="Uses the installed OPUS-MT model after the source text is saved.">
-                  <TextBlock Text="Translate English to Simplified Chinese" TextWrapping="Wrap" />
+                          Margin="0,9,0,0" ToolTip="{local:Loc UsesTheInstalledOpusMtModel}">
+                  <TextBlock Text="{local:Loc TranslateEnglishToSimplifiedChinese}" TextWrapping="Wrap" />
                 </CheckBox>
                 <TextBlock Text="{Binding LiveSetupStatus}" Foreground="{DynamicResource MutedBrush}"
                            TextWrapping="Wrap" Margin="0,5,0,0" />

@@ -1,10 +1,16 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using VoiceLedger;
 using VoiceLedger.Core;
 
 internal static class SettingsSmoke
 {
     internal static void Run()
     {
+        Expect(UiText.ResolveCulture(AppLanguage.System, CultureInfo.GetCultureInfo("zh-CN")).Name == "zh-CN");
+        Expect(UiText.ResolveCulture(AppLanguage.System, CultureInfo.GetCultureInfo("ja-JP")).Name == "ja-JP");
+        Expect(UiText.ResolveCulture(AppLanguage.System, CultureInfo.GetCultureInfo("fr-FR")).Name == "en");
+        Expect(UiText.ResolveCulture(AppLanguage.English, CultureInfo.GetCultureInfo("ja-JP")).Name == "en");
         string directory = Path.Combine(Path.GetTempPath(), $"voiceledger-settings-{Guid.NewGuid():N}");
         var initial = PreferencesStore.Read(directory).Preferences;
         var profile = new ServiceProfile(Guid.NewGuid(), "Fixture service", "custom", "https://fixture.example/v1", null);

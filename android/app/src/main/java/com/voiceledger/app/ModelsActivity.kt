@@ -2,7 +2,6 @@ package com.voiceledger.app
 
 import android.os.Bundle
 import android.text.format.DateUtils
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -42,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -73,7 +73,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-class ModelsActivity : ComponentActivity() {
+class ModelsActivity : LedgerActivity() {
     private var connection: SpeechConnection? = null
     private var preparing: Job? = null
     private var playback: Job? = null
@@ -284,7 +284,7 @@ class ModelsActivity : ComponentActivity() {
                             val title = inspection?.takeUnless { it.isNull("title") }?.getString("title").orEmpty()
                             if (sessions && sessionId != null) {
                                 val date = Date(session.getLong("created_at_ms"))
-                                Text(DateFormat.getDateTimeInstance().format(date),
+                                Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, LocalConfiguration.current.locales[0]).format(date),
                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 LedgerTitle(title.ifEmpty { stringResource(R.string.session_note) })
                                 if (textOnly) Text(stringResource(R.string.session_text_only),
@@ -666,8 +666,9 @@ class ModelsActivity : ComponentActivity() {
 
 @Composable
 private fun SessionRows(results: JSONArray, open: (String) -> Unit) {
-    val date = DateFormat.getDateInstance(DateFormat.LONG)
-    val clock = DateFormat.getTimeInstance(DateFormat.SHORT)
+    val locale = LocalConfiguration.current.locales[0]
+    val date = DateFormat.getDateInstance(DateFormat.LONG, locale)
+    val clock = DateFormat.getTimeInstance(DateFormat.SHORT, locale)
     val palette = MaterialTheme.colorScheme
     Column {
         var previous: String? = null
@@ -952,7 +953,15 @@ private fun ModelRow(
     val model = candidate.getJSONObject("model")
     val runtime = model.getJSONObject("runtime")
     val languageCodes = model.getJSONArray("languages")
-    val languages = (0 until languageCodes.length()).joinToString(", ") { languageCodes.getString(it) }
+    val languageNames = mapOf(
+        "zh" to stringResource(R.string.model_chinese),
+        "en" to stringResource(R.string.model_english),
+        "ja" to stringResource(R.string.model_japanese),
+    )
+    val languages = (0 until languageCodes.length()).joinToString(", ") {
+        val code = languageCodes.getString(it)
+        languageNames[code] ?: code
+    }
     val estimate = model.optJSONObject("peak_ram_estimate")
     val total = candidate.getLong("download_bytes")
     LedgerPanel {

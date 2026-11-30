@@ -39,14 +39,16 @@ internal static class SpeechWorker
         return info;
     }
 
-    internal static string[] Languages { get; } = ["Auto", "Chinese", "English", "Japanese"];
+    internal static string[] Languages => [UiText.Get("SpeechAuto"), UiText.Get("SpeechChinese"), UiText.Get("SpeechEnglish"), UiText.Get("SpeechJapanese")];
     internal static string LanguageCode(int index) => index switch { 1 => "zh", 2 => "en", 3 => "ja", _ => "auto" };
     internal static int LanguageIndex(string code) => code switch { "zh" => 1, "en" => 2, "ja" => 3, _ => 0 };
     internal static string LanguageName(string code) => code switch
     {
-        "zh" => "Chinese",
-        "ja" => "Japanese",
-        "en" => "English",
+        "zh" => UiText.Get("SpeechChinese"),
+        "ja" => UiText.Get("SpeechJapanese"),
+        "en" => UiText.Get("SpeechEnglish"),
+        "auto" => UiText.Get("SpeechAuto"),
+        "" => UiText.Get("UnknownSpeechLanguage"),
         _ => code,
     };
 
