@@ -245,7 +245,6 @@ impl Request {
                 check_cancel(cancelled)?;
                 return preferences::save(&self.profiles, preferences);
             }
-            Action::Inspect { session_id } => return self.inspect(session_id.as_ref()),
             _ => {}
         }
         let reader = audio_reader(&self.recordings)?;
@@ -338,6 +337,101 @@ impl Request {
                 reader.as_ref(),
                 query.as_deref(),
             )?)?);
+        }
+        if let Action::Inspect { ref session_id } = self.action {
+            let recordings = &self.recordings;
+            let local = reader
+                .as_ref()
+                .map(|reader| match session_id {
+                    Some(id) => reader.finished(id),
+                    None => reader.latest(),
+                })
+                .transpose()?
+                .flatten();
+            let session = match session_id
+                .as_ref()
+                .or_else(|| local.as_ref().map(|item| &item.id))
+            {
+                Some(id) => sync_data::finished(recordings, reader.as_ref(), id)?,
+                None => None,
+            };
+            let text_only = local.is_none() && session.is_some();
+            let title = session
+                .as_ref()
+                .map(|session| library::title(recordings, &session.id))
+                .transpose()?
+                .flatten();
+            let tracks = match (reader.as_ref(), session_id) {
+                (Some(reader), Some(id)) => reader.tracks(id)?,
+                _ => Vec::new(),
+            };
+            let lines = session
+                .as_ref()
+                .map(|item| transcript::selected(recordings, &item.id))
+                .transpose()?
+                .unwrap_or_default();
+            let job = session
+                .as_ref()
+                .map(|item| {
+                    transcript::job_status(recordings, &item.id, worker_active(&self.profiles))
+                })
+                .transpose()?
+                .flatten();
+            let has_translation_source = session
+                .as_ref()
+                .map(|item| transcript::has_translation_source(recordings, &item.id))
+                .transpose()?
+                .unwrap_or(false);
+            let summary = session
+                .as_ref()
+                .map(|session| summary::read(recordings, &session.id))
+                .transpose()?
+                .unwrap_or_default();
+            let models: Vec<_> = catalog
+                .models()
+                .iter()
+                .map(|model| {
+                    let target = model_dir(&model_root, model);
+                    let installed = target.is_dir();
+                    let runtime = RuntimeIdentity {
+                        id: &model.runtime.id,
+                        version: &model.runtime.version,
+                    };
+                    let packaged = adapter_path(&model.runtime.id, &self.adapters)
+                        .is_some_and(|path| path.is_file());
+                    let runtimes = [runtime];
+                    let reason = device
+                        .as_ref()
+                        .ok_or(Block::DeviceProfile)
+                        .and_then(|device| {
+                            check_candidate(
+                                model,
+                                device,
+                                if packaged { &runtimes } else { &[] },
+                                installed || target.with_extension("partial").is_dir(),
+                            )
+                        })
+                        .err();
+                    Choice {
+                        id: &model.id,
+                        installed,
+                        blocked_by: reason,
+                    }
+                })
+                .collect();
+            return Ok(serde_json::to_vec(&Inspection {
+                session,
+                models,
+                lines,
+                job,
+                has_translation_source,
+                tracks,
+                title,
+                text_only,
+                external_transcription_providers: &remote::PROVIDERS,
+                summary_providers: &remote::SUMMARY_PROVIDERS,
+                summary,
+            })?);
         }
         check_cancel(cancelled)?;
         if matches!(
@@ -703,113 +797,6 @@ impl Request {
         queue.finish(&ids, jobs::Outcome::for_result(&result))?;
         processed(result?)
     }
-
-    fn inspect(&self, session_id: Option<&StableId>) -> Result<Vec<u8>> {
-        let catalog = Catalog::bundled().map_err(|_| Error::Invalid)?;
-        let device = device_profile::load(&self.profiles).ok().flatten();
-        let model_root = self.profiles.join("models");
-        let (note, latest_session_unavailable) = match self.inspect_session(session_id) {
-            Ok(note) => (note, false),
-            Err(_) if session_id.is_none() => (SessionInspection::default(), true),
-            Err(error) => return Err(error),
-        };
-        let models: Vec<_> = catalog
-            .models()
-            .iter()
-            .map(|model| {
-                let target = model_dir(&model_root, model);
-                let installed = target.is_dir();
-                let runtime = RuntimeIdentity {
-                    id: &model.runtime.id,
-                    version: &model.runtime.version,
-                };
-                let packaged = adapter_path(&model.runtime.id, &self.adapters)
-                    .is_some_and(|path| path.is_file());
-                let runtimes = [runtime];
-                let reason = device
-                    .as_ref()
-                    .ok_or(Block::DeviceProfile)
-                    .and_then(|device| {
-                        check_candidate(
-                            model,
-                            device,
-                            if packaged { &runtimes } else { &[] },
-                            installed || target.with_extension("partial").is_dir(),
-                        )
-                    })
-                    .err();
-                Choice {
-                    id: &model.id,
-                    installed,
-                    blocked_by: reason,
-                }
-            })
-            .collect();
-        Ok(serde_json::to_vec(&Inspection {
-            models,
-            note,
-            latest_session_unavailable,
-            external_transcription_providers: &remote::PROVIDERS,
-            summary_providers: &remote::SUMMARY_PROVIDERS,
-        })?)
-    }
-
-    fn inspect_session(&self, session_id: Option<&StableId>) -> Result<SessionInspection> {
-        let recordings = &self.recordings;
-        let reader = audio_reader(recordings)?;
-        let local = reader
-            .as_ref()
-            .map(|reader| match session_id {
-                Some(id) => reader.finished(id),
-                None => reader.latest(),
-            })
-            .transpose()?
-            .flatten();
-        let session = match session_id.or_else(|| local.as_ref().map(|item| &item.id)) {
-            Some(id) => sync_data::finished(recordings, reader.as_ref(), id)?,
-            None => None,
-        };
-        let text_only = local.is_none() && session.is_some();
-        let title = session
-            .as_ref()
-            .map(|session| library::title(recordings, &session.id))
-            .transpose()?
-            .flatten();
-        let tracks = match (reader.as_ref(), session_id) {
-            (Some(reader), Some(id)) => reader.tracks(id)?,
-            _ => Vec::new(),
-        };
-        let lines = session
-            .as_ref()
-            .map(|item| transcript::selected(recordings, &item.id))
-            .transpose()?
-            .unwrap_or_default();
-        let job = session
-            .as_ref()
-            .map(|item| transcript::job_status(recordings, &item.id, worker_active(&self.profiles)))
-            .transpose()?
-            .flatten();
-        let has_translation_source = session
-            .as_ref()
-            .map(|item| transcript::has_translation_source(recordings, &item.id))
-            .transpose()?
-            .unwrap_or(false);
-        let summary = session
-            .as_ref()
-            .map(|session| summary::read(recordings, &session.id))
-            .transpose()?
-            .unwrap_or_default();
-        Ok(SessionInspection {
-            session,
-            lines,
-            job,
-            has_translation_source,
-            tracks,
-            title,
-            text_only,
-            summary,
-        })
-    }
 }
 
 struct TranslateSaved<'a> {
@@ -997,23 +984,16 @@ struct Choice<'a> {
 
 #[derive(Serialize)]
 struct Inspection<'a> {
-    models: Vec<Choice<'a>>,
-    #[serde(flatten)]
-    note: SessionInspection,
-    latest_session_unavailable: bool,
-    external_transcription_providers: &'static [remote::Provider],
-    summary_providers: &'static [remote::Provider],
-}
-
-#[derive(Default, Serialize)]
-struct SessionInspection {
     session: Option<FinishedSession>,
+    models: Vec<Choice<'a>>,
     lines: Vec<transcript::Line>,
     job: Option<jobs::Status>,
     has_translation_source: bool,
     tracks: Vec<HistoryTrack>,
     title: Option<String>,
     text_only: bool,
+    external_transcription_providers: &'static [remote::Provider],
+    summary_providers: &'static [remote::Provider],
     summary: summary::View,
 }
 

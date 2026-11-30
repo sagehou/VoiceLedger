@@ -432,9 +432,6 @@
   <data name="MissingSegmentCount" xml:space="preserve">
     <value>缺失 {0} 个片段</value>
   </data>
-  <data name="CouldNotReadLatestSession" xml:space="preserve">
-    <value>无法读取最近一次会话。</value>
-  </data>
   <data name="ModelCatalogUnavailableRecordingOnly" xml:space="preserve">
     <value>模型目录不可用，目前只能录音。</value>
   </data>

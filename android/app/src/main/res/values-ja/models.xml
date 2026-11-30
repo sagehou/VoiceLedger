@@ -53,7 +53,6 @@
     <string name="models_loading">モデルを読み込み中…</string>
     <string name="models_unavailable">モデルカタログを利用できません。</string>
     <string name="recording_only_during_capture">録音中は録音のみ</string>
-    <string name="model_latest_session_unavailable">最新のセッションを読み込めませんでした。</string>
     <string name="model_title">%1$s · %2$s</string>
     <string name="model_runtime">%1$s %2$s · %3$s</string>
     <string name="model_download">対応言語 %1$s · ダウンロード %2$.1f MiB</string>

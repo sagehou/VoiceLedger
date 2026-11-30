@@ -225,12 +225,7 @@ internal sealed class ModelsView : UserControl, IDisposable
                 }
                 content.Children.Add(navigation);
             }
-            if (!sessions)
-            {
-                content.Children.Add(LedgerUi.Heading(UiText.Get("LocalModels"), page: true));
-                if (speech.RootElement.TryGetProperty("latest_session_unavailable", out var unavailable)
-                    && unavailable.GetBoolean()) AddLine(UiText.Get("CouldNotReadLatestSession"));
-            }
+            if (!sessions) content.Children.Add(LedgerUi.Heading(UiText.Get("LocalModels"), page: true));
             if (status is not null) AddLine(status);
             else if (speech.RootElement.GetProperty("job") is { ValueKind: JsonValueKind.Object } job
                 && JobStatus(job) is { } text) AddLine(text);
@@ -245,7 +240,7 @@ internal sealed class ModelsView : UserControl, IDisposable
             };
             var models = new Expander
             {
-                Header = UiText.Get("TranscriptionAndTranslationModels"), Content = modelControls, IsExpanded = showModels,
+                Header = UiText.Get("TranscriptionAndTranslationModels"), IsExpanded = showModels,
                 FontWeight = FontWeights.SemiBold,
             };
             models.Expanded += (_, _) => { showModels = true; tools.IsExpanded = true; };
@@ -321,7 +316,11 @@ internal sealed class ModelsView : UserControl, IDisposable
                 AddLine(UiText.Get("ThisSavedNoteIsUnavailable"));
                 return;
             }
-            if (sessions && !textOnly) noteControls.Children.Add(models);
+            if (sessions && !textOnly)
+            {
+                models.Content = modelControls;
+                noteControls.Children.Add(models);
+            }
             if (sessions) content.Children.Add(tools);
             if (!sessions) content.Children.Add(modelControls);
             foreach (JsonElement candidate in report.RootElement.GetProperty("candidates").EnumerateArray())

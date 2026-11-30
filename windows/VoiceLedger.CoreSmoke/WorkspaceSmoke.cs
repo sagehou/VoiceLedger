@@ -119,8 +119,13 @@ internal static class WorkspaceSmoke
             await WaitForAsync(() => (dialog = app.Windows.OfType<Window>().FirstOrDefault(window =>
                 window.Owner == owner && window.IsVisible && window.Content is ModelsView)) is not null, "local models window");
             Window models = dialog!;
-            await WaitForAsync(() => VisibleText((ModelsView)models.Content, "Whisper Tiny multilingual"), "bundled local models");
+            var view = (ModelsView)models.Content;
+            const string firstModel = "Whisper Tiny multilingual";
+            string unavailable = UiText.Get("ModelCatalogUnavailableRecordingOnly");
+            await WaitForAsync(() => VisibleText(view, firstModel) || VisibleText(view, unavailable), "local models result");
             Capture(models, output);
+            if (!VisibleText(view, firstModel))
+                throw new InvalidOperationException("Local Models showed the catalog error for the bundled catalog.");
         }
         finally
         {

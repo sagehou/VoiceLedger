@@ -249,9 +249,6 @@ class ModelsActivity : LedgerActivity() {
                     } else {
                         TextButton(onClick = ::finish) { Text(stringResource(R.string.back_to_settings)) }
                         LedgerTitle(stringResource(R.string.local_models))
-                        if (inspection?.optBoolean("latest_session_unavailable") == true) {
-                            Text(stringResource(R.string.model_latest_session_unavailable))
-                        }
                     }
                     val status = if (downloadModelId == null) {
                         result?.let { resultText(it, requestOperation) } ?: inspection?.optJSONObject("job")?.let(::jobStatus)
