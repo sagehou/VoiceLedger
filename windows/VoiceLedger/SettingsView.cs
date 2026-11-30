@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -27,18 +28,23 @@ internal sealed class SettingsView : UserControl
     private readonly ComboBox microphone = new() { DisplayMemberPath = nameof(DeviceChoice.Name) };
     private readonly ComboBox system = new() { DisplayMemberPath = nameof(DeviceChoice.Name) };
     private readonly ComboBox language = new() { ItemsSource = SpeechWorker.Languages };
-    private readonly CheckBox live = new() { Content = "Live transcription" };
+    private readonly CheckBox live = new() { Content = UiText.Get("LiveTranscription") };
     private readonly CheckBox translate = new()
     {
-        Content = new TextBlock { Text = "Translate English to Simplified Chinese", TextWrapping = TextWrapping.Wrap },
+        Content = new TextBlock { Text = UiText.Get("TranslateEnglishToSimplifiedChinese"), TextWrapping = TextWrapping.Wrap },
     };
     private readonly ListBox profiles = new() { DisplayMemberPath = nameof(ServiceProfile.Name), MaxHeight = 145 };
     private readonly DefaultPicker transcription = new();
     private readonly DefaultPicker summary = new();
     private readonly List<ServiceProfile> services = new();
-    private readonly TextBlock emptyServices = LedgerUi.Caption("No saved services.");
+    private readonly TextBlock emptyServices = LedgerUi.Caption(UiText.Get("NoSavedServices"));
     private readonly StackPanel defaults = new();
     private Border? defaultModels;
+    private readonly ComboBox interfaceLanguage = new()
+    {
+        DisplayMemberPath = nameof(LanguageChoice.Name), SelectedValuePath = nameof(LanguageChoice.Language),
+    };
+    private AppLanguage savedLanguage;
     private PreferencesSnapshot? original;
 
     internal bool IsSaving { get; private set; }
@@ -49,7 +55,7 @@ internal sealed class SettingsView : UserControl
         this.recording = recording;
         this.apply = apply;
         var layout = new DockPanel();
-        var header = LedgerUi.Heading("Settings", page: true);
+        var header = LedgerUi.Heading(UiText.Get("Settings"), page: true);
         header.Margin = new Thickness(44, 30, 44, 22);
         DockPanel.SetDock(header, Dock.Top);
         layout.Children.Add(header);
@@ -58,7 +64,7 @@ internal sealed class SettingsView : UserControl
         footerSurface.SetResourceReference(Border.BackgroundProperty, "PaperBrush");
         footerSurface.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         DockPanel.SetDock(footerSurface, Dock.Bottom);
-        var save = LedgerUi.Primary(new Button { Content = "Save settings", IsEnabled = false, Margin = new Thickness(16, 0, 0, 0) });
+        var save = LedgerUi.Primary(new Button { Content = UiText.Get("SaveSettings"), IsEnabled = false, Margin = new Thickness(16, 0, 0, 0) });
         save.Click += async (_, _) => await SaveAsync(save);
         DockPanel.SetDock(save, Dock.Right);
         var actions = new DockPanel();
@@ -75,14 +81,16 @@ internal sealed class SettingsView : UserControl
         {
             try
             {
-                original = await Task.Run(() => PreferencesStore.Read());
+                var (preferences, locale) = await Task.Run(() => (PreferencesStore.Read(), UiText.ReadLanguage()));
                 if (!IsLoaded) return;
-                Build(original);
+                original = preferences;
+                savedLanguage = locale;
+                Build(preferences);
                 save.IsEnabled = true;
             }
             catch (Exception failure) when (SettingsFailure(failure))
             {
-                status.Text = "Could not load settings.";
+                status.Text = UiText.Get("CouldNotLoadSettings");
             }
         };
     }
@@ -91,7 +99,7 @@ internal sealed class SettingsView : UserControl
     {
         var dialog = new Window
         {
-            Owner = owner, Title = "Local models", Width = 680, Height = 710, MinWidth = 440, MinHeight = 380,
+            Owner = owner, Title = UiText.Get("LocalModels"), Width = 680, Height = 710, MinWidth = 440, MinHeight = 380,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
         };
         LedgerUi.StyleWindow(dialog);
@@ -103,6 +111,20 @@ internal sealed class SettingsView : UserControl
     private void Build(PreferencesSnapshot snapshot)
     {
         RecordingDefaults saved = snapshot.Preferences.Recording;
+        var display = new StackPanel { MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left };
+        interfaceLanguage.ItemsSource = new LanguageChoice[]
+        {
+            new(AppLanguage.System, UiText.Get("FollowSystem")),
+            new(AppLanguage.SimplifiedChinese, "简体中文"),
+            new(AppLanguage.English, "English"),
+            new(AppLanguage.Japanese, "日本語"),
+        };
+        interfaceLanguage.SelectedValue = savedLanguage;
+        interfaceLanguage.MinWidth = 230;
+        AutomationProperties.SetAutomationId(interfaceLanguage, "InterfaceLanguageSelector");
+        Field(display, UiText.Get("InterfaceLanguage"), interfaceLanguage);
+        form.Children.Add(LedgerUi.Panel(display));
+
         var columns = new Grid();
         columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
@@ -110,28 +132,28 @@ internal sealed class SettingsView : UserControl
         form.Children.Add(columns);
 
         var recordingFields = new StackPanel();
-        recordingFields.Children.Add(LedgerUi.Heading("Recording defaults"));
+        recordingFields.Children.Add(LedgerUi.Heading(UiText.Get("RecordingDefaults")));
         source.SelectedValue = Enum.Parse<SourceMode>(saved.SourceMode, ignoreCase: true);
-        Field(recordingFields, "Audio source", source);
+        Field(recordingFields, UiText.Get("AudioSource"), source);
         LoadDevices(microphone, recording.Microphones, saved.MicrophoneId);
-        Field(recordingFields, "Microphone", microphone);
+        Field(recordingFields, UiText.Get("Microphone"), microphone);
         LoadDevices(system, recording.RenderEndpoints, saved.SystemId);
-        Field(recordingFields, "System audio device", system);
+        Field(recordingFields, UiText.Get("SystemAudioDevice"), system);
         live.IsChecked = saved.LiveTranscription;
         live.Margin = new Thickness(0, 10, 0, 6);
         recordingFields.Children.Add(live);
         language.SelectedIndex = SpeechWorker.LanguageIndex(saved.Language);
-        Field(recordingFields, "Transcription language", language);
+        Field(recordingFields, UiText.Get("TranscriptionLanguage"), language);
         translate.IsChecked = saved.LiveTranslation;
         translate.Margin = new Thickness(0, 8, 0, 0);
         recordingFields.Children.Add(translate);
         var local = new StackPanel();
         local.Children.Add(LedgerUi.Panel(recordingFields));
         var tools = new StackPanel();
-        tools.Children.Add(LedgerUi.Heading("Device"));
+        tools.Children.Add(LedgerUi.Heading(UiText.Get("Device")));
         var links = new WrapPanel();
-        AddButton(links, "Local models", OpenLocalModels);
-        AddButton(links, "Sync & privacy", () => new SyncPrivacyWindow { Owner = owner }.ShowDialog());
+        AddButton(links, UiText.Get("LocalModels"), OpenLocalModels);
+        AddButton(links, UiText.Get("SyncPrivacy"), () => new SyncPrivacyWindow { Owner = owner }.ShowDialog());
         tools.Children.Add(links);
         local.Children.Add(LedgerUi.Panel(tools));
         columns.Children.Add(local);
@@ -140,18 +162,18 @@ internal sealed class SettingsView : UserControl
         Grid.SetColumn(external, 2);
         columns.Children.Add(external);
         var serviceFields = new StackPanel();
-        serviceFields.Children.Add(LedgerUi.Heading("External services"));
+        serviceFields.Children.Add(LedgerUi.Heading(UiText.Get("ExternalServices")));
         serviceFields.Children.Add(emptyServices);
         services.AddRange(snapshot.Preferences.Services);
-        AutomationProperties.SetName(profiles, "Saved services");
+        AutomationProperties.SetName(profiles, UiText.Get("SavedServices"));
         serviceFields.Children.Add(profiles);
         var profileActions = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-        var add = AddButton(profileActions, "Add service", () => EditProfile(snapshot, null));
-        var edit = AddButton(profileActions, "Edit service", () =>
+        var add = AddButton(profileActions, UiText.Get("AddService"), () => EditProfile(snapshot, null));
+        var edit = AddButton(profileActions, UiText.Get("EditService"), () =>
         {
             if (profiles.SelectedItem is ServiceProfile profile) EditProfile(snapshot, profile);
         });
-        var remove = AddButton(profileActions, "Remove service", () =>
+        var remove = AddButton(profileActions, UiText.Get("RemoveService"), () =>
         {
             if (profiles.SelectedItem is not ServiceProfile profile) return;
             ModelDefault? speech = ReadDefault(transcription);
@@ -162,11 +184,11 @@ internal sealed class SettingsView : UserControl
         profiles.SelectionChanged += (_, _) => RefreshActions();
         serviceFields.Children.Add(profileActions);
         external.Children.Add(LedgerUi.Panel(serviceFields));
-        defaults.Children.Add(LedgerUi.Heading("Default models"));
-        Field(defaults, "Transcription service", transcription.Service);
-        Field(defaults, "Transcription model ID", transcription.Model);
-        Field(defaults, "Summary service", summary.Service);
-        Field(defaults, "Summary model ID", summary.Model);
+        defaults.Children.Add(LedgerUi.Heading(UiText.Get("DefaultModels")));
+        Field(defaults, UiText.Get("TranscriptionService"), transcription.Service);
+        Field(defaults, UiText.Get("TranscriptionModelId"), transcription.Model);
+        Field(defaults, UiText.Get("SummaryService"), summary.Service);
+        Field(defaults, UiText.Get("SummaryModelId"), summary.Model);
         defaultModels = LedgerUi.Panel(defaults);
         external.Children.Add(defaultModels);
         transcription.Service.SelectionChanged += (_, _) => FillModel(transcription, snapshot.ExternalTranscriptionProviders);
@@ -209,7 +231,7 @@ internal sealed class SettingsView : UserControl
         if (defaultModels is not null) defaultModels.Visibility = profiles.Visibility;
         profiles.ItemsSource = services.ToArray();
         profiles.SelectedItem = services.FirstOrDefault(profile => profile.Id == selected) ?? services.FirstOrDefault();
-        var choices = new List<ServiceChoice> { new(null, "Choose when sending") };
+        var choices = new List<ServiceChoice> { new(null, UiText.Get("ChooseWhenSending")) };
         choices.AddRange(services.Select(profile => new ServiceChoice(profile, profile.Name)));
         SetDefault(transcription, speech, choices);
         SetDefault(summary, text, choices);
@@ -241,6 +263,7 @@ internal sealed class SettingsView : UserControl
         form.IsEnabled = false;
         save.IsEnabled = false;
         status.Text = "";
+        var selectedLanguage = (AppLanguage)interfaceLanguage.SelectedValue;
         var preferences = snapshot.Preferences with
         {
             Recording = snapshot.Preferences.Recording with
@@ -259,20 +282,33 @@ internal sealed class SettingsView : UserControl
             AppPreferences saved = await Task.Run(() => PreferencesStore.Save(preferences));
             original = snapshot with { Preferences = saved };
             apply(saved);
-            status.Text = "Settings saved.";
+            if (selectedLanguage != savedLanguage)
+            {
+                try
+                {
+                    await Task.Run(() => UiText.SaveLanguage(selectedLanguage));
+                    savedLanguage = selectedLanguage;
+                }
+                catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+                {
+                    status.Text = UiText.Get("UiLanguageSaveFailed");
+                    return;
+                }
+            }
+            status.Text = UiText.Get(selectedLanguage == UiText.StartupLanguage ? "SettingsSaved" : "UiLanguageRestart");
         }
         catch (CoreException failure)
         {
             status.Text = failure.Code switch
             {
-                -39 => "Settings changed. Reopen this page and try again.",
-                -41 => "Check the service addresses and default model IDs.",
-                _ => "Could not save settings.",
+                -39 => UiText.Get("SettingsChangedReopenThisPageAnd"),
+                -41 => UiText.Get("CheckTheServiceAddressesAndDefault"),
+                _ => UiText.Get("CouldNotSaveSettings"),
             };
         }
         catch (Exception failure) when (SettingsFailure(failure))
         {
-            status.Text = "Could not save settings.";
+            status.Text = UiText.Get("CouldNotSaveSettings");
         }
         finally
         {
@@ -287,11 +323,11 @@ internal sealed class SettingsView : UserControl
 
     private static void LoadDevices(ComboBox picker, IReadOnlyList<CaptureEndpoint> devices, string? id)
     {
-        var choices = new List<DeviceChoice> { new(null, "Windows default") };
+        var choices = new List<DeviceChoice> { new(null, UiText.Get("WindowsDefault")) };
         choices.AddRange(devices.Select(device => new DeviceChoice(device.Id, device.IsAvailable
-            ? device.Name : $"{device.Name} (unavailable)")));
+            ? device.Name : UiText.Format("DeviceUnavailableLabel", device.Name))));
         if (id is not null && choices.All(choice => choice.Id != id))
-            choices.Add(new DeviceChoice(id, "Saved device unavailable"));
+            choices.Add(new DeviceChoice(id, UiText.Get("SavedDeviceUnavailable")));
         picker.ItemsSource = choices;
         picker.SelectedItem = choices.First(choice => choice.Id == id);
     }
@@ -312,6 +348,7 @@ internal sealed class SettingsView : UserControl
         return button;
     }
 
+    private sealed record LanguageChoice(AppLanguage Language, string Name);
     private sealed record DeviceChoice(string? Id, string Name);
     private sealed record ServiceChoice(ServiceProfile? Profile, string Name);
 

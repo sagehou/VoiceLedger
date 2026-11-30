@@ -82,6 +82,22 @@ for stage in recording recording_pause_resume settings workspace device_profile 
 done
 grep -Fx 'INSTRUMENTATION_CODE: -1' artifacts/android-runtime.log
 
+languages=(system zh-Hans ja en system)
+for ((index=0; index<${#languages[@]}-1; index++)); do
+    locale="${languages[index]}"
+    adb shell -T am force-stop com.voiceledger.app
+    instrument -e interface_language "$locale" -e choose_language "${languages[index+1]}" \
+        | tee "artifacts/android-language-$locale.log"
+    grep -Fx 'INSTRUMENTATION_RESULT: interface_language=passed' "artifacts/android-language-$locale.log"
+    grep -Fx 'INSTRUMENTATION_CODE: -1' "artifacts/android-language-$locale.log"
+    if [[ "$locale" != system ]]; then
+        for screen in recording settings; do
+            adb exec-out run-as com.voiceledger.app cat "cache/ui-$screen-$locale.png" > "artifacts/android-ui-$screen-$locale.png"
+            test -s "artifacts/android-ui-$screen-$locale.png"
+        done
+    fi
+done
+
 timeout 45s bash -c '
     until [[ "$(adb shell -T id -u 2>/dev/null)" == 0 ]]; do
         adb root || true

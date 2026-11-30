@@ -5,7 +5,11 @@ namespace VoiceLedger;
 
 internal static class LedgerUi
 {
-    internal static void StyleWindow(Window window) => window.SetResourceReference(FrameworkElement.StyleProperty, "LedgerWindow");
+    internal static void StyleWindow(Window window)
+    {
+        window.Language = System.Windows.Markup.XmlLanguage.GetLanguage(UiText.Culture.IetfLanguageTag);
+        window.SetResourceReference(FrameworkElement.StyleProperty, "LedgerWindow");
+    }
 
     internal static Button Primary(Button button)
     {

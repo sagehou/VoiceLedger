@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,7 +73,7 @@ import org.json.JSONObject
 internal const val LIVE_PARTIAL_TAG = "voiceledger_live_partial"
 internal const val LIVE_FINAL_TAG = "voiceledger_live_final"
 
-class MainActivity : ComponentActivity() {
+class MainActivity : LedgerActivity() {
     private var preferences by mutableStateOf(AppPreferences())
     private var startRequested = false
     private var pendingSpeech: LiveSpeechOptions? = null

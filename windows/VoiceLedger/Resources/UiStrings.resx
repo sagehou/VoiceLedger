@@ -1,0 +1,1158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AccessKey" xml:space="preserve">
+    <value>Access key</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="AddChineseTranslation" xml:space="preserve">
+    <value>Add Chinese translation</value>
+  </data>
+  <data name="AddExternalService" xml:space="preserve">
+    <value>Add external service</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>Add service</value>
+  </data>
+  <data name="AllTracks" xml:space="preserve">
+    <value>All tracks</value>
+  </data>
+  <data name="AnotherLocalSpeechTaskIsRunning" xml:space="preserve">
+    <value>Another local speech task is running.</value>
+  </data>
+  <data name="AnotherSpeechTaskIsRunning" xml:space="preserve">
+    <value>Another speech task is running.</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="ApiKeyLeaveBlankToKeep" xml:space="preserve">
+    <value>API key (leave blank to keep saved key)</value>
+  </data>
+  <data name="ApiKeyOptional" xml:space="preserve">
+    <value>API key (optional)</value>
+  </data>
+  <data name="ApiKeyUsesSavedKeyIf" xml:space="preserve">
+    <value>API key (uses saved key if blank)</value>
+  </data>
+  <data name="ApplyService" xml:space="preserve">
+    <value>Apply service</value>
+  </data>
+  <data name="AudioAndPlayback" xml:space="preserve">
+    <value>Audio and playback</value>
+  </data>
+  <data name="AudioEndpointsCouldNotBeListed" xml:space="preserve">
+    <value>Audio endpoints could not be listed. Refresh devices to try again.</value>
+  </data>
+  <data name="AudioLanguage" xml:space="preserve">
+    <value>Audio language</value>
+  </data>
+  <data name="AudioSendDisclosure" xml:space="preserve">
+    <value>Audio from the selected track will be sent to the selected service. Check its data handling and billing terms.</value>
+  </data>
+  <data name="AudioSource" xml:space="preserve">
+    <value>Audio source</value>
+  </data>
+  <data name="AudioSourceFailed" xml:space="preserve">
+    <value>Audio source failed</value>
+  </data>
+  <data name="AvailableStorageUnknown" xml:space="preserve">
+    <value>Available storage unknown</value>
+  </data>
+  <data name="BackToSessions" xml:space="preserve">
+    <value>Back to sessions</value>
+  </data>
+  <data name="BaseUrl" xml:space="preserve">
+    <value>Base URL</value>
+  </data>
+  <data name="BatteryPressure" xml:space="preserve">
+    <value>Battery pressure</value>
+  </data>
+  <data name="BenchmarkPending" xml:space="preserve">
+    <value>Benchmark pending · {0}</value>
+  </data>
+  <data name="Bucket" xml:space="preserve">
+    <value>Bucket</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CaptureDisconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="CaptureEnded" xml:space="preserve">
+    <value>Capture ended. {0}</value>
+  </data>
+  <data name="CaptureEndedWithGaps" xml:space="preserve">
+    <value>Capture ended with gaps. {0}</value>
+  </data>
+  <data name="CaptureGapCount" xml:space="preserve">
+    <value>{0} gaps</value>
+  </data>
+  <data name="CaptureRecoveryReport" xml:space="preserve">
+    <value>Recovery · {0} ms · {1} interrupted sessions · {2} restored · {3} unavailable segments · known tail loss {4:F1} ms · {5} quarantined files</value>
+  </data>
+  <data name="CapturesTheSelectedWindowsRenderEndpoint" xml:space="preserve">
+    <value>Captures the selected Windows render endpoint's system mix.</value>
+  </data>
+  <data name="CheckAudioSource" xml:space="preserve">
+    <value>Check audio source</value>
+  </data>
+  <data name="CheckProvider" xml:space="preserve">
+    <value>Check provider</value>
+  </data>
+  <data name="CheckTheEndpointAndRequiredAccount" xml:space="preserve">
+    <value>Check the endpoint and required account fields.</value>
+  </data>
+  <data name="CheckTheExternalServiceAddressModel" xml:space="preserve">
+    <value>Check the external service address, model and API key.</value>
+  </data>
+  <data name="CheckTheServiceAddressesAndDefault" xml:space="preserve">
+    <value>Check the service addresses and default model IDs.</value>
+  </data>
+  <data name="CheckingLocalVaultKey" xml:space="preserve">
+    <value>Checking local vault key…</value>
+  </data>
+  <data name="CheckingProvider" xml:space="preserve">
+    <value>Checking provider…</value>
+  </data>
+  <data name="ChooseTranscriptionModel" xml:space="preserve">
+    <value>Choose transcription model</value>
+  </data>
+  <data name="ChooseWhenSending" xml:space="preserve">
+    <value>Choose when sending</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="CompatibilityUnconfirmed" xml:space="preserve">
+    <value>Compatibility unconfirmed</value>
+  </data>
+  <data name="CompatibleCandidate" xml:space="preserve">
+    <value>Compatible candidate</value>
+  </data>
+  <data name="ContinueInBackground" xml:space="preserve">
+    <value>Continue in background</value>
+  </data>
+  <data name="CouldNotCheckTheTranscriptionModel" xml:space="preserve">
+    <value>Could not check the transcription model.</value>
+  </data>
+  <data name="CouldNotConnectToTheExternal" xml:space="preserve">
+    <value>Could not connect to the external service.</value>
+  </data>
+  <data name="CouldNotLoadSettings" xml:space="preserve">
+    <value>Could not load settings.</value>
+  </data>
+  <data name="CouldNotLoadTheSavedTranscript" xml:space="preserve">
+    <value>Could not load the saved transcript page.</value>
+  </data>
+  <data name="CouldNotPlayTheSavedTrack" xml:space="preserve">
+    <value>Could not play the saved track.</value>
+  </data>
+  <data name="CouldNotProtectTheApiKey" xml:space="preserve">
+    <value>Could not protect the API key.</value>
+  </data>
+  <data name="CouldNotReadOrSaveThe" xml:space="preserve">
+    <value>Could not read or save the local transcript.</value>
+  </data>
+  <data name="CouldNotRefreshTheSavedNote" xml:space="preserve">
+    <value>Could not refresh the saved note.</value>
+  </data>
+  <data name="CouldNotSaveSettings" xml:space="preserve">
+    <value>Could not save settings.</value>
+  </data>
+  <data name="CouldNotSaveTheSummary" xml:space="preserve">
+    <value>Could not save the summary.</value>
+  </data>
+  <data name="CreateSummary" xml:space="preserve">
+    <value>Create summary…</value>
+  </data>
+  <data name="CreateVaultKey" xml:space="preserve">
+    <value>Create vault key</value>
+  </data>
+  <data name="CustomProvider" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="DefaultDeviceSuffix" xml:space="preserve">
+    <value> (default)</value>
+  </data>
+  <data name="DefaultModels" xml:space="preserve">
+    <value>Default models</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="DeviceActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="DeviceCannotLoadWhisperSafelyCheck" xml:space="preserve">
+    <value>Device cannot load Whisper safely. Check Models.</value>
+  </data>
+  <data name="DeviceCapabilitiesUnavailable" xml:space="preserve">
+    <value>Device capabilities unavailable</value>
+  </data>
+  <data name="DeviceDisabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="DeviceNotPresent" xml:space="preserve">
+    <value>Not present</value>
+  </data>
+  <data name="DeviceUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="DeviceUnavailableLabel" xml:space="preserve">
+    <value>{0} (unavailable)</value>
+  </data>
+  <data name="DeviceUnplugged" xml:space="preserve">
+    <value>Unplugged</value>
+  </data>
+  <data name="DownloadAndVerify" xml:space="preserve">
+    <value>Download and verify</value>
+  </data>
+  <data name="DownloadInterruptedRetryToResume" xml:space="preserve">
+    <value>Download interrupted. Retry to resume.</value>
+  </data>
+  <data name="DownloadTheModelFirst" xml:space="preserve">
+    <value>Download the model first.</value>
+  </data>
+  <data name="DownloadingAndVerifyingModel" xml:space="preserve">
+    <value>Downloading and verifying model…</value>
+  </data>
+  <data name="EditAndReview" xml:space="preserve">
+    <value>Edit and review</value>
+  </data>
+  <data name="EditExternalService" xml:space="preserve">
+    <value>Edit external service</value>
+  </data>
+  <data name="EditService" xml:space="preserve">
+    <value>Edit service</value>
+  </data>
+  <data name="EditSpeakerName" xml:space="preserve">
+    <value>Edit speaker name</value>
+  </data>
+  <data name="EditSummary" xml:space="preserve">
+    <value>Edit summary</value>
+  </data>
+  <data name="EditTranscript" xml:space="preserve">
+    <value>Edit transcript</value>
+  </data>
+  <data name="EditTranslation" xml:space="preserve">
+    <value>Edit translation</value>
+  </data>
+  <data name="EndpointDisconnected" xml:space="preserve">
+    <value>Endpoint disconnected</value>
+  </data>
+  <data name="EndpointFormatChanged" xml:space="preserve">
+    <value>Endpoint format changed</value>
+  </data>
+  <data name="EndpointPcmFormatUnsupported" xml:space="preserve">
+    <value>Endpoint PCM format unsupported</value>
+  </data>
+  <data name="EndpointReadFailed" xml:space="preserve">
+    <value>Could not read a {0} device</value>
+  </data>
+  <data name="EndpointsListFailed" xml:space="preserve">
+    <value>Could not list {0} devices</value>
+  </data>
+  <data name="EnterAValidSessionTimeIn" xml:space="preserve">
+    <value>Enter a valid session time in seconds.</value>
+  </data>
+  <data name="EnterAValidStartTimeIn" xml:space="preserve">
+    <value>Enter a valid start time in seconds.</value>
+  </data>
+  <data name="EnterUpdatedRecoveryKey" xml:space="preserve">
+    <value>Enter updated recovery key</value>
+  </data>
+  <data name="EstimatedPeakRam" xml:space="preserve">
+    <value>Estimated peak RAM {0}</value>
+  </data>
+  <data name="ExportCreatesAnUnencryptedFile" xml:space="preserve">
+    <value>Export creates an unencrypted file.</value>
+  </data>
+  <data name="ExportNote" xml:space="preserve">
+    <value>Export note</value>
+  </data>
+  <data name="ExportTrackAudio" xml:space="preserve">
+    <value>Export track audio</value>
+  </data>
+  <data name="ExternalServices" xml:space="preserve">
+    <value>External services</value>
+  </data>
+  <data name="ExternalTranscription" xml:space="preserve">
+    <value>External transcription</value>
+  </data>
+  <data name="ExternalTranscriptionComplete" xml:space="preserve">
+    <value>External transcription complete.</value>
+  </data>
+  <data name="ExternalTranscriptionPausedSendAgainTo" xml:space="preserve">
+    <value>External transcription paused. Send again to resume from saved progress.</value>
+  </data>
+  <data name="ExternalTranscriptionStopped" xml:space="preserve">
+    <value>External transcription stopped.</value>
+  </data>
+  <data name="FinishingTranscriptionRefreshTheNoteTo" xml:space="preserve">
+    <value>Finishing transcription. Refresh the note to see new text.</value>
+  </data>
+  <data name="FollowSystem" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="FormatUnavailable" xml:space="preserve">
+    <value>Format unavailable</value>
+  </data>
+  <data name="Free64MibOnTheRecording" xml:space="preserve">
+    <value>Free 64 MiB on the recording volume to start.</value>
+  </data>
+  <data name="Gap" xml:space="preserve">
+    <value>Gap</value>
+  </data>
+  <data name="GenerateANewDraftFromThe" xml:space="preserve">
+    <value>Generate a new draft from the updated transcript.</value>
+  </data>
+  <data name="GenerateSummary" xml:space="preserve">
+    <value>Generate summary</value>
+  </data>
+  <data name="GenerateWithExternalModel" xml:space="preserve">
+    <value>Generate with external model…</value>
+  </data>
+  <data name="GeneratingSummary" xml:space="preserve">
+    <value>Generating summary…</value>
+  </data>
+  <data name="HttpsEndpoint" xml:space="preserve">
+    <value>HTTPS endpoint</value>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="ImportRecoveryKey" xml:space="preserve">
+    <value>Import recovery key</value>
+  </data>
+  <data name="IncompatibleDevice" xml:space="preserve">
+    <value>Incompatible device</value>
+  </data>
+  <data name="InstallWhisperTinyMultilingualInModels" xml:space="preserve">
+    <value>Install Whisper Tiny multilingual in Models.</value>
+  </data>
+  <data name="InsufficientAvailableRam" xml:space="preserve">
+    <value>Insufficient available RAM</value>
+  </data>
+  <data name="InsufficientStorage" xml:space="preserve">
+    <value>Insufficient storage</value>
+  </data>
+  <data name="InterfaceLanguage" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>Interrupted</value>
+  </data>
+  <data name="JoinUpdatedVault" xml:space="preserve">
+    <value>Join updated vault</value>
+  </data>
+  <data name="LanguageAccessKey" xml:space="preserve">
+    <value>_Language</value>
+  </data>
+  <data name="ListeningForSpeech" xml:space="preserve">
+    <value>Listening for speech…</value>
+  </data>
+  <data name="LiveTranscript" xml:space="preserve">
+    <value>Live transcript</value>
+  </data>
+  <data name="LiveTranscription" xml:space="preserve">
+    <value>Live transcription</value>
+  </data>
+  <data name="LiveTranscriptionActive" xml:space="preserve">
+    <value>Live transcription active.</value>
+  </data>
+  <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
+    <value>Live transcription ready for the next recording.</value>
+  </data>
+  <data name="LiveTranslation" xml:space="preserve">
+    <value>Simplified Chinese · {0}</value>
+  </data>
+  <data name="LoadingModels" xml:space="preserve">
+    <value>Loading models…</value>
+  </data>
+  <data name="LoadingSavedTranscript" xml:space="preserve">
+    <value>Loading saved transcript…</value>
+  </data>
+  <data name="LoadingSessions" xml:space="preserve">
+    <value>Loading sessions…</value>
+  </data>
+  <data name="LoadingWhisperTinyMultilingual" xml:space="preserve">
+    <value>Loading Whisper Tiny multilingual…</value>
+  </data>
+  <data name="LocalModels" xml:space="preserve">
+    <value>Local models</value>
+  </data>
+  <data name="LocalRuntimeUnavailable" xml:space="preserve">
+    <value>Local runtime unavailable</value>
+  </data>
+  <data name="LocalSpeechTaskStopped" xml:space="preserve">
+    <value>Local speech task stopped.</value>
+  </data>
+  <data name="LocalSpeechWorkerUnavailableRetryIn" xml:space="preserve">
+    <value>Local speech worker unavailable. Retry in Sessions.</value>
+  </data>
+  <data name="LocalTaskPausedResumeFromSaved" xml:space="preserve">
+    <value>Local task paused. Resume from saved progress.</value>
+  </data>
+  <data name="LowMemory" xml:space="preserve">
+    <value>Low memory</value>
+  </data>
+  <data name="Machine" xml:space="preserve">
+    <value>Machine</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="MergedRevisionSaved" xml:space="preserve">
+    <value>Merged revision saved.</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="MicrophoneAccessKey" xml:space="preserve">
+    <value>_Microphone</value>
+  </data>
+  <data name="MicrophoneAndSystemAudio" xml:space="preserve">
+    <value>Microphone and system audio</value>
+  </data>
+  <data name="MissingSegmentCount" xml:space="preserve">
+    <value>{0} missing segments</value>
+  </data>
+  <data name="ModelCatalogUnavailableRecordingOnly" xml:space="preserve">
+    <value>Model catalog unavailable. Recording only.</value>
+  </data>
+  <data name="ModelChecksumFailed" xml:space="preserve">
+    <value>Model checksum failed.</value>
+  </data>
+  <data name="ModelDownloadDetails" xml:space="preserve">
+    <value>Languages {0} · Download {1}</value>
+  </data>
+  <data name="ModelId" xml:space="preserve">
+    <value>Model ID</value>
+  </data>
+  <data name="ModelVerified" xml:space="preserve">
+    <value>Model verified.</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="NoActiveAudioEndpointsFound" xml:space="preserve">
+    <value>No active audio endpoints found.</value>
+  </data>
+  <data name="NoAudioSaved" xml:space="preserve">
+    <value>No audio saved.</value>
+  </data>
+  <data name="NoAudioSegmentsWereSaved" xml:space="preserve">
+    <value>No audio segments were saved.</value>
+  </data>
+  <data name="NoCommittedAudioForTranscription" xml:space="preserve">
+    <value>No committed audio for transcription.</value>
+  </data>
+  <data name="NoCommittedAudioIsAvailableIn" xml:space="preserve">
+    <value>No committed audio is available in this session.</value>
+  </data>
+  <data name="NoMatchingSessions" xml:space="preserve">
+    <value>No matching sessions.</value>
+  </data>
+  <data name="NoSavedAudioAtThatTime" xml:space="preserve">
+    <value>No saved audio at that time.</value>
+  </data>
+  <data name="NoSavedServices" xml:space="preserve">
+    <value>No saved services.</value>
+  </data>
+  <data name="NoSavedSessions" xml:space="preserve">
+    <value>No saved sessions.</value>
+  </data>
+  <data name="NoSavedTranscriptIsAvailable" xml:space="preserve">
+    <value>No saved transcript is available.</value>
+  </data>
+  <data name="NoSavedTranscriptOnThisTrack" xml:space="preserve">
+    <value>No saved transcript on this track.</value>
+  </data>
+  <data name="NoSummaryYet" xml:space="preserve">
+    <value>No summary yet.</value>
+  </data>
+  <data name="NoTranscript" xml:space="preserve">
+    <value>No transcript</value>
+  </data>
+  <data name="NoVaultKeyOnThisDevice" xml:space="preserve">
+    <value>No vault key on this device.</value>
+  </data>
+  <data name="NoteActions" xml:space="preserve">
+    <value>Note actions</value>
+  </data>
+  <data name="NoteExportFailed" xml:space="preserve">
+    <value>Note export failed.</value>
+  </data>
+  <data name="NoteExported" xml:space="preserve">
+    <value>Note exported.</value>
+  </data>
+  <data name="NoteFileFilter" xml:space="preserve">
+    <value>Text (*.txt)|*.txt|Markdown (*.md)|*.md|JSON (*.json)|*.json</value>
+  </data>
+  <data name="NumberedAudioDevice" xml:space="preserve">
+    <value>{0} device {1}</value>
+  </data>
+  <data name="OneTimeProvider" xml:space="preserve">
+    <value>{0} (one-time)</value>
+  </data>
+  <data name="OpenRecordingFolder" xml:space="preserve">
+    <value>Open recording folder</value>
+  </data>
+  <data name="OpenRecordingFolderFailed" xml:space="preserve">
+    <value>The recording folder could not be opened.</value>
+  </data>
+  <data name="OpenRecordingNote" xml:space="preserve">
+    <value>Open recording note</value>
+  </data>
+  <data name="OtherVaultDevices" xml:space="preserve">
+    <value>Other vault devices</value>
+  </data>
+  <data name="PartialCaption" xml:space="preserve">
+    <value>{0} · {1} · Partial</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="PeakRamEstimateUnavailable" xml:space="preserve">
+    <value>Peak RAM estimate unavailable</value>
+  </data>
+  <data name="PeakRamOrMemoryBudgetUnknown" xml:space="preserve">
+    <value>Peak RAM or memory budget unknown</value>
+  </data>
+  <data name="PendingAudio" xml:space="preserve">
+    <value>Pending audio</value>
+  </data>
+  <data name="PlayFromTime" xml:space="preserve">
+    <value>Play from time</value>
+  </data>
+  <data name="PlayTrack" xml:space="preserve">
+    <value>Play track</value>
+  </data>
+  <data name="PlaybackEnded" xml:space="preserve">
+    <value>Playback ended.</value>
+  </data>
+  <data name="PlayingSavedAudio" xml:space="preserve">
+    <value>Playing saved audio</value>
+  </data>
+  <data name="PlayingSavedAudioStatus" xml:space="preserve">
+    <value>Playing saved audio.</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>Preparing</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="Provider" xml:space="preserve">
+    <value>Provider</value>
+  </data>
+  <data name="ProviderCheckPassed" xml:space="preserve">
+    <value>Provider check passed.</value>
+  </data>
+  <data name="ProviderCheckUnavailable" xml:space="preserve">
+    <value>The provider check is unavailable.</value>
+  </data>
+  <data name="ProviderConnectionFailed" xml:space="preserve">
+    <value>The provider could not be reached. Check the connection and retry.</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="ReconnectEndpoint" xml:space="preserve">
+    <value>Reconnect endpoint</value>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="RecordingCouldNotBePaused" xml:space="preserve">
+    <value>Recording could not be paused.</value>
+  </data>
+  <data name="RecordingCouldNotFinishCleanly" xml:space="preserve">
+    <value>Recording could not finish cleanly.</value>
+  </data>
+  <data name="RecordingCouldNotResume" xml:space="preserve">
+    <value>Recording could not resume.</value>
+  </data>
+  <data name="RecordingCouldNotStartCheckThe" xml:space="preserve">
+    <value>Recording could not start. Check the selected endpoints, microphone access and storage.</value>
+  </data>
+  <data name="RecordingDefaults" xml:space="preserve">
+    <value>Recording defaults</value>
+  </data>
+  <data name="RecordingDeviceUnavailable" xml:space="preserve">
+    <value>A saved recording device is unavailable. Choose an available device.</value>
+  </data>
+  <data name="RecordingEndedWithoutRecognizedSpeech" xml:space="preserve">
+    <value>Recording ended without recognized speech.</value>
+  </data>
+  <data name="RecordingIsActive" xml:space="preserve">
+    <value>Recording is active</value>
+  </data>
+  <data name="RecordingLibraryAlreadyOpen" xml:space="preserve">
+    <value>The recording library is open in another VoiceLedger window.</value>
+  </data>
+  <data name="RecordingMetadataCouldNotBeSaved" xml:space="preserve">
+    <value>Recording metadata could not be saved. Check available storage.</value>
+  </data>
+  <data name="RecordingPausedReconnectASelectedEndpoint" xml:space="preserve">
+    <value>Recording paused. Reconnect a selected endpoint or stop.</value>
+  </data>
+  <data name="RecordingRecoveryFailed" xml:space="preserve">
+    <value>The recording library could not be recovered. Check available storage.</value>
+  </data>
+  <data name="RecordingStateCouldNotBeRefreshed" xml:space="preserve">
+    <value>Recording state could not be refreshed.</value>
+  </data>
+  <data name="RecoveryKey" xml:space="preserve">
+    <value>Recovery key</value>
+  </data>
+  <data name="RefreshDevices" xml:space="preserve">
+    <value>Refresh devices</value>
+  </data>
+  <data name="RefreshNote" xml:space="preserve">
+    <value>Refresh note</value>
+  </data>
+  <data name="Region" xml:space="preserve">
+    <value>Region</value>
+  </data>
+  <data name="ReloadTranscript" xml:space="preserve">
+    <value>Reload transcript</value>
+  </data>
+  <data name="RemovalCreatesANewVaultKey" xml:space="preserve">
+    <value>Removal creates a new vault key. Share it with trusted devices. Previously copied data remains on those devices.</value>
+  </data>
+  <data name="RemoveDevice" xml:space="preserve">
+    <value>Remove device</value>
+  </data>
+  <data name="RemoveSelectedDevice" xml:space="preserve">
+    <value>Remove selected device</value>
+  </data>
+  <data name="RemoveService" xml:space="preserve">
+    <value>Remove service</value>
+  </data>
+  <data name="RemovingDevice" xml:space="preserve">
+    <value>Removing device…</value>
+  </data>
+  <data name="RenameSession" xml:space="preserve">
+    <value>Rename session</value>
+  </data>
+  <data name="ResolveConflict" xml:space="preserve">
+    <value>Resolve conflict</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="ResumeDeviceRemoval" xml:space="preserve">
+    <value>Resume device removal</value>
+  </data>
+  <data name="ReturnToRecording" xml:space="preserve">
+    <value>Return to recording</value>
+  </data>
+  <data name="ReviewConflictingRevisions" xml:space="preserve">
+    <value>Review conflicting revisions</value>
+  </data>
+  <data name="ReviewExternalDraft" xml:space="preserve">
+    <value>Review external draft</value>
+  </data>
+  <data name="ReviewGeneratedDraft" xml:space="preserve">
+    <value>Review generated draft</value>
+  </data>
+  <data name="S3Compatible" xml:space="preserve">
+    <value>S3-compatible</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveApiKeyOnThisDevice" xml:space="preserve">
+    <value>Save API key on this device</value>
+  </data>
+  <data name="SaveSettings" xml:space="preserve">
+    <value>Save settings</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="SavedApiKeyUnavailable" xml:space="preserve">
+    <value>The saved API key is unavailable. Enter a key or update the service in Settings.</value>
+  </data>
+  <data name="SavedAudio" xml:space="preserve">
+    <value>Saved audio</value>
+  </data>
+  <data name="SavedAudioCouldNotBePlayed" xml:space="preserve">
+    <value>Saved audio could not be played.</value>
+  </data>
+  <data name="SavedAudioIsUnavailableAtThat" xml:space="preserve">
+    <value>Saved audio is unavailable at that time.</value>
+  </data>
+  <data name="SavedAudioPlaybackStopped" xml:space="preserve">
+    <value>Saved audio playback stopped.</value>
+  </data>
+  <data name="SavedAudioProcessed" xml:space="preserve">
+    <value>Saved audio processed.</value>
+  </data>
+  <data name="SavedAudioTrack" xml:space="preserve">
+    <value>{0} · {1} · {2} segments</value>
+  </data>
+  <data name="SavedDeviceUnavailable" xml:space="preserve">
+    <value>Saved device unavailable</value>
+  </data>
+  <data name="SavedSegmentCount" xml:space="preserve">
+    <value>{0} audio segments saved.</value>
+  </data>
+  <data name="SavedServices" xml:space="preserve">
+    <value>Saved services</value>
+  </data>
+  <data name="SavedSessionsAreUnavailable" xml:space="preserve">
+    <value>Saved sessions are unavailable.</value>
+  </data>
+  <data name="SavedTrack" xml:space="preserve">
+    <value>Saved track</value>
+  </data>
+  <data name="SavedTrackAccessKey" xml:space="preserve">
+    <value>Saved _track</value>
+  </data>
+  <data name="SavingAudio" xml:space="preserve">
+    <value>Saving audio</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchSavedSessions" xml:space="preserve">
+    <value>Search saved sessions</value>
+  </data>
+  <data name="SearchSessions" xml:space="preserve">
+    <value>Search sessions</value>
+  </data>
+  <data name="SearchSessionsAccessKey" xml:space="preserve">
+    <value>_Search sessions</value>
+  </data>
+  <data name="SecretKey" xml:space="preserve">
+    <value>Secret key</value>
+  </data>
+  <data name="SelectAnAvailableAudioDeviceBelow" xml:space="preserve">
+    <value>Select an available audio device below.</value>
+  </data>
+  <data name="SelectedPage" xml:space="preserve">
+    <value>Selected page</value>
+  </data>
+  <data name="SendAudioForTranscription" xml:space="preserve">
+    <value>Send audio for transcription</value>
+  </data>
+  <data name="SendTextAndGenerate" xml:space="preserve">
+    <value>Send text and generate</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="ServiceName" xml:space="preserve">
+    <value>Service name</value>
+  </data>
+  <data name="SessionNote" xml:space="preserve">
+    <value>Session note</value>
+  </data>
+  <data name="SessionTokenOptional" xml:space="preserve">
+    <value>Session token (optional)</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="SetUpTheVaultKeyFirst" xml:space="preserve">
+    <value>Set up the vault key first.</value>
+  </data>
+  <data name="SetUpVault" xml:space="preserve">
+    <value>Set up vault</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsChangedReopenThisPageAnd" xml:space="preserve">
+    <value>Settings changed. Reopen this page and try again.</value>
+  </data>
+  <data name="ShowOrHideRecoveryKey" xml:space="preserve">
+    <value>Show or hide recovery key</value>
+  </data>
+  <data name="ShowVoiceledger" xml:space="preserve">
+    <value>Show VoiceLedger</value>
+  </data>
+  <data name="Silence" xml:space="preserve">
+    <value>Silence</value>
+  </data>
+  <data name="SimplifiedChineseTranslationsPending" xml:space="preserve">
+    <value>Simplified Chinese translations pending</value>
+  </data>
+  <data name="SomeLinesExceededTheTranslationLength" xml:space="preserve">
+    <value>Some lines exceeded the translation length limit. Completed translations were saved.</value>
+  </data>
+  <data name="SourceTrackFilter" xml:space="preserve">
+    <value>Source track filter</value>
+  </data>
+  <data name="SpeakerSaved" xml:space="preserve">
+    <value>Speaker saved.</value>
+  </data>
+  <data name="SpeechAuto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="SpeechChinese" xml:space="preserve">
+    <value>Chinese</value>
+  </data>
+  <data name="SpeechEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="SpeechJapanese" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="SpeechTaskCancelled" xml:space="preserve">
+    <value>Speech task cancelled.</value>
+  </data>
+  <data name="SpeechTaskPausedByRecordingOr" xml:space="preserve">
+    <value>Speech task paused by recording or device limits.</value>
+  </data>
+  <data name="StaleLiveTranslation" xml:space="preserve">
+    <value>Simplified Chinese (outdated) · {0}</value>
+  </data>
+  <data name="StaleTranslationAuthor" xml:space="preserve">
+    <value>Simplified Chinese · {0} · Outdated source</value>
+  </data>
+  <data name="StartRecording" xml:space="preserve">
+    <value>Start recording</value>
+  </data>
+  <data name="StartTimeInSeconds" xml:space="preserve">
+    <value>Start time in seconds</value>
+  </data>
+  <data name="StartingLiveTranscription" xml:space="preserve">
+    <value>Starting live transcription…</value>
+  </data>
+  <data name="StopAndClose" xml:space="preserve">
+    <value>Stop and close</value>
+  </data>
+  <data name="StopPlayback" xml:space="preserve">
+    <value>Stop playback</value>
+  </data>
+  <data name="StopRecording" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="StorageIsBelowThe64Mib" xml:space="preserve">
+    <value>Storage is below the 64 MiB reserve</value>
+  </data>
+  <data name="StorageWriteFailed" xml:space="preserve">
+    <value>Storage write failed</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="SummaryGenerated" xml:space="preserve">
+    <value>Summary generated.</value>
+  </data>
+  <data name="SummaryGenerationPausedGenerateAgainWhen" xml:space="preserve">
+    <value>Summary generation paused. Generate again when ready.</value>
+  </data>
+  <data name="SummaryGenerationStopped" xml:space="preserve">
+    <value>Summary generation stopped.</value>
+  </data>
+  <data name="SummaryModelId" xml:space="preserve">
+    <value>Summary model ID</value>
+  </data>
+  <data name="SummaryRevisionConflict" xml:space="preserve">
+    <value>The summary or transcript changed. Refresh the note and try again.</value>
+  </data>
+  <data name="SummarySaved" xml:space="preserve">
+    <value>Summary saved.</value>
+  </data>
+  <data name="SummarySendDisclosure" xml:space="preserve">
+    <value>Saved transcript text will be sent to the selected service, in parts for long sessions. Check its data handling and billing terms.</value>
+  </data>
+  <data name="SummaryService" xml:space="preserve">
+    <value>Summary service</value>
+  </data>
+  <data name="SyncPrivacy" xml:space="preserve">
+    <value>Sync &amp; privacy</value>
+  </data>
+  <data name="SyncText" xml:space="preserve">
+    <value>Sync text</value>
+  </data>
+  <data name="SyncTextAndSelectTheDevice" xml:space="preserve">
+    <value>Sync text and select the device to remove.</value>
+  </data>
+  <data name="SyncedTextAudioUnavailableOnThis" xml:space="preserve">
+    <value>Synced text · Audio unavailable on this device</value>
+  </data>
+  <data name="SyncedTextImported" xml:space="preserve">
+    <value>Text synced · {0} revisions imported</value>
+  </data>
+  <data name="SyncingEncryptedText" xml:space="preserve">
+    <value>Syncing encrypted text…</value>
+  </data>
+  <data name="SystemAudio" xml:space="preserve">
+    <value>System audio</value>
+  </data>
+  <data name="SystemAudioDevice" xml:space="preserve">
+    <value>System audio device</value>
+  </data>
+  <data name="SystemAudioDeviceAccessKey" xml:space="preserve">
+    <value>System _audio device</value>
+  </data>
+  <data name="SystemLoopback" xml:space="preserve">
+    <value>System loopback</value>
+  </data>
+  <data name="SystemSuspended" xml:space="preserve">
+    <value>System suspended</value>
+  </data>
+  <data name="TestsAnEncryptedSyntheticObjectIn" xml:space="preserve">
+    <value>Tests an encrypted synthetic object in a separate random folder.</value>
+  </data>
+  <data name="TheExternalServiceCouldNotTranscribe" xml:space="preserve">
+    <value>The external service could not transcribe the audio.</value>
+  </data>
+  <data name="TheExternalServiceDidNotReturn" xml:space="preserve">
+    <value>The external service did not return a complete summary.</value>
+  </data>
+  <data name="TheExternalServiceReachedItsRate" xml:space="preserve">
+    <value>The external service reached its rate limit. Try again later.</value>
+  </data>
+  <data name="TheExternalServiceRejectedTheApi" xml:space="preserve">
+    <value>The external service rejected the API key or permissions.</value>
+  </data>
+  <data name="TheProviderDidNotSupportThe" xml:space="preserve">
+    <value>The provider did not support the required storage operations.</value>
+  </data>
+  <data name="TheProviderIsOutOfStorage" xml:space="preserve">
+    <value>The provider is out of storage.</value>
+  </data>
+  <data name="TheProviderRejectedTheCredentials" xml:space="preserve">
+    <value>The provider rejected the credentials.</value>
+  </data>
+  <data name="TheSelectedEndpointCouldNotReconnect" xml:space="preserve">
+    <value>The selected endpoint could not reconnect.</value>
+  </data>
+  <data name="TheSelectedEndpointIsUnavailable" xml:space="preserve">
+    <value>The selected endpoint is unavailable.</value>
+  </data>
+  <data name="TheSpeechWorkerFailedSavedProgress" xml:space="preserve">
+    <value>The speech worker failed. Saved progress can be retried.</value>
+  </data>
+  <data name="TheStoredVaultDataCouldNot" xml:space="preserve">
+    <value>The stored vault data could not be verified.</value>
+  </data>
+  <data name="TheTrackTimelineIsUnavailable" xml:space="preserve">
+    <value>The track timeline is unavailable.</value>
+  </data>
+  <data name="TheVaultOperationCouldNotFinish" xml:space="preserve">
+    <value>The vault operation could not finish. Check the recovery key or retry.</value>
+  </data>
+  <data name="ThermalPressure" xml:space="preserve">
+    <value>Thermal pressure</value>
+  </data>
+  <data name="ThisDevice" xml:space="preserve">
+    <value>This device · {0}</value>
+  </data>
+  <data name="ThisDeviceWasRemovedFromThe" xml:space="preserve">
+    <value>This device was removed from the vault.</value>
+  </data>
+  <data name="ThisSavedNoteIsUnavailable" xml:space="preserve">
+    <value>This saved note is unavailable.</value>
+  </data>
+  <data name="ThisTranscriptExceedsTheSummaryGeneration" xml:space="preserve">
+    <value>This transcript exceeds the summary generation limit.</value>
+  </data>
+  <data name="ThisVaultGenerationHasRetiredJoin" xml:space="preserve">
+    <value>This vault generation has retired. Join with the current recovery key.</value>
+  </data>
+  <data name="TimeSecondsAccessKey" xml:space="preserve">
+    <value>_Time (s)</value>
+  </data>
+  <data name="TimelineRange" xml:space="preserve">
+    <value>{0} · {1:F2}–{2:F2} s</value>
+  </data>
+  <data name="TitleSaved" xml:space="preserve">
+    <value>Title saved.</value>
+  </data>
+  <data name="TrackAudioExportFailed" xml:space="preserve">
+    <value>Track audio export failed.</value>
+  </data>
+  <data name="TrackAudioExported" xml:space="preserve">
+    <value>Track audio exported.</value>
+  </data>
+  <data name="TrackCaptureStats" xml:space="preserve">
+    <value>{0} saved segments · epoch {1} · queue {2}/{3}</value>
+  </data>
+  <data name="TrackFileFilter" xml:space="preserve">
+    <value>Opus track archive (*.zip)|*.zip</value>
+  </data>
+  <data name="TrackTimeline" xml:space="preserve">
+    <value>Track timeline</value>
+  </data>
+  <data name="TranscribeAnEnglishRecordingFirst" xml:space="preserve">
+    <value>Transcribe an English recording first.</value>
+  </data>
+  <data name="TranscribeSavedSession" xml:space="preserve">
+    <value>Transcribe saved session</value>
+  </data>
+  <data name="TranscribeWithExternalService" xml:space="preserve">
+    <value>Transcribe with external service…</value>
+  </data>
+  <data name="TranscribingSavedAudio" xml:space="preserve">
+    <value>Transcribing saved audio…</value>
+  </data>
+  <data name="TranscribingWithExternalService" xml:space="preserve">
+    <value>Transcribing with external service…</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>Transcript</value>
+  </data>
+  <data name="TranscriptChangedSinceThisSummary" xml:space="preserve">
+    <value>Transcript changed since this summary.</value>
+  </data>
+  <data name="TranscriptSaved" xml:space="preserve">
+    <value>Transcript saved</value>
+  </data>
+  <data name="TranscriptSavedStatus" xml:space="preserve">
+    <value>Transcript saved.</value>
+  </data>
+  <data name="Transcription" xml:space="preserve">
+    <value>Transcription</value>
+  </data>
+  <data name="TranscriptionAndTranslationModels" xml:space="preserve">
+    <value>Transcription and translation models</value>
+  </data>
+  <data name="TranscriptionComplete" xml:space="preserve">
+    <value>Transcription complete.</value>
+  </data>
+  <data name="TranscriptionDeferredResumeInSessions" xml:space="preserve">
+    <value>Transcription deferred. Resume in Sessions.</value>
+  </data>
+  <data name="TranscriptionLanguage" xml:space="preserve">
+    <value>Transcription language</value>
+  </data>
+  <data name="TranscriptionModelId" xml:space="preserve">
+    <value>Transcription model ID</value>
+  </data>
+  <data name="TranscriptionPausedDueToHighTemperature" xml:space="preserve">
+    <value>Transcription paused due to high temperature.</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowBattery" xml:space="preserve">
+    <value>Transcription paused due to low battery.</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowMemory" xml:space="preserve">
+    <value>Transcription paused due to low memory.</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowStorage" xml:space="preserve">
+    <value>Transcription paused due to low storage.</value>
+  </data>
+  <data name="TranscriptionPausedResumeFromSavedProgress" xml:space="preserve">
+    <value>Transcription paused. Resume from saved progress.</value>
+  </data>
+  <data name="TranscriptionPausedResumeInSessions" xml:space="preserve">
+    <value>Transcription paused. Resume in Sessions.</value>
+  </data>
+  <data name="TranscriptionService" xml:space="preserve">
+    <value>Transcription service</value>
+  </data>
+  <data name="TranscriptionWasInterruptedResumeFromSaved" xml:space="preserve">
+    <value>Transcription was interrupted. Resume from saved progress.</value>
+  </data>
+  <data name="TranslateEnglishToSimplifiedChinese" xml:space="preserve">
+    <value>Translate English to Simplified Chinese</value>
+  </data>
+  <data name="TranslateEnglishTranscript" xml:space="preserve">
+    <value>Translate English transcript</value>
+  </data>
+  <data name="TranslatingSavedText" xml:space="preserve">
+    <value>Translating saved text…</value>
+  </data>
+  <data name="TranslationAuthor" xml:space="preserve">
+    <value>Simplified Chinese · {0}</value>
+  </data>
+  <data name="TranslationComplete" xml:space="preserve">
+    <value>Translation complete.</value>
+  </data>
+  <data name="TranslationRevisionConflict" xml:space="preserve">
+    <value>The source or translation changed. Reopen the editor with the current revision.</value>
+  </data>
+  <data name="TranslationSaved" xml:space="preserve">
+    <value>Translation saved.</value>
+  </data>
+  <data name="UiLanguageRestart" xml:space="preserve">
+    <value>Settings saved. Reopen VoiceLedger to apply the interface language.</value>
+  </data>
+  <data name="UiLanguageSaveFailed" xml:space="preserve">
+    <value>Could not save the interface language.</value>
+  </data>
+  <data name="UnknownSpeechLanguage" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="UpdatedRecoveryKey" xml:space="preserve">
+    <value>Updated recovery key</value>
+  </data>
+  <data name="UpdatingRecording" xml:space="preserve">
+    <value>Updating recording…</value>
+  </data>
+  <data name="UsesTheInstalledOpusMtModel" xml:space="preserve">
+    <value>Uses the installed OPUS-MT model after the source text is saved.</value>
+  </data>
+  <data name="UsesTheInstalledWhisperTinyMultilingual" xml:space="preserve">
+    <value>Uses the installed Whisper Tiny multilingual model.</value>
+  </data>
+  <data name="VaultDeviceRemovedGeneration" xml:space="preserve">
+    <value>Device removed · Share the generation {0} recovery key.</value>
+  </data>
+  <data name="VaultGenerationJoined" xml:space="preserve">
+    <value>Vault generation {0} joined.</value>
+  </data>
+  <data name="VaultKeyGeneration" xml:space="preserve">
+    <value>Vault key ready · Generation {0}</value>
+  </data>
+  <data name="VaultKeySaveFailed" xml:space="preserve">
+    <value>The vault key could not be saved. Check the recovery key or reopen this screen.</value>
+  </data>
+  <data name="VaultKeyUnavailable" xml:space="preserve">
+    <value>The local vault key is unavailable.</value>
+  </data>
+  <data name="VerifyingUpdatedRecoveryKey" xml:space="preserve">
+    <value>Verifying updated recovery key…</value>
+  </data>
+  <data name="WaitingForTheFirstSavedAudio" xml:space="preserve">
+    <value>Waiting for the first saved audio segment…</value>
+  </data>
+  <data name="Webdav" xml:space="preserve">
+    <value>WebDAV</value>
+  </data>
+  <data name="WhisperModelChecksumFailed" xml:space="preserve">
+    <value>Whisper model checksum failed.</value>
+  </data>
+  <data name="WhisperRuntimeUnavailable" xml:space="preserve">
+    <value>Whisper runtime unavailable.</value>
+  </data>
+  <data name="WindowsAudioDiscoveryFailed" xml:space="preserve">
+    <value>Windows audio discovery failed</value>
+  </data>
+  <data name="WindowsDefault" xml:space="preserve">
+    <value>Windows default</value>
+  </data>
+  <data name="WriterLag" xml:space="preserve">
+    <value>Writer lag</value>
+  </data>
+  <data name="WriterQueueFull" xml:space="preserve">
+    <value>Writer queue full</value>
+  </data>
+</root>

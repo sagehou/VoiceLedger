@@ -1,0 +1,1158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AccessKey" xml:space="preserve">
+    <value>アクセスキー</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>アカウント</value>
+  </data>
+  <data name="AddChineseTranslation" xml:space="preserve">
+    <value>簡体字中国語訳を追加</value>
+  </data>
+  <data name="AddExternalService" xml:space="preserve">
+    <value>外部サービスを追加</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>サービスを追加</value>
+  </data>
+  <data name="AllTracks" xml:space="preserve">
+    <value>すべてのトラック</value>
+  </data>
+  <data name="AnotherLocalSpeechTaskIsRunning" xml:space="preserve">
+    <value>別のローカル音声処理が実行中です。</value>
+  </data>
+  <data name="AnotherSpeechTaskIsRunning" xml:space="preserve">
+    <value>別の音声処理が実行中です。</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>API キー</value>
+  </data>
+  <data name="ApiKeyLeaveBlankToKeep" xml:space="preserve">
+    <value>API キー（空欄で保存済みのキーを維持）</value>
+  </data>
+  <data name="ApiKeyOptional" xml:space="preserve">
+    <value>API キー（任意）</value>
+  </data>
+  <data name="ApiKeyUsesSavedKeyIf" xml:space="preserve">
+    <value>API キー（空欄で保存済みのキーを使用）</value>
+  </data>
+  <data name="ApplyService" xml:space="preserve">
+    <value>サービス設定を適用</value>
+  </data>
+  <data name="AudioAndPlayback" xml:space="preserve">
+    <value>音声と再生</value>
+  </data>
+  <data name="AudioEndpointsCouldNotBeListed" xml:space="preserve">
+    <value>音声デバイスの一覧を取得できませんでした。デバイスを更新して再試行してください。</value>
+  </data>
+  <data name="AudioLanguage" xml:space="preserve">
+    <value>音声の言語</value>
+  </data>
+  <data name="AudioSendDisclosure" xml:space="preserve">
+    <value>選択したトラックの音声を選択したサービスに送信します。データの取り扱いと料金をご確認ください。</value>
+  </data>
+  <data name="AudioSource" xml:space="preserve">
+    <value>音声ソース</value>
+  </data>
+  <data name="AudioSourceFailed" xml:space="preserve">
+    <value>音声ソースでエラーが発生しました</value>
+  </data>
+  <data name="AvailableStorageUnknown" xml:space="preserve">
+    <value>空きストレージ容量は不明</value>
+  </data>
+  <data name="BackToSessions" xml:space="preserve">
+    <value>セッションに戻る</value>
+  </data>
+  <data name="BaseUrl" xml:space="preserve">
+    <value>ベース URL</value>
+  </data>
+  <data name="BatteryPressure" xml:space="preserve">
+    <value>バッテリー残量不足</value>
+  </data>
+  <data name="BenchmarkPending" xml:space="preserve">
+    <value>ベンチマーク未実施 · {0}</value>
+  </data>
+  <data name="Bucket" xml:space="preserve">
+    <value>バケット</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="CaptureDisconnected" xml:space="preserve">
+    <value>切断済み</value>
+  </data>
+  <data name="CaptureEnded" xml:space="preserve">
+    <value>録音が終了しました。{0}</value>
+  </data>
+  <data name="CaptureEndedWithGaps" xml:space="preserve">
+    <value>録音が終了しました。一部の音声が欠落しています。{0}</value>
+  </data>
+  <data name="CaptureGapCount" xml:space="preserve">
+    <value>{0} か所の欠落</value>
+  </data>
+  <data name="CaptureRecoveryReport" xml:space="preserve">
+    <value>復旧時間 {0} ms · 中断 {1} セッション · 復旧 {2} 区間 · 利用不可 {3} 区間 · 判明した末尾の欠落 {4:F1} ms · 隔離 {5} ファイル</value>
+  </data>
+  <data name="CapturesTheSelectedWindowsRenderEndpoint" xml:space="preserve">
+    <value>選択した Windows 出力デバイスのシステム音声を録音します。</value>
+  </data>
+  <data name="CheckAudioSource" xml:space="preserve">
+    <value>音声ソースを確認</value>
+  </data>
+  <data name="CheckProvider" xml:space="preserve">
+    <value>サービスを確認</value>
+  </data>
+  <data name="CheckTheEndpointAndRequiredAccount" xml:space="preserve">
+    <value>エンドポイントと必須のアカウント項目を確認してください。</value>
+  </data>
+  <data name="CheckTheExternalServiceAddressModel" xml:space="preserve">
+    <value>外部サービスのアドレス、モデル、API キーを確認してください。</value>
+  </data>
+  <data name="CheckTheServiceAddressesAndDefault" xml:space="preserve">
+    <value>サービスのアドレスと既定のモデル ID を確認してください。</value>
+  </data>
+  <data name="CheckingLocalVaultKey" xml:space="preserve">
+    <value>この端末の保管庫キーを確認中…</value>
+  </data>
+  <data name="CheckingProvider" xml:space="preserve">
+    <value>サービスを確認中…</value>
+  </data>
+  <data name="ChooseTranscriptionModel" xml:space="preserve">
+    <value>文字起こしモデルを選択</value>
+  </data>
+  <data name="ChooseWhenSending" xml:space="preserve">
+    <value>送信時に選択</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>検索をクリア</value>
+  </data>
+  <data name="CompatibilityUnconfirmed" xml:space="preserve">
+    <value>互換性は未確認</value>
+  </data>
+  <data name="CompatibleCandidate" xml:space="preserve">
+    <value>互換性のある候補</value>
+  </data>
+  <data name="ContinueInBackground" xml:space="preserve">
+    <value>バックグラウンドで録音を続ける</value>
+  </data>
+  <data name="CouldNotCheckTheTranscriptionModel" xml:space="preserve">
+    <value>文字起こしモデルを確認できませんでした。</value>
+  </data>
+  <data name="CouldNotConnectToTheExternal" xml:space="preserve">
+    <value>外部サービスに接続できませんでした。</value>
+  </data>
+  <data name="CouldNotLoadSettings" xml:space="preserve">
+    <value>設定を読み込めませんでした。</value>
+  </data>
+  <data name="CouldNotLoadTheSavedTranscript" xml:space="preserve">
+    <value>このページの文字起こしを読み込めませんでした。</value>
+  </data>
+  <data name="CouldNotPlayTheSavedTrack" xml:space="preserve">
+    <value>保存したトラックを再生できませんでした。</value>
+  </data>
+  <data name="CouldNotProtectTheApiKey" xml:space="preserve">
+    <value>API キーを保護できませんでした。</value>
+  </data>
+  <data name="CouldNotReadOrSaveThe" xml:space="preserve">
+    <value>ローカルの文字起こしを読み込みまたは保存できませんでした。</value>
+  </data>
+  <data name="CouldNotRefreshTheSavedNote" xml:space="preserve">
+    <value>保存したノートを更新できませんでした。</value>
+  </data>
+  <data name="CouldNotSaveSettings" xml:space="preserve">
+    <value>設定を保存できませんでした。</value>
+  </data>
+  <data name="CouldNotSaveTheSummary" xml:space="preserve">
+    <value>要約を保存できませんでした。</value>
+  </data>
+  <data name="CreateSummary" xml:space="preserve">
+    <value>要約を作成…</value>
+  </data>
+  <data name="CreateVaultKey" xml:space="preserve">
+    <value>保管庫キーを作成</value>
+  </data>
+  <data name="CustomProvider" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="DefaultDeviceSuffix" xml:space="preserve">
+    <value>（既定）</value>
+  </data>
+  <data name="DefaultModels" xml:space="preserve">
+    <value>既定のモデル</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>端末</value>
+  </data>
+  <data name="DeviceActive" xml:space="preserve">
+    <value>利用可能</value>
+  </data>
+  <data name="DeviceCannotLoadWhisperSafelyCheck" xml:space="preserve">
+    <value>Whisper を安全に読み込めません。「ローカルモデル」を確認してください。</value>
+  </data>
+  <data name="DeviceCapabilitiesUnavailable" xml:space="preserve">
+    <value>端末の性能情報を取得できません</value>
+  </data>
+  <data name="DeviceDisabled" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="DeviceNotPresent" xml:space="preserve">
+    <value>デバイスが見つかりません</value>
+  </data>
+  <data name="DeviceUnavailable" xml:space="preserve">
+    <value>利用不可</value>
+  </data>
+  <data name="DeviceUnavailableLabel" xml:space="preserve">
+    <value>{0}（利用不可）</value>
+  </data>
+  <data name="DeviceUnplugged" xml:space="preserve">
+    <value>未接続</value>
+  </data>
+  <data name="DownloadAndVerify" xml:space="preserve">
+    <value>ダウンロードして検証</value>
+  </data>
+  <data name="DownloadInterruptedRetryToResume" xml:space="preserve">
+    <value>ダウンロードが中断されました。再試行すると続きから再開します。</value>
+  </data>
+  <data name="DownloadTheModelFirst" xml:space="preserve">
+    <value>先にモデルをダウンロードしてください。</value>
+  </data>
+  <data name="DownloadingAndVerifyingModel" xml:space="preserve">
+    <value>モデルをダウンロードして検証中…</value>
+  </data>
+  <data name="EditAndReview" xml:space="preserve">
+    <value>編集と確認</value>
+  </data>
+  <data name="EditExternalService" xml:space="preserve">
+    <value>外部サービスを編集</value>
+  </data>
+  <data name="EditService" xml:space="preserve">
+    <value>サービスを編集</value>
+  </data>
+  <data name="EditSpeakerName" xml:space="preserve">
+    <value>話者名を編集</value>
+  </data>
+  <data name="EditSummary" xml:space="preserve">
+    <value>要約を編集</value>
+  </data>
+  <data name="EditTranscript" xml:space="preserve">
+    <value>文字起こしを編集</value>
+  </data>
+  <data name="EditTranslation" xml:space="preserve">
+    <value>訳文を編集</value>
+  </data>
+  <data name="EndpointDisconnected" xml:space="preserve">
+    <value>音声デバイスの接続が切れました</value>
+  </data>
+  <data name="EndpointFormatChanged" xml:space="preserve">
+    <value>音声形式が変更されました</value>
+  </data>
+  <data name="EndpointPcmFormatUnsupported" xml:space="preserve">
+    <value>デバイスの PCM 形式に対応していません</value>
+  </data>
+  <data name="EndpointReadFailed" xml:space="preserve">
+    <value>{0}デバイスの情報を読み込めませんでした</value>
+  </data>
+  <data name="EndpointsListFailed" xml:space="preserve">
+    <value>{0}デバイスの一覧を取得できませんでした</value>
+  </data>
+  <data name="EnterAValidSessionTimeIn" xml:space="preserve">
+    <value>有効なセッション時刻を秒単位で入力してください。</value>
+  </data>
+  <data name="EnterAValidStartTimeIn" xml:space="preserve">
+    <value>有効な開始時刻を秒単位で入力してください。</value>
+  </data>
+  <data name="EnterUpdatedRecoveryKey" xml:space="preserve">
+    <value>更新後の復旧キーを入力</value>
+  </data>
+  <data name="EstimatedPeakRam" xml:space="preserve">
+    <value>推定最大メモリ {0}</value>
+  </data>
+  <data name="ExportCreatesAnUnencryptedFile" xml:space="preserve">
+    <value>エクスポートしたファイルは暗号化されません。</value>
+  </data>
+  <data name="ExportNote" xml:space="preserve">
+    <value>ノートをエクスポート</value>
+  </data>
+  <data name="ExportTrackAudio" xml:space="preserve">
+    <value>トラックをエクスポート</value>
+  </data>
+  <data name="ExternalServices" xml:space="preserve">
+    <value>外部サービス</value>
+  </data>
+  <data name="ExternalTranscription" xml:space="preserve">
+    <value>外部文字起こし</value>
+  </data>
+  <data name="ExternalTranscriptionComplete" xml:space="preserve">
+    <value>外部での文字起こしが完了しました。</value>
+  </data>
+  <data name="ExternalTranscriptionPausedSendAgainTo" xml:space="preserve">
+    <value>外部での文字起こしを一時停止しました。再送信すると保存した位置から再開します。</value>
+  </data>
+  <data name="ExternalTranscriptionStopped" xml:space="preserve">
+    <value>外部での文字起こしが停止しました。</value>
+  </data>
+  <data name="FinishingTranscriptionRefreshTheNoteTo" xml:space="preserve">
+    <value>文字起こしを仕上げています。ノートを更新すると最新の内容を確認できます。</value>
+  </data>
+  <data name="FollowSystem" xml:space="preserve">
+    <value>システムに従う</value>
+  </data>
+  <data name="FormatUnavailable" xml:space="preserve">
+    <value>形式を取得できません</value>
+  </data>
+  <data name="Free64MibOnTheRecording" xml:space="preserve">
+    <value>録音の保存先に 64 MiB の空きを確保してください。</value>
+  </data>
+  <data name="Gap" xml:space="preserve">
+    <value>音声の欠落</value>
+  </data>
+  <data name="GenerateANewDraftFromThe" xml:space="preserve">
+    <value>更新後の文字起こしから下書きを作り直してください。</value>
+  </data>
+  <data name="GenerateSummary" xml:space="preserve">
+    <value>要約を生成</value>
+  </data>
+  <data name="GenerateWithExternalModel" xml:space="preserve">
+    <value>外部モデルで生成…</value>
+  </data>
+  <data name="GeneratingSummary" xml:space="preserve">
+    <value>要約を生成中…</value>
+  </data>
+  <data name="HttpsEndpoint" xml:space="preserve">
+    <value>HTTPS エンドポイント</value>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>待機中</value>
+  </data>
+  <data name="ImportRecoveryKey" xml:space="preserve">
+    <value>復旧キーをインポート</value>
+  </data>
+  <data name="IncompatibleDevice" xml:space="preserve">
+    <value>この端末には対応していません</value>
+  </data>
+  <data name="InstallWhisperTinyMultilingualInModels" xml:space="preserve">
+    <value>「ローカルモデル」で Whisper Tiny 多言語モデルをインストールしてください。</value>
+  </data>
+  <data name="InsufficientAvailableRam" xml:space="preserve">
+    <value>空きメモリが不足しています</value>
+  </data>
+  <data name="InsufficientStorage" xml:space="preserve">
+    <value>ストレージ容量が不足しています</value>
+  </data>
+  <data name="InterfaceLanguage" xml:space="preserve">
+    <value>表示言語</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>中断</value>
+  </data>
+  <data name="JoinUpdatedVault" xml:space="preserve">
+    <value>更新後の保管庫に参加</value>
+  </data>
+  <data name="LanguageAccessKey" xml:space="preserve">
+    <value>言語(_L)</value>
+  </data>
+  <data name="ListeningForSpeech" xml:space="preserve">
+    <value>音声を検出中…</value>
+  </data>
+  <data name="LiveTranscript" xml:space="preserve">
+    <value>ライブ文字起こし</value>
+  </data>
+  <data name="LiveTranscription" xml:space="preserve">
+    <value>ライブ文字起こし</value>
+  </data>
+  <data name="LiveTranscriptionActive" xml:space="preserve">
+    <value>ライブ文字起こし中。</value>
+  </data>
+  <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
+    <value>次の録音でライブ文字起こしを利用できます。</value>
+  </data>
+  <data name="LiveTranslation" xml:space="preserve">
+    <value>簡体字中国語 · {0}</value>
+  </data>
+  <data name="LoadingModels" xml:space="preserve">
+    <value>モデルを読み込み中…</value>
+  </data>
+  <data name="LoadingSavedTranscript" xml:space="preserve">
+    <value>文字起こしを読み込み中…</value>
+  </data>
+  <data name="LoadingSessions" xml:space="preserve">
+    <value>セッションを読み込み中…</value>
+  </data>
+  <data name="LoadingWhisperTinyMultilingual" xml:space="preserve">
+    <value>Whisper Tiny 多言語モデルを読み込み中…</value>
+  </data>
+  <data name="LocalModels" xml:space="preserve">
+    <value>ローカルモデル</value>
+  </data>
+  <data name="LocalRuntimeUnavailable" xml:space="preserve">
+    <value>ローカルランタイムを利用できません</value>
+  </data>
+  <data name="LocalSpeechTaskStopped" xml:space="preserve">
+    <value>ローカルの音声処理が停止しました。</value>
+  </data>
+  <data name="LocalSpeechWorkerUnavailableRetryIn" xml:space="preserve">
+    <value>ローカルの文字起こし処理を利用できません。セッション画面から再試行してください。</value>
+  </data>
+  <data name="LocalTaskPausedResumeFromSaved" xml:space="preserve">
+    <value>ローカル処理を一時停止しました。保存した位置から再開できます。</value>
+  </data>
+  <data name="LowMemory" xml:space="preserve">
+    <value>メモリ不足</value>
+  </data>
+  <data name="Machine" xml:space="preserve">
+    <value>自動生成</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="MergedRevisionSaved" xml:space="preserve">
+    <value>統合したリビジョンを保存しました。</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>マイク</value>
+  </data>
+  <data name="MicrophoneAccessKey" xml:space="preserve">
+    <value>マイク(_M)</value>
+  </data>
+  <data name="MicrophoneAndSystemAudio" xml:space="preserve">
+    <value>マイクとシステム音声</value>
+  </data>
+  <data name="MissingSegmentCount" xml:space="preserve">
+    <value>音声が {0} 区間欠落</value>
+  </data>
+  <data name="ModelCatalogUnavailableRecordingOnly" xml:space="preserve">
+    <value>モデルカタログを利用できません。録音のみ可能です。</value>
+  </data>
+  <data name="ModelChecksumFailed" xml:space="preserve">
+    <value>モデルのチェックサムが一致しません。</value>
+  </data>
+  <data name="ModelDownloadDetails" xml:space="preserve">
+    <value>対応言語 {0} · ダウンロード {1}</value>
+  </data>
+  <data name="ModelId" xml:space="preserve">
+    <value>モデル ID</value>
+  </data>
+  <data name="ModelVerified" xml:space="preserve">
+    <value>モデルを検証しました。</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>次のページ</value>
+  </data>
+  <data name="NoActiveAudioEndpointsFound" xml:space="preserve">
+    <value>利用できる音声デバイスが見つかりません。</value>
+  </data>
+  <data name="NoAudioSaved" xml:space="preserve">
+    <value>保存された音声はありません。</value>
+  </data>
+  <data name="NoAudioSegmentsWereSaved" xml:space="preserve">
+    <value>音声区間は保存されませんでした。</value>
+  </data>
+  <data name="NoCommittedAudioForTranscription" xml:space="preserve">
+    <value>文字起こしに使える保存済み音声はありません。</value>
+  </data>
+  <data name="NoCommittedAudioIsAvailableIn" xml:space="preserve">
+    <value>このセッションに保存済みの音声はありません。</value>
+  </data>
+  <data name="NoMatchingSessions" xml:space="preserve">
+    <value>一致するセッションはありません。</value>
+  </data>
+  <data name="NoSavedAudioAtThatTime" xml:space="preserve">
+    <value>指定した時刻に保存された音声はありません。</value>
+  </data>
+  <data name="NoSavedServices" xml:space="preserve">
+    <value>保存されたサービスはありません。</value>
+  </data>
+  <data name="NoSavedSessions" xml:space="preserve">
+    <value>保存されたセッションはありません。</value>
+  </data>
+  <data name="NoSavedTranscriptIsAvailable" xml:space="preserve">
+    <value>保存された文字起こしはありません。</value>
+  </data>
+  <data name="NoSavedTranscriptOnThisTrack" xml:space="preserve">
+    <value>このトラックに保存された文字起こしはありません。</value>
+  </data>
+  <data name="NoSummaryYet" xml:space="preserve">
+    <value>要約はまだありません。</value>
+  </data>
+  <data name="NoTranscript" xml:space="preserve">
+    <value>文字起こしなし</value>
+  </data>
+  <data name="NoVaultKeyOnThisDevice" xml:space="preserve">
+    <value>この端末に保管庫キーはありません。</value>
+  </data>
+  <data name="NoteActions" xml:space="preserve">
+    <value>ノートの操作</value>
+  </data>
+  <data name="NoteExportFailed" xml:space="preserve">
+    <value>ノートをエクスポートできませんでした。</value>
+  </data>
+  <data name="NoteExported" xml:space="preserve">
+    <value>ノートをエクスポートしました。</value>
+  </data>
+  <data name="NoteFileFilter" xml:space="preserve">
+    <value>テキスト (*.txt)|*.txt|Markdown (*.md)|*.md|JSON (*.json)|*.json</value>
+  </data>
+  <data name="NumberedAudioDevice" xml:space="preserve">
+    <value>{0}デバイス {1}</value>
+  </data>
+  <data name="OneTimeProvider" xml:space="preserve">
+    <value>{0}（今回のみ）</value>
+  </data>
+  <data name="OpenRecordingFolder" xml:space="preserve">
+    <value>録音フォルダーを開く</value>
+  </data>
+  <data name="OpenRecordingFolderFailed" xml:space="preserve">
+    <value>録音フォルダーを開けませんでした。</value>
+  </data>
+  <data name="OpenRecordingNote" xml:space="preserve">
+    <value>録音ノートを開く</value>
+  </data>
+  <data name="OtherVaultDevices" xml:space="preserve">
+    <value>保管庫のほかの端末</value>
+  </data>
+  <data name="PartialCaption" xml:space="preserve">
+    <value>{0} · {1} · 暫定</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>パスワード</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>一時停止</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>一時停止中</value>
+  </data>
+  <data name="PeakRamEstimateUnavailable" xml:space="preserve">
+    <value>推定最大メモリは不明</value>
+  </data>
+  <data name="PeakRamOrMemoryBudgetUnknown" xml:space="preserve">
+    <value>最大メモリまたは使用可能なメモリが不明</value>
+  </data>
+  <data name="PendingAudio" xml:space="preserve">
+    <value>保存待ちの音声</value>
+  </data>
+  <data name="PlayFromTime" xml:space="preserve">
+    <value>指定した時刻から再生</value>
+  </data>
+  <data name="PlayTrack" xml:space="preserve">
+    <value>トラックを再生</value>
+  </data>
+  <data name="PlaybackEnded" xml:space="preserve">
+    <value>再生が終了しました。</value>
+  </data>
+  <data name="PlayingSavedAudio" xml:space="preserve">
+    <value>保存した音声を再生中</value>
+  </data>
+  <data name="PlayingSavedAudioStatus" xml:space="preserve">
+    <value>保存した音声を再生中です。</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>準備中</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>前のページ</value>
+  </data>
+  <data name="Provider" xml:space="preserve">
+    <value>プロバイダー</value>
+  </data>
+  <data name="ProviderCheckPassed" xml:space="preserve">
+    <value>サービスの確認に成功しました。</value>
+  </data>
+  <data name="ProviderCheckUnavailable" xml:space="preserve">
+    <value>サービスの確認を利用できません。</value>
+  </data>
+  <data name="ProviderConnectionFailed" xml:space="preserve">
+    <value>サービスに接続できませんでした。接続を確認してから再試行してください。</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>準備完了</value>
+  </data>
+  <data name="ReconnectEndpoint" xml:space="preserve">
+    <value>デバイスを再接続</value>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>録音</value>
+  </data>
+  <data name="RecordingCouldNotBePaused" xml:space="preserve">
+    <value>録音を一時停止できませんでした。</value>
+  </data>
+  <data name="RecordingCouldNotFinishCleanly" xml:space="preserve">
+    <value>録音を正常に終了できませんでした。</value>
+  </data>
+  <data name="RecordingCouldNotResume" xml:space="preserve">
+    <value>録音を再開できませんでした。</value>
+  </data>
+  <data name="RecordingCouldNotStartCheckThe" xml:space="preserve">
+    <value>録音を開始できませんでした。選択したデバイス、マイクの権限、ストレージを確認してください。</value>
+  </data>
+  <data name="RecordingDefaults" xml:space="preserve">
+    <value>録音の既定値</value>
+  </data>
+  <data name="RecordingDeviceUnavailable" xml:space="preserve">
+    <value>保存されている録音デバイスを利用できません。利用できるデバイスを選んでください。</value>
+  </data>
+  <data name="RecordingEndedWithoutRecognizedSpeech" xml:space="preserve">
+    <value>録音が終了しました。音声は認識されませんでした。</value>
+  </data>
+  <data name="RecordingIsActive" xml:space="preserve">
+    <value>録音中</value>
+  </data>
+  <data name="RecordingLibraryAlreadyOpen" xml:space="preserve">
+    <value>別の VoiceLedger ウィンドウで録音ライブラリが開いています。</value>
+  </data>
+  <data name="RecordingMetadataCouldNotBeSaved" xml:space="preserve">
+    <value>録音のメタデータを保存できませんでした。空きストレージ容量を確認してください。</value>
+  </data>
+  <data name="RecordingPausedReconnectASelectedEndpoint" xml:space="preserve">
+    <value>録音を一時停止しました。選択したデバイスを再接続するか、録音を停止してください。</value>
+  </data>
+  <data name="RecordingRecoveryFailed" xml:space="preserve">
+    <value>録音ライブラリを復旧できませんでした。空きストレージ容量を確認してください。</value>
+  </data>
+  <data name="RecordingStateCouldNotBeRefreshed" xml:space="preserve">
+    <value>録音の状態を更新できませんでした。</value>
+  </data>
+  <data name="RecoveryKey" xml:space="preserve">
+    <value>復旧キー</value>
+  </data>
+  <data name="RefreshDevices" xml:space="preserve">
+    <value>デバイスを更新</value>
+  </data>
+  <data name="RefreshNote" xml:space="preserve">
+    <value>ノートを更新</value>
+  </data>
+  <data name="Region" xml:space="preserve">
+    <value>リージョン</value>
+  </data>
+  <data name="ReloadTranscript" xml:space="preserve">
+    <value>文字起こしを再読み込み</value>
+  </data>
+  <data name="RemovalCreatesANewVaultKey" xml:space="preserve">
+    <value>端末を削除すると新しい保管庫キーが作られます。信頼できる端末に共有してください。コピー済みのデータは各端末に残ります。</value>
+  </data>
+  <data name="RemoveDevice" xml:space="preserve">
+    <value>端末を削除</value>
+  </data>
+  <data name="RemoveSelectedDevice" xml:space="preserve">
+    <value>選択した端末を削除</value>
+  </data>
+  <data name="RemoveService" xml:space="preserve">
+    <value>サービスを削除</value>
+  </data>
+  <data name="RemovingDevice" xml:space="preserve">
+    <value>端末を削除中…</value>
+  </data>
+  <data name="RenameSession" xml:space="preserve">
+    <value>セッションの名前を変更</value>
+  </data>
+  <data name="ResolveConflict" xml:space="preserve">
+    <value>競合を解決</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>再開</value>
+  </data>
+  <data name="ResumeDeviceRemoval" xml:space="preserve">
+    <value>端末の削除を再開</value>
+  </data>
+  <data name="ReturnToRecording" xml:space="preserve">
+    <value>録音画面に戻る</value>
+  </data>
+  <data name="ReviewConflictingRevisions" xml:space="preserve">
+    <value>競合したリビジョンを確認</value>
+  </data>
+  <data name="ReviewExternalDraft" xml:space="preserve">
+    <value>外部サービスの下書きを確認</value>
+  </data>
+  <data name="ReviewGeneratedDraft" xml:space="preserve">
+    <value>生成された下書きを確認</value>
+  </data>
+  <data name="S3Compatible" xml:space="preserve">
+    <value>S3 互換</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="SaveApiKeyOnThisDevice" xml:space="preserve">
+    <value>API キーをこの端末に保存</value>
+  </data>
+  <data name="SaveSettings" xml:space="preserve">
+    <value>設定を保存</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>保存済み</value>
+  </data>
+  <data name="SavedApiKeyUnavailable" xml:space="preserve">
+    <value>保存済みの API キーを利用できません。キーを入力するか、設定でサービスを更新してください。</value>
+  </data>
+  <data name="SavedAudio" xml:space="preserve">
+    <value>保存した音声</value>
+  </data>
+  <data name="SavedAudioCouldNotBePlayed" xml:space="preserve">
+    <value>保存した音声を再生できませんでした。</value>
+  </data>
+  <data name="SavedAudioIsUnavailableAtThat" xml:space="preserve">
+    <value>指定した時刻に保存された音声を利用できません。</value>
+  </data>
+  <data name="SavedAudioPlaybackStopped" xml:space="preserve">
+    <value>保存した音声の再生が停止しました。</value>
+  </data>
+  <data name="SavedAudioProcessed" xml:space="preserve">
+    <value>保存した音声を処理しました。</value>
+  </data>
+  <data name="SavedAudioTrack" xml:space="preserve">
+    <value>{0} · {1} · {2} 区間</value>
+  </data>
+  <data name="SavedDeviceUnavailable" xml:space="preserve">
+    <value>保存済みのデバイスを利用できません</value>
+  </data>
+  <data name="SavedSegmentCount" xml:space="preserve">
+    <value>音声を {0} 区間保存しました。</value>
+  </data>
+  <data name="SavedServices" xml:space="preserve">
+    <value>保存したサービス</value>
+  </data>
+  <data name="SavedSessionsAreUnavailable" xml:space="preserve">
+    <value>保存したセッションを読み込めませんでした。</value>
+  </data>
+  <data name="SavedTrack" xml:space="preserve">
+    <value>保存したトラック</value>
+  </data>
+  <data name="SavedTrackAccessKey" xml:space="preserve">
+    <value>保存したトラック(_T)</value>
+  </data>
+  <data name="SavingAudio" xml:space="preserve">
+    <value>音声を保存中</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>検索</value>
+  </data>
+  <data name="SearchSavedSessions" xml:space="preserve">
+    <value>保存したセッションを検索</value>
+  </data>
+  <data name="SearchSessions" xml:space="preserve">
+    <value>セッションを検索</value>
+  </data>
+  <data name="SearchSessionsAccessKey" xml:space="preserve">
+    <value>セッションを検索(_S)</value>
+  </data>
+  <data name="SecretKey" xml:space="preserve">
+    <value>シークレットキー</value>
+  </data>
+  <data name="SelectAnAvailableAudioDeviceBelow" xml:space="preserve">
+    <value>下の一覧から利用できる音声デバイスを選んでください。</value>
+  </data>
+  <data name="SelectedPage" xml:space="preserve">
+    <value>選択中のページ</value>
+  </data>
+  <data name="SendAudioForTranscription" xml:space="preserve">
+    <value>音声を送信して文字起こし</value>
+  </data>
+  <data name="SendTextAndGenerate" xml:space="preserve">
+    <value>テキストを送信して生成</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>サービス</value>
+  </data>
+  <data name="ServiceName" xml:space="preserve">
+    <value>サービス名</value>
+  </data>
+  <data name="SessionNote" xml:space="preserve">
+    <value>セッションノート</value>
+  </data>
+  <data name="SessionTokenOptional" xml:space="preserve">
+    <value>セッショントークン（任意）</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>セッション</value>
+  </data>
+  <data name="SetUpTheVaultKeyFirst" xml:space="preserve">
+    <value>先に保管庫キーを設定してください。</value>
+  </data>
+  <data name="SetUpVault" xml:space="preserve">
+    <value>保管庫を設定</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="SettingsChangedReopenThisPageAnd" xml:space="preserve">
+    <value>設定が変更されました。この画面を開き直してから再試行してください。</value>
+  </data>
+  <data name="ShowOrHideRecoveryKey" xml:space="preserve">
+    <value>復旧キーの表示を切り替え</value>
+  </data>
+  <data name="ShowVoiceledger" xml:space="preserve">
+    <value>VoiceLedger を表示</value>
+  </data>
+  <data name="Silence" xml:space="preserve">
+    <value>無音</value>
+  </data>
+  <data name="SimplifiedChineseTranslationsPending" xml:space="preserve">
+    <value>簡体字中国語への翻訳を待機中</value>
+  </data>
+  <data name="SomeLinesExceededTheTranslationLength" xml:space="preserve">
+    <value>一部の行が翻訳の長さ上限を超えました。完了した訳文は保存しました。</value>
+  </data>
+  <data name="SourceTrackFilter" xml:space="preserve">
+    <value>音声トラックの絞り込み</value>
+  </data>
+  <data name="SpeakerSaved" xml:space="preserve">
+    <value>話者を保存しました。</value>
+  </data>
+  <data name="SpeechAuto" xml:space="preserve">
+    <value>自動検出</value>
+  </data>
+  <data name="SpeechChinese" xml:space="preserve">
+    <value>中国語</value>
+  </data>
+  <data name="SpeechEnglish" xml:space="preserve">
+    <value>英語</value>
+  </data>
+  <data name="SpeechJapanese" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+  <data name="SpeechTaskCancelled" xml:space="preserve">
+    <value>音声処理をキャンセルしました。</value>
+  </data>
+  <data name="SpeechTaskPausedByRecordingOr" xml:space="preserve">
+    <value>録音中、または端末の制限により音声処理を一時停止しました。</value>
+  </data>
+  <data name="StaleLiveTranslation" xml:space="preserve">
+    <value>簡体字中国語（原文が更新済み） · {0}</value>
+  </data>
+  <data name="StaleTranslationAuthor" xml:space="preserve">
+    <value>簡体字中国語 · {0} · 原文が更新済み</value>
+  </data>
+  <data name="StartRecording" xml:space="preserve">
+    <value>録音を開始</value>
+  </data>
+  <data name="StartTimeInSeconds" xml:space="preserve">
+    <value>開始時刻（秒）</value>
+  </data>
+  <data name="StartingLiveTranscription" xml:space="preserve">
+    <value>ライブ文字起こしを開始中…</value>
+  </data>
+  <data name="StopAndClose" xml:space="preserve">
+    <value>録音を停止して閉じる</value>
+  </data>
+  <data name="StopPlayback" xml:space="preserve">
+    <value>再生を停止</value>
+  </data>
+  <data name="StopRecording" xml:space="preserve">
+    <value>録音を停止</value>
+  </data>
+  <data name="StorageIsBelowThe64Mib" xml:space="preserve">
+    <value>ストレージの空き容量が予備の 64 MiB を下回っています</value>
+  </data>
+  <data name="StorageWriteFailed" xml:space="preserve">
+    <value>ストレージへの書き込みに失敗しました</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>要約</value>
+  </data>
+  <data name="SummaryGenerated" xml:space="preserve">
+    <value>要約を生成しました。</value>
+  </data>
+  <data name="SummaryGenerationPausedGenerateAgainWhen" xml:space="preserve">
+    <value>要約の生成を一時停止しました。準備ができたら再度生成してください。</value>
+  </data>
+  <data name="SummaryGenerationStopped" xml:space="preserve">
+    <value>要約の生成を停止しました。</value>
+  </data>
+  <data name="SummaryModelId" xml:space="preserve">
+    <value>要約モデル ID</value>
+  </data>
+  <data name="SummaryRevisionConflict" xml:space="preserve">
+    <value>要約または文字起こしが変更されました。ノートを更新してから再試行してください。</value>
+  </data>
+  <data name="SummarySaved" xml:space="preserve">
+    <value>要約を保存しました。</value>
+  </data>
+  <data name="SummarySendDisclosure" xml:space="preserve">
+    <value>保存した文字起こしのテキストを選択したサービスに送信します。長いセッションは分割して送信します。データの取り扱いと料金をご確認ください。</value>
+  </data>
+  <data name="SummaryService" xml:space="preserve">
+    <value>要約サービス</value>
+  </data>
+  <data name="SyncPrivacy" xml:space="preserve">
+    <value>同期とプライバシー</value>
+  </data>
+  <data name="SyncText" xml:space="preserve">
+    <value>テキストを同期</value>
+  </data>
+  <data name="SyncTextAndSelectTheDevice" xml:space="preserve">
+    <value>テキストを同期し、削除する端末を選んでください。</value>
+  </data>
+  <data name="SyncedTextAudioUnavailableOnThis" xml:space="preserve">
+    <value>同期したテキスト · この端末に音声なし</value>
+  </data>
+  <data name="SyncedTextImported" xml:space="preserve">
+    <value>テキストを同期しました · {0} 件のリビジョンを取り込み</value>
+  </data>
+  <data name="SyncingEncryptedText" xml:space="preserve">
+    <value>暗号化したテキストを同期中…</value>
+  </data>
+  <data name="SystemAudio" xml:space="preserve">
+    <value>システム音声</value>
+  </data>
+  <data name="SystemAudioDevice" xml:space="preserve">
+    <value>システム音声デバイス</value>
+  </data>
+  <data name="SystemAudioDeviceAccessKey" xml:space="preserve">
+    <value>システム音声デバイス(_A)</value>
+  </data>
+  <data name="SystemLoopback" xml:space="preserve">
+    <value>システム音声</value>
+  </data>
+  <data name="SystemSuspended" xml:space="preserve">
+    <value>システムがスリープしました</value>
+  </data>
+  <data name="TestsAnEncryptedSyntheticObjectIn" xml:space="preserve">
+    <value>独立したランダムなフォルダーで暗号化されたテストオブジェクトを確認します。</value>
+  </data>
+  <data name="TheExternalServiceCouldNotTranscribe" xml:space="preserve">
+    <value>外部サービスで音声を文字起こしできませんでした。</value>
+  </data>
+  <data name="TheExternalServiceDidNotReturn" xml:space="preserve">
+    <value>外部サービスから完全な要約が返されませんでした。</value>
+  </data>
+  <data name="TheExternalServiceReachedItsRate" xml:space="preserve">
+    <value>外部サービスの利用上限に達しました。時間をおいて再試行してください。</value>
+  </data>
+  <data name="TheExternalServiceRejectedTheApi" xml:space="preserve">
+    <value>外部サービスに API キーまたはアクセス権限が拒否されました。</value>
+  </data>
+  <data name="TheProviderDidNotSupportThe" xml:space="preserve">
+    <value>必要なストレージ操作にサービスが対応していません。</value>
+  </data>
+  <data name="TheProviderIsOutOfStorage" xml:space="preserve">
+    <value>サービスのストレージがいっぱいです。</value>
+  </data>
+  <data name="TheProviderRejectedTheCredentials" xml:space="preserve">
+    <value>サービスに認証情報が拒否されました。</value>
+  </data>
+  <data name="TheSelectedEndpointCouldNotReconnect" xml:space="preserve">
+    <value>選択したデバイスに再接続できませんでした。</value>
+  </data>
+  <data name="TheSelectedEndpointIsUnavailable" xml:space="preserve">
+    <value>選択した音声デバイスを利用できません。</value>
+  </data>
+  <data name="TheSpeechWorkerFailedSavedProgress" xml:space="preserve">
+    <value>文字起こし処理に失敗しました。保存した位置から再試行できます。</value>
+  </data>
+  <data name="TheStoredVaultDataCouldNot" xml:space="preserve">
+    <value>保存した保管庫のデータを検証できませんでした。</value>
+  </data>
+  <data name="TheTrackTimelineIsUnavailable" xml:space="preserve">
+    <value>トラックのタイムラインを読み込めませんでした。</value>
+  </data>
+  <data name="TheVaultOperationCouldNotFinish" xml:space="preserve">
+    <value>保管庫の処理を完了できませんでした。復旧キーを確認するか、再試行してください。</value>
+  </data>
+  <data name="ThermalPressure" xml:space="preserve">
+    <value>端末の温度が高い</value>
+  </data>
+  <data name="ThisDevice" xml:space="preserve">
+    <value>この端末 · {0}</value>
+  </data>
+  <data name="ThisDeviceWasRemovedFromThe" xml:space="preserve">
+    <value>この端末は保管庫から削除されました。</value>
+  </data>
+  <data name="ThisSavedNoteIsUnavailable" xml:space="preserve">
+    <value>保存したノートを開けません。</value>
+  </data>
+  <data name="ThisTranscriptExceedsTheSummaryGeneration" xml:space="preserve">
+    <value>文字起こしが要約の入力上限を超えています。</value>
+  </data>
+  <data name="ThisVaultGenerationHasRetiredJoin" xml:space="preserve">
+    <value>この世代の保管庫は使用できません。現在の復旧キーで参加してください。</value>
+  </data>
+  <data name="TimeSecondsAccessKey" xml:space="preserve">
+    <value>時刻（秒）(_T)</value>
+  </data>
+  <data name="TimelineRange" xml:space="preserve">
+    <value>{0} · {1:F2}–{2:F2} 秒</value>
+  </data>
+  <data name="TitleSaved" xml:space="preserve">
+    <value>タイトルを保存しました。</value>
+  </data>
+  <data name="TrackAudioExportFailed" xml:space="preserve">
+    <value>トラックをエクスポートできませんでした。</value>
+  </data>
+  <data name="TrackAudioExported" xml:space="preserve">
+    <value>トラックをエクスポートしました。</value>
+  </data>
+  <data name="TrackCaptureStats" xml:space="preserve">
+    <value>保存済み {0} 区間 · キャプチャ世代 {1} · キュー {2}/{3}</value>
+  </data>
+  <data name="TrackFileFilter" xml:space="preserve">
+    <value>Opus トラックのアーカイブ (*.zip)|*.zip</value>
+  </data>
+  <data name="TrackTimeline" xml:space="preserve">
+    <value>トラックのタイムライン</value>
+  </data>
+  <data name="TranscribeAnEnglishRecordingFirst" xml:space="preserve">
+    <value>先に英語の録音を文字起こししてください。</value>
+  </data>
+  <data name="TranscribeSavedSession" xml:space="preserve">
+    <value>保存したセッションを文字起こし</value>
+  </data>
+  <data name="TranscribeWithExternalService" xml:space="preserve">
+    <value>外部サービスで文字起こし…</value>
+  </data>
+  <data name="TranscribingSavedAudio" xml:space="preserve">
+    <value>保存した音声を文字起こし中…</value>
+  </data>
+  <data name="TranscribingWithExternalService" xml:space="preserve">
+    <value>外部サービスで文字起こし中…</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>文字起こし</value>
+  </data>
+  <data name="TranscriptChangedSinceThisSummary" xml:space="preserve">
+    <value>要約の作成後に文字起こしが変更されました。</value>
+  </data>
+  <data name="TranscriptSaved" xml:space="preserve">
+    <value>文字起こし済み</value>
+  </data>
+  <data name="TranscriptSavedStatus" xml:space="preserve">
+    <value>文字起こしを保存しました。</value>
+  </data>
+  <data name="Transcription" xml:space="preserve">
+    <value>文字起こし</value>
+  </data>
+  <data name="TranscriptionAndTranslationModels" xml:space="preserve">
+    <value>文字起こし・翻訳モデル</value>
+  </data>
+  <data name="TranscriptionComplete" xml:space="preserve">
+    <value>文字起こしが完了しました。</value>
+  </data>
+  <data name="TranscriptionDeferredResumeInSessions" xml:space="preserve">
+    <value>文字起こしを保留しました。セッション画面から再開できます。</value>
+  </data>
+  <data name="TranscriptionLanguage" xml:space="preserve">
+    <value>文字起こしの言語</value>
+  </data>
+  <data name="TranscriptionModelId" xml:space="preserve">
+    <value>文字起こしモデル ID</value>
+  </data>
+  <data name="TranscriptionPausedDueToHighTemperature" xml:space="preserve">
+    <value>端末の温度が高いため、文字起こしを一時停止しました。</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowBattery" xml:space="preserve">
+    <value>バッテリー残量が少ないため、文字起こしを一時停止しました。</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowMemory" xml:space="preserve">
+    <value>空きメモリが不足したため、文字起こしを一時停止しました。</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowStorage" xml:space="preserve">
+    <value>ストレージ容量が不足したため、文字起こしを一時停止しました。</value>
+  </data>
+  <data name="TranscriptionPausedResumeFromSavedProgress" xml:space="preserve">
+    <value>文字起こしを一時停止しました。保存した位置から再開できます。</value>
+  </data>
+  <data name="TranscriptionPausedResumeInSessions" xml:space="preserve">
+    <value>文字起こしを一時停止しました。セッション画面から再開できます。</value>
+  </data>
+  <data name="TranscriptionService" xml:space="preserve">
+    <value>文字起こしサービス</value>
+  </data>
+  <data name="TranscriptionWasInterruptedResumeFromSaved" xml:space="preserve">
+    <value>文字起こしが中断されました。保存した位置から再開できます。</value>
+  </data>
+  <data name="TranslateEnglishToSimplifiedChinese" xml:space="preserve">
+    <value>英語を簡体字中国語に翻訳</value>
+  </data>
+  <data name="TranslateEnglishTranscript" xml:space="preserve">
+    <value>英語の文字起こしを翻訳</value>
+  </data>
+  <data name="TranslatingSavedText" xml:space="preserve">
+    <value>保存したテキストを翻訳中…</value>
+  </data>
+  <data name="TranslationAuthor" xml:space="preserve">
+    <value>簡体字中国語 · {0}</value>
+  </data>
+  <data name="TranslationComplete" xml:space="preserve">
+    <value>翻訳が完了しました。</value>
+  </data>
+  <data name="TranslationRevisionConflict" xml:space="preserve">
+    <value>原文または訳文が変更されました。エディターを開き直してください。</value>
+  </data>
+  <data name="TranslationSaved" xml:space="preserve">
+    <value>訳文を保存しました。</value>
+  </data>
+  <data name="UiLanguageRestart" xml:space="preserve">
+    <value>設定を保存しました。VoiceLedger を開き直すと表示言語が切り替わります。</value>
+  </data>
+  <data name="UiLanguageSaveFailed" xml:space="preserve">
+    <value>表示言語を保存できませんでした。</value>
+  </data>
+  <data name="UnknownSpeechLanguage" xml:space="preserve">
+    <value>不明</value>
+  </data>
+  <data name="UpdatedRecoveryKey" xml:space="preserve">
+    <value>更新後の復旧キー</value>
+  </data>
+  <data name="UpdatingRecording" xml:space="preserve">
+    <value>録音の状態を更新中…</value>
+  </data>
+  <data name="UsesTheInstalledOpusMtModel" xml:space="preserve">
+    <value>原文の保存後にインストール済みの OPUS-MT モデルで翻訳します。</value>
+  </data>
+  <data name="UsesTheInstalledWhisperTinyMultilingual" xml:space="preserve">
+    <value>インストール済みの Whisper Tiny 多言語モデルを使用します。</value>
+  </data>
+  <data name="VaultDeviceRemovedGeneration" xml:space="preserve">
+    <value>端末を削除しました · 第 {0} 世代の復旧キーを共有してください。</value>
+  </data>
+  <data name="VaultGenerationJoined" xml:space="preserve">
+    <value>第 {0} 世代の保管庫に参加しました。</value>
+  </data>
+  <data name="VaultKeyGeneration" xml:space="preserve">
+    <value>保管庫キーの準備完了 · 第 {0} 世代</value>
+  </data>
+  <data name="VaultKeySaveFailed" xml:space="preserve">
+    <value>保管庫キーを保存できませんでした。復旧キーを確認するか、この画面を開き直してください。</value>
+  </data>
+  <data name="VaultKeyUnavailable" xml:space="preserve">
+    <value>この端末の保管庫キーを利用できません。</value>
+  </data>
+  <data name="VerifyingUpdatedRecoveryKey" xml:space="preserve">
+    <value>更新後の復旧キーを検証中…</value>
+  </data>
+  <data name="WaitingForTheFirstSavedAudio" xml:space="preserve">
+    <value>最初の音声区間の保存を待っています…</value>
+  </data>
+  <data name="Webdav" xml:space="preserve">
+    <value>WebDAV</value>
+  </data>
+  <data name="WhisperModelChecksumFailed" xml:space="preserve">
+    <value>Whisper モデルのチェックサムが一致しません。</value>
+  </data>
+  <data name="WhisperRuntimeUnavailable" xml:space="preserve">
+    <value>Whisper ランタイムを利用できません。</value>
+  </data>
+  <data name="WindowsAudioDiscoveryFailed" xml:space="preserve">
+    <value>Windows で音声デバイスを検出できませんでした</value>
+  </data>
+  <data name="WindowsDefault" xml:space="preserve">
+    <value>Windows の既定のデバイス</value>
+  </data>
+  <data name="WriterLag" xml:space="preserve">
+    <value>書き込みの遅延</value>
+  </data>
+  <data name="WriterQueueFull" xml:space="preserve">
+    <value>書き込みキューがいっぱいです</value>
+  </data>
+</root>

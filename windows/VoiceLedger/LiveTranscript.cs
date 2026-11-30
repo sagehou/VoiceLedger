@@ -23,10 +23,11 @@ internal static class LiveTranscript
         JsonElement report = snapshot.RootElement;
         var lines = report.GetProperty("lines").EnumerateArray().Reverse().Select(line =>
         {
-            string track = line.GetProperty("source").GetString() == "mic" ? "Microphone" : "System loopback";
+            string track = line.GetProperty("source").GetString() == "mic" ? UiText.Get("Microphone") : UiText.Get("SystemLoopback");
             var translation = line.GetProperty("translation");
             string? translated = translation.ValueKind == JsonValueKind.Object
-                ? $"Simplified Chinese{(translation.GetProperty("stale").GetBoolean() ? " (outdated)" : "")} · {Text(translation, "text")}"
+                ? UiText.Format(translation.GetProperty("stale").GetBoolean() ? "StaleLiveTranslation" : "LiveTranslation",
+                    Text(translation, "text"))
                 : null;
             return new LiveLine($"{track} · {SpeechWorker.LanguageName(Text(line, "language"))}",
                 Text(line, "text"), translated, false);
@@ -39,7 +40,7 @@ internal static class LiveTranscript
             foreach (var partial in current.RootElement.GetProperty("partials").EnumerateArray())
             {
                 if (partial.GetProperty("track_id").TryGetGuid(out Guid id) && sources.TryGetValue(id, out string? track))
-                    lines.Insert(0, new LiveLine($"{track} · {SpeechWorker.LanguageName(Text(partial, "language"))} · Partial",
+                    lines.Insert(0, new LiveLine(UiText.Format("PartialCaption", track, SpeechWorker.LanguageName(Text(partial, "language"))),
                         Text(partial, "text"), null, true));
             }
         }

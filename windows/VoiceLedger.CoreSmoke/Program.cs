@@ -10,9 +10,10 @@ if (args.Length == 4 && args[0] == "--live-speech")
     return;
 }
 
-if (args.Length == 2 && args[0] == "--workspace")
+if (args.Length == 4 && args[0] == "--workspace")
 {
-    VoiceLedger.WorkspaceSmoke.Run(args[1]);
+    VoiceLedger.WorkspaceSmoke.Run(args[1], Enum.Parse<VoiceLedger.AppLanguage>(args[2]),
+        Enum.Parse<VoiceLedger.AppLanguage>(args[3]));
     return;
 }
 

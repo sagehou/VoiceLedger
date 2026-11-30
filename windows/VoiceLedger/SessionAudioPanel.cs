@@ -25,9 +25,9 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
     private readonly ComboBox tracks = new();
     private readonly ListBox timeline = new() { MaxHeight = 180 };
     private readonly TextBox position = new() { MaxLength = 24 };
-    private readonly Button play = new() { Content = "Play track", HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly Button stop = new() { Content = "Stop playback", HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly Button export = new() { Content = "Export track audio", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button play = new() { Content = UiText.Get("PlayTrack"), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button stop = new() { Content = UiText.Get("StopPlayback"), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button export = new() { Content = UiText.Get("ExportTrackAudio"), HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
     private WasapiOut? player;
     private int selectionVersion;
@@ -41,17 +41,17 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
     {
         this.session = session;
         this.canPlay = canPlay;
-        tracks.Items.Add(new ComboBoxItem { Content = "All tracks" });
+        tracks.Items.Add(new ComboBoxItem { Content = UiText.Get("AllTracks") });
         foreach (JsonElement saved in savedTracks.EnumerateArray())
         {
             string source = Read(saved, "source");
             var track = new Track(Read(saved, "id"), source, saved.GetProperty("first_ns").GetInt64(),
                 saved.GetProperty("committed_chunks").GetInt64() > 0);
-            tracks.Items.Add(new ComboBoxItem { Content = source == "mic" ? "Microphone" : "System loopback", Tag = track });
+            tracks.Items.Add(new ComboBoxItem { Content = source == "mic" ? UiText.Get("Microphone") : UiText.Get("SystemLoopback"), Tag = track });
         }
-        AutomationProperties.SetName(tracks, "Source track filter");
-        AutomationProperties.SetName(position, "Start time in seconds");
-        AutomationProperties.SetName(timeline, "Track timeline");
+        AutomationProperties.SetName(tracks, UiText.Get("SourceTrackFilter"));
+        AutomationProperties.SetName(position, UiText.Get("StartTimeInSeconds"));
+        AutomationProperties.SetName(timeline, UiText.Get("TrackTimeline"));
         Children.Add(tracks);
         Children.Add(timeline);
         Children.Add(position);
@@ -79,7 +79,7 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
         timeline.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
         position.Visibility = play.Visibility = stop.Visibility = export.Visibility =
             selected?.HasAudio == true ? Visibility.Visible : Visibility.Collapsed;
-        status.Text = selected is { HasAudio: false } ? "No audio saved." : "";
+        status.Text = selected is { HasAudio: false } ? UiText.Get("NoAudioSaved") : "";
         if (selected is null) return;
         position.Text = (selected.FirstNs / Second).ToString("G", CultureInfo.CurrentCulture);
         try
@@ -91,33 +91,33 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
                 {
                     string kind = Read(row, "kind") switch
                     {
-                        "silence" => "Silence",
-                        "gap" => "Gap",
-                        "pending" => "Pending audio",
-                        _ => "Saved audio",
+                        "silence" => UiText.Get("Silence"),
+                        "gap" => UiText.Get("Gap"),
+                        "pending" => UiText.Get("PendingAudio"),
+                        _ => UiText.Get("SavedAudio"),
                     };
                     double start = row.GetProperty("start_ns").GetInt64() / Second;
                     double end = row.GetProperty("end_ns").GetInt64() / Second;
-                    return $"{kind} · {start:F2}–{end:F2} s";
+                    return UiText.Format("TimelineRange", kind, start, end);
                 }).ToArray();
             });
             if (!disposed && version == selectionVersion) timeline.ItemsSource = rows;
         }
         catch (Exception failure) when (failure is InvalidOperationException or JsonException or TypeInitializationException)
         {
-            if (!disposed && version == selectionVersion) status.Text = "The track timeline is unavailable.";
+            if (!disposed && version == selectionVersion) status.Text = UiText.Get("TheTrackTimelineIsUnavailable");
         }
     }
 
     private async Task ExportAsync()
     {
         if (disposed || exporting || Selected is not { } track) return;
-        if (MessageBox.Show(Window.GetWindow(this), "Export creates an unencrypted file.", "Export track audio",
+        if (MessageBox.Show(Window.GetWindow(this), UiText.Get("ExportCreatesAnUnencryptedFile"), UiText.Get("ExportTrackAudio"),
                 MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
         var picker = new SaveFileDialog
         {
             FileName = "VoiceLedger-" + (track.Source == "mic" ? "microphone" : "system"),
-            Filter = "Opus track archive (*.zip)|*.zip",
+            Filter = UiText.Get("TrackFileFilter"),
             DefaultExt = ".zip",
         };
         if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
@@ -127,12 +127,12 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
         try
         {
             await Task.Run(() => WriteArchive(picker.FileName, track.Id));
-            if (!disposed && version == selectionVersion) status.Text = "Track audio exported.";
+            if (!disposed && version == selectionVersion) status.Text = UiText.Get("TrackAudioExported");
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException
             or InvalidOperationException or JsonException or TypeInitializationException)
         {
-            if (!disposed && version == selectionVersion) status.Text = "Track audio export failed.";
+            if (!disposed && version == selectionVersion) status.Text = UiText.Get("TrackAudioExportFailed");
         }
         finally
         {
@@ -181,7 +181,7 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
         if (!decimal.TryParse(position.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal seconds)
             || seconds < 0 || seconds > long.MaxValue / 1_000_000_000m)
         {
-            status.Text = "Enter a valid start time in seconds.";
+            status.Text = UiText.Get("EnterAValidStartTimeIn");
             return;
         }
         int version = ++playVersion;
@@ -200,17 +200,17 @@ internal sealed class SessionAudioPanel : StackPanel, IDisposable
             output.PlaybackStopped += (_, result) => Dispatcher.InvokeAsync(() =>
             {
                 if (!ReferenceEquals(player, output)) return;
-                Stop(result.Exception is null ? "Playback ended." : "Saved audio playback stopped.");
+                Stop(result.Exception is null ? UiText.Get("PlaybackEnded") : UiText.Get("SavedAudioPlaybackStopped"));
             });
             output.Init(new CommittedPlayback(Seek, first));
             output.Play();
-            status.Text = "Playing saved audio";
+            status.Text = UiText.Get("PlayingSavedAudio");
         }
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException
             or COMException or System.IO.IOException or TypeInitializationException)
         {
             if (!disposed && version == playVersion)
-                Stop(failure is CoreException { Code: NativeCore.SpeechNoAudio } ? "No saved audio at that time." : "Could not play the saved track.");
+                Stop(failure is CoreException { Code: NativeCore.SpeechNoAudio } ? UiText.Get("NoSavedAudioAtThatTime") : UiText.Get("CouldNotPlayTheSavedTrack"));
         }
         finally
         {

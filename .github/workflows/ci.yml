@@ -274,6 +274,11 @@ jobs:
               throw "Publish output is missing $file"
             }
           }
+          foreach ($locale in 'zh-Hans', 'ja') {
+            if (-not (Test-Path "artifacts/windows/$locale/VoiceLedger.resources.dll" -PathType Leaf)) {
+              throw "Publish output is missing $locale language resources"
+            }
+          }
           (Get-Item artifacts/windows/voiceledger_ffi.dll).Length | Set-Content artifacts/windows-native-bytes.log
           foreach ($file in 'voiceledger_whisper.dll', 'voiceledger_sensevoice.dll', 'voiceledger_translation.dll', 'voiceledger_speaker.dll', 'sherpa-onnx-c-api.dll', 'onnxruntime.dll') {
             if (-not (Test-Path "artifacts/windows/speech/$file" -PathType Leaf)) {
@@ -333,8 +338,11 @@ jobs:
           if (Test-Path $recordings) { throw 'Expected a clean Windows workspace for the synthetic session' }
           New-Item -ItemType Directory -Path $appData -Force | Out-Null
           Copy-Item -Recurse (Join-Path $profile 'Recordings') -Destination $recordings
-          dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --workspace artifacts 2>&1 | Tee-Object artifacts/windows-ui.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $languages = 'System', 'SimplifiedChinese', 'Japanese', 'English', 'System'
+          for ($index = 0; $index -lt $languages.Length - 1; $index++) {
+            dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --workspace artifacts $languages[$index] $languages[$index + 1] 2>&1 | Tee-Object -Append artifacts/windows-ui.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:

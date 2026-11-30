@@ -52,6 +52,7 @@ Android recording service must not depend on Activity lifetime. Navigation away 
 - Speaker labels can be renamed within session; global profile creation is a separate explicit action.
 
 ## Settings interaction
+- Interface language defaults to the system language. Offer Simplified Chinese, English and Japanese, with English as the fallback when the system language is unsupported. Save this choice across app launches. Android applies it after saving. Windows applies it on the next launch so changing language does not interrupt capture.
 - Save recording defaults for the next session and after app restart. Windows shows the default source and device choices. Android shows the default local transcription model. The recording screen can override the defaults for a recording.
 - Add, edit or remove a named external service. Select a saved service and model ID independently for external transcription and meeting summaries. A service can be used for both.
 - Send dialogs prefill the selected service and model and show the destination and data disclosure at the footer. A one-time override applies to that request.
