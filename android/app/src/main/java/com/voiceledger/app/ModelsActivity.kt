@@ -8,13 +8,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -24,8 +26,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +46,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -183,19 +189,19 @@ class ModelsActivity : ComponentActivity() {
                             requestedSearch = search
                             reload++
                         }
-                        Row(
-                            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OutlinedTextField(
-                                value = search, onValueChange = { if (it.length <= 64) search = it },
-                                label = { Text(stringResource(R.string.search_transcripts)) }, singleLine = true,
-                                modifier = Modifier.weight(1f),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { submit() }),
-                            )
-                            Button(onClick = submit) { Text(stringResource(R.string.session_search_action)) }
-                        }
+                        val searchAction = stringResource(R.string.session_search_action)
+                        OutlinedTextField(
+                            value = search, onValueChange = { if (it.length <= 64) search = it },
+                            label = { Text(stringResource(R.string.search_transcripts)) }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp),
+                            trailingIcon = {
+                                IconButton(onClick = submit, modifier = Modifier.semantics {
+                                    contentDescription = searchAction
+                                }) { LedgerIcon(LedgerGlyph.Search) }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { submit() }),
+                        )
                         val results = history
                         when {
                             historyError -> LedgerPanel { Text(stringResource(R.string.sessions_unavailable)) }
@@ -212,12 +218,9 @@ class ModelsActivity : ComponentActivity() {
                                     Text(stringResource(if (hasQuery) R.string.session_clear_search else R.string.return_to_recording))
                                 }
                             }
-                            else -> for (index in 0 until results.length()) {
-                                val item = results.getJSONObject(index)
-                                SavedSessionCard(item) {
-                                    selectedSession = item.getString("id")
-                                    scope.launch { scroll.scrollTo(0) }
-                                }
+                            else -> SessionRows(results) { session ->
+                                selectedSession = session
+                                scope.launch { scroll.scrollTo(0) }
                             }
                         }
                         return@LedgerPage
@@ -225,6 +228,7 @@ class ModelsActivity : ComponentActivity() {
                     if (sessions) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(enabled = !working, onClick = backToSessions) {
+                                LedgerIcon(LedgerGlyph.Back, tint = MaterialTheme.colorScheme.primary, size = 17.dp)
                                 Text(stringResource(R.string.back_to_sessions))
                             }
                             TextButton(
@@ -453,68 +457,73 @@ class ModelsActivity : ComponentActivity() {
                                 val detected = stringResource(detectedLanguage(line.getString("language")))
                                 val time = DateUtils.formatElapsedTime(line.getLong("start_ns") / 1_000_000_000)
                                 val speakerName = line.optJSONObject("speaker")?.takeUnless { it.isNull("name") }?.getString("name")
-                                val caption = stringResource(R.string.note_line, time, stringResource(source), detected)
+                                val caption = stringResource(R.string.note_segment_metadata, stringResource(source), detected)
                                 var showEdits by remember(line.getString("utterance_id")) { mutableStateOf(false) }
                                 val conflicts = line.getJSONArray("conflicts")
                                 val needsReview = conflicts.length() > 1
                                 val actionsVisible = !sessions || showEdits
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (speakerName.isNullOrBlank()) caption else "$caption · $speakerName",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    SelectionContainer {
-                                        Text(line.getString("text"), style = MaterialTheme.typography.bodyLarge)
-                                    }
-                                    val revision = line.optJSONObject("translation")
-                                    if (revision != null) {
-                                        val author = stringResource(if (revision.getString("authorship") == "manual")
-                                            R.string.manual_translation else R.string.machine_translation)
-                                        Text(stringResource(if (revision.getBoolean("stale"))
-                                            R.string.translation_stale else R.string.translation_label, author),
-                                            style = MaterialTheme.typography.labelMedium)
-                                        SelectionContainer { Text(revision.getString("text")) }
-                                    }
-                                    if (sessions) TextButton(onClick = { showEdits = !showEdits }) {
-                                        Text(stringResource(when {
-                                            showEdits -> R.string.note_hide_edits
-                                            needsReview -> R.string.sync_resolve_conflict
-                                            else -> R.string.note_edit_segment
-                                        }))
-                                    }
-                                    if (actionsVisible && sessionId != null) {
-                                        if (needsReview) {
-                                            for (version in 0 until conflicts.length()) {
-                                                val conflict = conflicts.getJSONObject(version)
-                                                val author = stringResource(if (conflict.getBoolean("manual")) R.string.sync_manual else R.string.sync_machine)
-                                                val lang = stringResource(detectedLanguage(conflict.getString("language")))
-                                                Text(stringResource(R.string.sync_revision_author, author, lang))
-                                                Text(conflict.getString("text"))
+                                Row(Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(time, color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Monospace,
+                                        style = MaterialTheme.typography.labelMedium)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(if (speakerName.isNullOrBlank()) caption else "$caption · $speakerName",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        SelectionContainer {
+                                            Text(line.getString("text"), style = MaterialTheme.typography.bodyLarge)
+                                        }
+                                        val revision = line.optJSONObject("translation")
+                                        if (revision != null) {
+                                            val author = stringResource(if (revision.getString("authorship") == "manual")
+                                                R.string.manual_translation else R.string.machine_translation)
+                                            Text(stringResource(if (revision.getBoolean("stale"))
+                                                R.string.translation_stale else R.string.translation_label, author),
+                                                style = MaterialTheme.typography.labelMedium)
+                                            SelectionContainer { Text(revision.getString("text")) }
+                                        }
+                                        if (sessions) TextButton(onClick = { showEdits = !showEdits }) {
+                                            Text(stringResource(when {
+                                                showEdits -> R.string.note_hide_edits
+                                                needsReview -> R.string.sync_resolve_conflict
+                                                else -> R.string.note_edit_segment
+                                            }))
+                                        }
+                                        if (actionsVisible && sessionId != null) {
+                                            if (needsReview) {
+                                                for (version in 0 until conflicts.length()) {
+                                                    val conflict = conflicts.getJSONObject(version)
+                                                    val author = stringResource(if (conflict.getBoolean("manual")) R.string.sync_manual else R.string.sync_machine)
+                                                    val lang = stringResource(detectedLanguage(conflict.getString("language")))
+                                                    Text(stringResource(R.string.sync_revision_author, author, lang))
+                                                    Text(conflict.getString("text"))
+                                                }
                                             }
-                                        }
-                                        TextButton(enabled = idle && !working, onClick = {
-                                            editKind = if (needsReview) RevisionEditor.Conflict else RevisionEditor.Transcript
-                                            edit = line
-                                        }) {
-                                            Text(stringResource(if (needsReview) R.string.sync_resolve_conflict else R.string.edit_transcript))
-                                        }
-                                        if (sessions && !needsReview && !line.isNull("external_draft")) {
                                             TextButton(enabled = idle && !working, onClick = {
-                                                editKind = RevisionEditor.ExternalDraft
+                                                editKind = if (needsReview) RevisionEditor.Conflict else RevisionEditor.Transcript
                                                 edit = line
-                                            }) { Text(stringResource(R.string.external_review_draft)) }
-                                        }
-                                        if (line.getString("language") == "en") {
-                                            TextButton(enabled = idle && !working, onClick = {
-                                                editKind = RevisionEditor.Translation
-                                                edit = line
-                                            }) { Text(stringResource(if (revision == null) R.string.add_translation else R.string.edit_translation)) }
-                                        }
-                                        if (sessions) {
-                                            TextButton(enabled = idle && !working, onClick = {
-                                                editKind = RevisionEditor.Speaker
-                                                edit = line
-                                            }) { Text(stringResource(R.string.session_edit_speaker)) }
+                                            }) {
+                                                Text(stringResource(if (needsReview) R.string.sync_resolve_conflict else R.string.edit_transcript))
+                                            }
+                                            if (sessions && !needsReview && !line.isNull("external_draft")) {
+                                                TextButton(enabled = idle && !working, onClick = {
+                                                    editKind = RevisionEditor.ExternalDraft
+                                                    edit = line
+                                                }) { Text(stringResource(R.string.external_review_draft)) }
+                                            }
+                                            if (line.getString("language") == "en") {
+                                                TextButton(enabled = idle && !working, onClick = {
+                                                    editKind = RevisionEditor.Translation
+                                                    edit = line
+                                                }) { Text(stringResource(if (revision == null) R.string.add_translation else R.string.edit_translation)) }
+                                            }
+                                            if (sessions) {
+                                                TextButton(enabled = idle && !working, onClick = {
+                                                    editKind = RevisionEditor.Speaker
+                                                    edit = line
+                                                }) { Text(stringResource(R.string.session_edit_speaker)) }
+                                            }
                                         }
                                     }
                                 }
@@ -656,23 +665,48 @@ class ModelsActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SavedSessionCard(item: JSONObject, open: () -> Unit) {
-    val time = DateFormat.getDateTimeInstance().format(Date(item.getLong("created_at_ms")))
-    val duration = DateUtils.formatElapsedTime(item.getLong("elapsed_ns") / 1_000_000_000)
-    val state = stringResource(if (item.getBoolean("interrupted")) R.string.session_interrupted else R.string.session_completed)
-    val title = item.optString("title").takeIf { !item.isNull("title") && it.isNotBlank() }
-    val details = when {
-        item.optBoolean("text_only") -> stringResource(R.string.session_text_only)
-        item.getLong("missing") > 0 -> pluralStringResource(R.plurals.session_audio_missing, item.getLong("missing").coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), item.getLong("missing"))
-        item.optBoolean("has_transcript") -> stringResource(R.string.session_has_transcript)
-        else -> stringResource(R.string.note_empty_transcript)
-    }
-    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title ?: time, style = MaterialTheme.typography.titleMedium)
-            Text(if (title == null) "$duration · $state" else "$time · $duration · $state",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SessionRows(results: JSONArray, open: (String) -> Unit) {
+    val date = DateFormat.getDateInstance(DateFormat.LONG)
+    val clock = DateFormat.getTimeInstance(DateFormat.SHORT)
+    val palette = MaterialTheme.colorScheme
+    Column {
+        var previous: String? = null
+        for (index in 0 until results.length()) {
+            val item = results.getJSONObject(index)
+            val created = Date(item.getLong("created_at_ms"))
+            val day = date.format(created)
+            if (day != previous) {
+                Text(day, Modifier.padding(top = 14.dp, bottom = 5.dp).semantics { heading() },
+                    color = palette.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                previous = day
+            }
+            val duration = DateUtils.formatElapsedTime(item.getLong("elapsed_ns") / 1_000_000_000)
+            val title = item.optString("title").takeIf { !item.isNull("title") && it.isNotBlank() }
+            val missing = item.getLong("missing")
+            val details = when {
+                item.getBoolean("interrupted") -> stringResource(R.string.session_interrupted)
+                item.optBoolean("text_only") -> stringResource(R.string.session_text_only)
+                missing > 0 -> pluralStringResource(R.plurals.session_audio_missing, missing.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), missing)
+                item.optBoolean("has_transcript") -> stringResource(R.string.session_has_transcript)
+                else -> stringResource(R.string.session_audio_only)
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 66.dp)
+                    .clickable(role = Role.Button, onClick = { open(item.getString("id")) })
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LedgerIcon(LedgerGlyph.Note, size = 22.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(title ?: clock.format(created), style = MaterialTheme.typography.titleMedium)
+                    Text(details, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)
+                }
+                Text(duration, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace,
+                    color = palette.onSurfaceVariant)
+                LedgerIcon(LedgerGlyph.Next, size = 16.dp)
+            }
+            HorizontalDivider(color = palette.outlineVariant)
         }
     }
 }
@@ -966,26 +1000,15 @@ private fun ModelRow(
 internal fun LanguagePicker(
     policy: String, enabled: Boolean, label: Int = R.string.transcription_language, selected: (String) -> Unit,
 ) {
-    val labels = mapOf(
-        "auto" to R.string.model_auto,
-        "zh" to R.string.model_chinese,
-        "en" to R.string.model_english,
-        "ja" to R.string.model_japanese,
+    LedgerSelect(
+        stringResource(label), policy,
+        mapOf(
+            "auto" to stringResource(R.string.model_auto),
+            "zh" to stringResource(R.string.model_chinese),
+            "en" to stringResource(R.string.model_english),
+            "ja" to stringResource(R.string.model_japanese),
+        ), enabled, selected,
     )
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(label, stringResource(labels.getValue(policy))))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            labels.forEach { (code, label) ->
-                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                    selected(code)
-                    expanded = false
-                })
-            }
-        }
-    }
 }
 
 private fun resultText(code: Int, operation: String? = null): Int = when (code) {

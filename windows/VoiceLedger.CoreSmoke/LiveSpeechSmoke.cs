@@ -13,7 +13,7 @@ internal static class LiveSpeechSmoke
         Guid track = Guid.NewGuid();
         store.Write(new
         {
-            op = "create_session", id = session, createdAtMs = 1, clock = "synthetic", clockOrigin = 0,
+            op = "create_session", id = session, createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), clock = "synthetic", clockOrigin = 0,
             tracks = new[] { new { id = track, source = "mic", endpointId = "synthetic" } },
         });
         store.Write(new
@@ -79,6 +79,12 @@ internal static class LiveSpeechSmoke
             {
                 throw new TimeoutException("The Windows speech worker did not drain at Stop.", error);
             }
+            NativeCore.SpeechRequest(Request(new { op = "rename_session", session_id = session, text = "Studio review" }));
+            NativeCore.SpeechRequest(Request(new
+            {
+                op = "save_summary", session_id = session, expected_revision_id = (string?)null,
+                text = "Review the recorded sample and keep the original audio with the notes.",
+            }));
             Console.WriteLine("Packaged Windows speech worker reported readiness and returned an English final during synthetic capture.");
         }
         finally

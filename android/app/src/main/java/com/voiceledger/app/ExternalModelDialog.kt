@@ -1,7 +1,6 @@
 package com.voiceledger.app
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -10,9 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -166,19 +162,4 @@ internal fun ExternalModelDialog(
 @Composable
 internal fun ExternalChoice(
     label: String, value: String?, choices: Map<String, String>, enabled: Boolean = true, select: (String) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth()) {
-        OutlinedButton(enabled = enabled, onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(value?.let(choices::get)?.let { stringResource(R.string.external_choice, label, it) } ?: label)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            choices.forEach { (id, name) ->
-                DropdownMenuItem(text = { Text(name) }, onClick = {
-                    expanded = false
-                    select(id)
-                })
-            }
-        }
-    }
-}
+) = LedgerSelect(label, value, choices, enabled, select)

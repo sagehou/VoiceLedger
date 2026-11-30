@@ -27,11 +27,10 @@ internal static class LedgerUi
         return caption;
     }
 
-    internal static Border Panel(UIElement content, bool accent = false)
+    internal static Border Panel(UIElement content)
     {
         var panel = new Border { Child = content, Margin = new Thickness(0, 0, 0, 14) };
         panel.SetResourceReference(FrameworkElement.StyleProperty, "Panel");
-        if (accent) panel.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
         return panel;
     }
 }

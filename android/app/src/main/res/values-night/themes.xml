@@ -1,5 +1,5 @@
 <resources>
     <style name="Theme.VoiceLedger" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#111A2C</item>
+        <item name="android:windowBackground">#211E1A</item>
     </style>
 </resources>

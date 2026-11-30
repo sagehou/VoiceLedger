@@ -11,9 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -21,15 +22,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -207,10 +206,14 @@ private fun RecordingScreen(
         mutableStateOf(LiveAsrModel.entries.firstOrNull { it.id == defaults.liveModelId } ?: LiveAsrModel.Whisper)
     }
     val idle = status.phase == RecordingPhase.Idle
-    LedgerPage(page = WorkspacePage.Record, navigate = navigate) {
+    LedgerPage(page = WorkspacePage.Record, navigate = navigate, footer = {
+        RecordingTransport(
+            status.phase, start = { start(if (transcribe) LiveSpeechOptions(language, translate, model) else null) },
+            stop = stop, pause = pause, resume = resume,
+        )
+    }) {
         LedgerTitle(stringResource(R.string.recording_page))
-        RecordingCard(status, start = { start(if (transcribe) LiveSpeechOptions(language, translate, model) else null) },
-            stop = stop, pause = pause, resume = resume)
+        RecordingReadout(status)
         status.failure?.message()?.let {
             Text(stringResource(it), color = MaterialTheme.colorScheme.error)
         }
@@ -221,9 +224,7 @@ private fun RecordingScreen(
                 it.knownTailLossNs / 1_000_000, it.elapsedMs), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (idle) status.saved?.sessionId?.let { sessionId ->
-            OutlinedButton(onClick = { openNote(sessionId) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.note_open_saved))
-            }
+            LedgerRow(stringResource(R.string.note_open_saved), onClick = { openNote(sessionId) })
         }
         if (speech.running || speech.result != null || speech.lines.isNotEmpty() || speech.partials.isNotEmpty()) {
             LedgerPanel {
@@ -232,7 +233,7 @@ private fun RecordingScreen(
             }
         }
         if (idle) LedgerPanel {
-            LedgerSectionTitle(stringResource(R.string.transcript))
+            LedgerSectionTitle(stringResource(R.string.recording_transcript_options))
             RecordingOption(R.string.live_transcription, transcribe) { transcribe = it }
             if (transcribe) {
                 LiveModelPicker(model) { model = it }
@@ -250,7 +251,8 @@ private fun RecordingScreen(
 }
 
 @Composable
-private fun RecordingCard(status: RecordingStatus, start: () -> Unit, stop: () -> Unit, pause: () -> Unit, resume: () -> Unit) {
+private fun RecordingReadout(status: RecordingStatus) {
+    val palette = MaterialTheme.colorScheme
     val phase = status.phase
     val label = when (phase) {
         RecordingPhase.Recovering -> R.string.recovering_recordings
@@ -262,63 +264,84 @@ private fun RecordingCard(status: RecordingStatus, start: () -> Unit, stop: () -
         RecordingPhase.Idle -> R.string.recording_ready
     }
     val signal = when (phase) {
-        RecordingPhase.Recording -> Color(0xFFFF8193)
-        RecordingPhase.Paused -> Color(0xFFF4C87E)
-        else -> Color(0xFF9CB1FF)
+        RecordingPhase.Recording -> palette.primary
+        RecordingPhase.Paused -> palette.onSecondaryContainer
+        else -> palette.secondary
     }
-    val caption = Color(0xFFC1CFE9)
     Surface(
-        Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        color = Color(0xFF172641), contentColor = Color.White,
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surfaceContainer,
+        shape = RoundedCornerShape(8.dp),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF293D60), contentColor = Color.White) {
-                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Surface(Modifier.size(8.dp), shape = CircleShape, color = signal) {}
-                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-                }
+        Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LedgerIcon(LedgerGlyph.Mic, size = 18.dp)
+                Text(stringResource(R.string.model_mic), style = MaterialTheme.typography.labelMedium,
+                    color = palette.onSurfaceVariant)
             }
-            val time = DateUtils.formatElapsedTime(status.elapsedNs / SECOND_NS)
-            Text(
-                if (time.length == 5) "00:$time" else time,
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal, fontSize = 43.sp, lineHeight = 52.sp,
-                ),
-            )
-            Text(stringResource(R.string.model_mic), color = caption, style = MaterialTheme.typography.labelLarge)
-            if (phase == RecordingPhase.Idle) {
-                Button(
-                    onClick = start, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3656DB), contentColor = Color.White),
-                ) { Text(stringResource(R.string.start_recording)) }
-            } else if (phase != RecordingPhase.Recovering) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = stop, enabled = phase != RecordingPhase.Stopping, modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFB52A45), contentColor = Color.White,
-                            disabledContainerColor = Color(0xFF293D60), disabledContentColor = caption,
-                        ),
-                    ) { Text(stringResource(R.string.stop_recording)) }
-                    if (phase == RecordingPhase.Recording || phase == RecordingPhase.Paused) {
-                        val paused = phase == RecordingPhase.Paused
-                        Button(
-                            onClick = if (paused) resume else pause,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF293D60), contentColor = Color.White),
-                        ) { Text(stringResource(if (paused) R.string.resume_recording else R.string.pause_recording)) }
-                    }
-                }
+            HorizontalDivider(color = palette.outlineVariant)
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+                val elapsed = DateUtils.formatElapsedTime(status.elapsedNs / SECOND_NS)
+                val time = if (elapsed.length == 5) "00:$elapsed" else elapsed
+                val fontScale = LocalDensity.current.fontScale
+                val size = (maxWidth.value / (time.length * 0.62f) / fontScale).coerceIn(16f, 60f).sp
+                Text(
+                    time,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Light,
+                    fontSize = size,
+                    lineHeight = size * 1.15f,
+                    maxLines = 1,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Surface(Modifier.size(7.dp), shape = CircleShape, color = signal) {}
+                Text(stringResource(label), color = palette.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
             status.saved?.let {
                 if (it.chunks > 0) {
                     Text(stringResource(R.string.saved_audio, it.chunks, DateUtils.formatElapsedTime(it.throughNs / SECOND_NS)),
-                        color = caption, style = MaterialTheme.typography.bodySmall)
+                        color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 } else if (phase == RecordingPhase.Idle) {
-                    Text(stringResource(R.string.no_saved_audio), color = caption, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.no_saved_audio), color = palette.onSurfaceVariant)
                 }
-                if (it.gaps > 0) Text(stringResource(R.string.saved_gaps, it.gaps), color = caption)
-                if (it.unknownTail) Text(stringResource(R.string.unknown_tail), color = caption)
+                if (it.gaps > 0) Text(stringResource(R.string.saved_gaps, it.gaps), color = palette.error)
+                if (it.unknownTail) Text(stringResource(R.string.unknown_tail), color = palette.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordingTransport(phase: RecordingPhase, start: () -> Unit, stop: () -> Unit, pause: () -> Unit, resume: () -> Unit) {
+    if (phase == RecordingPhase.Recovering) return
+
+    val idle = phase == RecordingPhase.Idle
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = if (idle) start else stop,
+                    enabled = phase != RecordingPhase.Stopping,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp),
+                ) {
+                    LedgerIcon(if (idle) LedgerGlyph.Dot else LedgerGlyph.Stop,
+                        tint = LocalContentColor.current, size = 19.dp)
+                    Text(stringResource(if (idle) R.string.start_recording else R.string.stop_recording),
+                        Modifier.padding(start = 7.dp))
+                }
+                if (phase == RecordingPhase.Recording || phase == RecordingPhase.Paused) {
+                    val paused = phase == RecordingPhase.Paused
+                    TextButton(onClick = if (paused) resume else pause) {
+                        Text(stringResource(if (paused) R.string.resume_recording else R.string.pause_recording))
+                    }
+                }
             }
         }
     }
@@ -326,20 +349,8 @@ private fun RecordingCard(status: RecordingStatus, start: () -> Unit, stop: () -
 
 @Composable
 internal fun LiveModelPicker(model: LiveAsrModel, enabled: Boolean = true, select: (LiveAsrModel) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(enabled = enabled, onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.live_model, stringResource(model.label)))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            LiveAsrModel.entries.forEach { choice ->
-                DropdownMenuItem(text = { Text(stringResource(choice.label)) }, onClick = {
-                    select(choice)
-                    expanded = false
-                })
-            }
-        }
-    }
+    LedgerSelect(stringResource(R.string.live_model), model,
+        LiveAsrModel.entries.associateWith { stringResource(it.label) }, enabled, select)
 }
 
 @Composable

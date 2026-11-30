@@ -7,11 +7,11 @@
     <string name="settings">Settings</string>
     <string name="settings_loading">Loading settings…</string>
     <string name="settings_load_error">Could not load settings.</string>
-    <string name="settings_recording">Recording and language</string>
-    <string name="settings_language">Default transcription language · %1$s</string>
-    <string name="settings_live_transcription">Live transcription by default</string>
-    <string name="settings_live_translation">Translate English to Simplified Chinese by default</string>
-    <string name="settings_external_models">External models</string>
+    <string name="settings_recording">Recording defaults</string>
+    <string name="settings_language">Transcription language</string>
+    <string name="settings_live_transcription">Live transcription</string>
+    <string name="settings_live_translation">Translate English to Simplified Chinese</string>
+    <string name="settings_external_models">External services</string>
     <string name="settings_no_services">No saved services.</string>
     <string name="settings_services">Saved services</string>
     <string name="settings_add_service">Add service</string>
@@ -26,6 +26,8 @@
     <string name="settings_keep_key">API key (leave blank to keep saved key)</string>
     <string name="settings_key_error">Could not protect the API key.</string>
     <string name="settings_save_service">Apply service</string>
+    <string name="settings_device">Device</string>
+    <string name="settings_saved">Settings saved.</string>
     <string name="settings_save">Save settings</string>
     <string name="settings_saving">Saving settings…</string>
     <string name="settings_save_error">Could not save settings.</string>

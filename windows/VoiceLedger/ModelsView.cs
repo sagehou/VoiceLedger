@@ -15,12 +15,14 @@ using VoiceLedger.Core;
 
 namespace VoiceLedger;
 
-internal sealed class ModelsWindow : Window
+internal sealed class ModelsView : UserControl, IDisposable
 {
-    private readonly StackPanel content = new() { Margin = new Thickness(28, 23, 28, 18), MaxWidth = 830 };
+    private readonly StackPanel content = new() { Margin = new Thickness(44, 34, 44, 32), MaxWidth = 920 };
     private readonly ScrollViewer scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     private readonly TextBlock partial = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Window owner;
     private readonly Func<bool> canWork;
+    private readonly Action goToRecording;
     private readonly ComboBox language = new()
     {
         ItemsSource = SpeechWorker.Languages, SelectedIndex = 0,
@@ -42,19 +44,15 @@ internal sealed class ModelsWindow : Window
     private bool closed;
     private bool working;
 
-    internal ModelsWindow(Func<bool> canWork, bool sessions = false, string? initialSession = null)
+    internal ModelsView(Window owner, Func<bool> canWork, Action goToRecording, bool sessions = false,
+        string? initialSession = null)
     {
+        this.owner = owner;
         this.canWork = canWork;
+        this.goToRecording = goToRecording;
         this.sessions = sessions;
         selectedSession = initialSession;
         language.SelectedIndex = SpeechWorker.LanguageIndex(PreferencesStore.ReadOrDefault().Recording.Language);
-        Title = sessions ? "Sessions" : "Models";
-        Width = sessions ? 840 : 680;
-        Height = 710;
-        MinWidth = 420;
-        MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        LedgerUi.StyleWindow(this);
         scroll.Content = content;
         Content = scroll;
         AddLine(sessions ? "Loading sessions…" : "Loading models…");
@@ -67,12 +65,11 @@ internal sealed class ModelsWindow : Window
         };
     }
 
-    protected override void OnClosed(EventArgs e)
+    public void Dispose()
     {
         closed = true;
         sessionAudio?.Dispose();
         Cancel();
-        base.OnClosed(e);
     }
 
     private async Task BrowseSessionsAsync()
@@ -83,7 +80,10 @@ internal sealed class ModelsWindow : Window
         scroll.ScrollToTop();
         content.Children.Add(LedgerUi.Heading("Sessions", page: true));
         AutomationProperties.SetName(search, "Search saved sessions");
-        var searchBar = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var searchBar = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
+        var searchLabel = new Label { Content = "_Search sessions", Target = search, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(searchLabel, Dock.Left);
+        searchBar.Children.Add(searchLabel);
         var submit = new Button { Content = "Search", Margin = new Thickness(8, 0, 0, 0) };
         AutomationProperties.SetName(submit, "Search sessions");
         DockPanel.SetDock(submit, Dock.Right);
@@ -100,6 +100,7 @@ internal sealed class ModelsWindow : Window
                 SpeechWorker.Request(new { op = "history", query })));
             if (closed || version != searchVersion || selectedSession is not null) return;
             using var history = JsonDocument.Parse(data);
+            DateOnly? day = null;
             foreach (JsonElement session in history.RootElement.EnumerateArray())
             {
                 string id = Read(session, "id");
@@ -112,21 +113,35 @@ internal sealed class ModelsWindow : Window
                 string availability = session.GetProperty("text_only").GetBoolean()
                     ? "Synced text · Audio unavailable on this device"
                     : missing > 0 ? $"{missing} missing segments · {transcript}" : transcript;
+                DateOnly dateGroup = DateOnly.FromDateTime(date.LocalDateTime);
+                if (dateGroup != day)
+                {
+                    day = dateGroup;
+                    var heading = LedgerUi.Caption(date.LocalDateTime.ToString("dddd, MMM d"));
+                    heading.Margin = new Thickness(0, 12, 0, 6);
+                    heading.FontWeight = FontWeights.SemiBold;
+                    content.Children.Add(heading);
+                }
+                var row = new DockPanel();
+                var length = LedgerUi.Caption($"{(long)duration.TotalHours:00}:{duration.Minutes:00}:{duration.Seconds:00}  ›");
+                length.Margin = new Thickness(12, 0, 0, 0);
+                length.VerticalAlignment = VerticalAlignment.Center;
+                DockPanel.SetDock(length, Dock.Right);
+                row.Children.Add(length);
                 var labels = new StackPanel();
+                string name = title.Length == 0 ? date.LocalDateTime.ToString("t") : title;
                 labels.Children.Add(new TextBlock
                 {
-                    Text = title.Length == 0 ? date.LocalDateTime.ToString("g") : title,
-                    TextWrapping = TextWrapping.Wrap, FontSize = 16, FontWeight = FontWeights.SemiBold,
+                    Text = name, TextWrapping = TextWrapping.Wrap, FontSize = 16, FontWeight = FontWeights.SemiBold,
                     Margin = new Thickness(0, 0, 0, 4),
                 });
-                string metadata = $"{duration:g} · {(interrupted ? "Interrupted" : "Completed")} · {availability}";
-                if (title.Length != 0) metadata = $"{date.LocalDateTime:g} · {metadata}";
-                labels.Children.Add(LedgerUi.Caption(metadata));
-                var item = new Button
-                {
-                    Content = labels, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Padding = new Thickness(16, 12, 16, 9), Margin = new Thickness(0, 0, 0, 8),
-                };
+                string state = interrupted ? "Interrupted · " : "";
+                string time = title.Length == 0 ? "" : $"{date.LocalDateTime:t} · ";
+                labels.Children.Add(LedgerUi.Caption(time + state + availability));
+                row.Children.Add(labels);
+                var item = new Button { Content = row };
+                item.SetResourceReference(FrameworkElement.StyleProperty, "SessionRow");
+                AutomationProperties.SetName(item, name);
                 item.Click += async (_, _) =>
                 {
                     if (working || selectedSession is not null) return;
@@ -148,7 +163,7 @@ internal sealed class ModelsWindow : Window
                 });
                 action.Click += async (_, _) =>
                 {
-                    if (query.Length == 0) Close();
+                    if (query.Length == 0) goToRecording();
                     else { search.Clear(); await BrowseSessionsAsync(); }
                 };
                 empty.Children.Add(action);
@@ -216,13 +231,19 @@ internal sealed class ModelsWindow : Window
                 && JobStatus(job) is { } text) AddLine(text);
             var modelControls = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
             var transcript = new StackPanel();
-            var noteControls = new StackPanel();
+            var document = new StackPanel();
+            var noteControls = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var tools = new Expander
+            {
+                Header = "Note actions", Content = noteControls, IsExpanded = showModels || showAudio,
+                FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 16),
+            };
             var models = new Expander
             {
                 Header = "Transcription and translation models", Content = modelControls, IsExpanded = showModels,
                 FontWeight = FontWeights.SemiBold,
             };
-            models.Expanded += (_, _) => showModels = true;
+            models.Expanded += (_, _) => { showModels = true; tools.IsExpanded = true; };
             models.Collapsed += (_, _) => showModels = false;
             if (sessionId is not null)
             {
@@ -243,7 +264,7 @@ internal sealed class ModelsWindow : Window
                 if (sessions)
                 {
                     bool hasText = lines.GetArrayLength() > 0;
-                    AddSummary(sessionId, speech.RootElement.GetProperty("summary"),
+                    AddSummary(document, sessionId, speech.RootElement.GetProperty("summary"),
                         speech.RootElement.GetProperty("summary_providers").Clone(), hasText);
                     var noteTools = new StackPanel();
                     ShowTextEditor("Rename session", title, "Title saved.", text => new
@@ -252,11 +273,7 @@ internal sealed class ModelsWindow : Window
                     }, maxLength: 64, allowBlank: true, panel: noteTools);
                     if (hasText || speech.RootElement.GetProperty("summary").GetProperty("current").ValueKind == JsonValueKind.Object)
                         AddExport(sessionId, noteTools);
-                    noteControls.Children.Add(new Expander
-                    {
-                        Header = "Note actions", Content = noteTools, FontWeight = FontWeights.SemiBold,
-                        Margin = new Thickness(0, 0, 0, 6),
-                    });
+                    noteControls.Children.Add(noteTools);
                     if (!textOnly)
                     {
                         JsonElement tracks = speech.RootElement.GetProperty("tracks").Clone();
@@ -285,7 +302,7 @@ internal sealed class ModelsWindow : Window
                             external.Click += async (_, _) =>
                             {
                                 if (closed || working || !canWork()) return;
-                                var dialog = new ExternalModelWindow(this, sessionId, providers, tracks, language.SelectedIndex);
+                                var dialog = new ExternalModelWindow(owner, sessionId, providers, tracks, language.SelectedIndex);
                                 if (dialog.ShowDialog() == true && dialog.Request is { } action)
                                     await RunAsync(action, "transcribe_external");
                             };
@@ -300,7 +317,7 @@ internal sealed class ModelsWindow : Window
                 return;
             }
             if (sessions && !textOnly) noteControls.Children.Add(models);
-            if (sessions) content.Children.Add(LedgerUi.Panel(noteControls));
+            if (sessions) content.Children.Add(tools);
             if (!sessions) content.Children.Add(modelControls);
             foreach (JsonElement candidate in report.RootElement.GetProperty("candidates").EnumerateArray())
             {
@@ -351,7 +368,11 @@ internal sealed class ModelsWindow : Window
             }
             if (sessions && sessionId is not null)
             {
-                var document = new StackPanel();
+                document.Children.Add(new Border
+                {
+                    Height = 1, Background = (System.Windows.Media.Brush)FindResource("LineBrush"),
+                    Margin = new Thickness(0, 20, 0, 18),
+                });
                 document.Children.Add(LedgerUi.Heading("Transcript"));
                 document.Children.Add(transcript);
                 content.Children.Add(LedgerUi.Panel(document));
@@ -462,7 +483,10 @@ internal sealed class ModelsWindow : Window
         bool labeled = speaker.ValueKind == JsonValueKind.Object;
         string name = labeled ? Read(speaker, "name") : "";
         string metadata = name.Length > 0 ? $" · {name}" : "";
-        row.Children.Add(LedgerUi.Caption($"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00} · {source} · {detected}{metadata}"));
+        var marker = LedgerUi.Caption($"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}");
+        marker.FontFamily = new System.Windows.Media.FontFamily("Consolas");
+        marker.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
+        row.Children.Add(LedgerUi.Caption($"{source} · {detected}{metadata}"));
         AddLine(Read(line, "text"), panel: row, body: sessions);
 
         string utterance = Read(line, "utterance_id");
@@ -514,12 +538,17 @@ internal sealed class ModelsWindow : Window
             });
         }
         else row.Children.Add(edits);
-        var paragraph = new Border { Child = row, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 13, 0, 13) };
+        var passage = new DockPanel();
+        marker.Width = 82;
+        DockPanel.SetDock(marker, Dock.Left);
+        passage.Children.Add(marker);
+        passage.Children.Add(row);
+        var paragraph = new Border { Child = passage, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 15, 0, 15) };
         paragraph.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         panel.Children.Add(paragraph);
     }
 
-    private void AddSummary(string sessionId, JsonElement summary, JsonElement providers, bool hasText)
+    private void AddSummary(StackPanel document, string sessionId, JsonElement summary, JsonElement providers, bool hasText)
     {
         var panel = new StackPanel();
         panel.Children.Add(LedgerUi.Heading("Summary"));
@@ -537,7 +566,7 @@ internal sealed class ModelsWindow : Window
         generate.Click += async (_, _) =>
         {
             if (closed || working || !canWork()) return;
-            var dialog = new ExternalModelWindow(this, sessionId, providers);
+            var dialog = new ExternalModelWindow(owner, sessionId, providers);
             if (dialog.ShowDialog() == true && dialog.Request is { } request)
                 await RunAsync(request, "summarize");
         };
@@ -568,7 +597,9 @@ internal sealed class ModelsWindow : Window
                 }, panel: panel, saveOperation: "save_summary");
             }
         }
-        content.Children.Add(LedgerUi.Panel(panel, accent: true));
+        var summaryBlock = new Border { Child = panel, BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(16, 0, 0, 0) };
+        summaryBlock.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        document.Children.Add(summaryBlock);
     }
 
     private void AddExport(string sessionId, StackPanel panel)
@@ -578,7 +609,7 @@ internal sealed class ModelsWindow : Window
         button.Click += async (_, _) =>
         {
             if (working || closed) return;
-            if (MessageBox.Show(this, "Export creates an unencrypted file.", "Export note",
+            if (MessageBox.Show(owner, "Export creates an unencrypted file.", "Export note",
                     MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
             var path = new SaveFileDialog
             {
@@ -586,7 +617,7 @@ internal sealed class ModelsWindow : Window
                 DefaultExt = ".txt",
                 Filter = "Text (*.txt)|*.txt|Markdown (*.md)|*.md|JSON (*.json)|*.json",
             };
-            if (path.ShowDialog(this) != true) return;
+            if (path.ShowDialog(owner) != true) return;
             string format = new[] { "text", "markdown", "json" }[path.FilterIndex - 1];
             button.IsEnabled = false;
             try
@@ -840,7 +871,7 @@ internal sealed class ModelsWindow : Window
             TextWrapping = TextWrapping.Wrap,
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
             FontSize = body ? 17 : 14,
-            LineHeight = body ? 25 : double.NaN,
+            LineHeight = body ? 27 : double.NaN,
             Margin = new Thickness(0, bold ? 12 : 0, 0, 5),
         });
     }

@@ -40,7 +40,14 @@ public partial class MainWindow : Window
         SystemEvents.PowerModeChanged += PowerModeChanged;
     }
 
-    private void FocusRecording(object sender, RoutedEventArgs e) => RecordingScroll.ScrollToTop();
+    private void FocusRecording(object sender, RoutedEventArgs e) => ShowRecording();
+
+    private void ShowRecording()
+    {
+        if (WorkspaceHost.Content is SettingsView { IsSaving: true }) return;
+        ShowWorkspace(null, RecordNav);
+        RecordingScroll.ScrollToTop();
+    }
     private async void RefreshDevices(object sender, RoutedEventArgs e) => await viewModel.InitializeAsync(initial: false);
     private async void StartRecording(object sender, RoutedEventArgs e) => await viewModel.StartAsync();
     private async void PauseRecording(object sender, RoutedEventArgs e) => await viewModel.PauseAsync();
@@ -49,20 +56,43 @@ public partial class MainWindow : Window
     private void OpenRecordingFolder(object sender, RoutedEventArgs e) => viewModel.OpenFolder();
     private async void PlaySavedAudio(object sender, RoutedEventArgs e) => await viewModel.PlayAsync();
     private void StopPlayback(object sender, RoutedEventArgs e) => viewModel.StopPlayback();
-    private void OpenSessions(object sender, RoutedEventArgs e) =>
-        new ModelsWindow(() => !viewModel.Active && !viewModel.Busy, sessions: true) { Owner = this }.ShowDialog();
-    private void OpenSavedNote(object sender, RoutedEventArgs e)
+    private void OpenSessions(object sender, RoutedEventArgs e)
     {
-        if (viewModel.SavedNoteId is { } sessionId)
-            new ModelsWindow(() => viewModel.CanSelect, sessions: true, initialSession: sessionId) { Owner = this }.ShowDialog();
+        if (WorkspaceHost.Content is ModelsView || WorkspaceHost.Content is SettingsView { IsSaving: true }) return;
+        ShowSession();
     }
 
-    private async void OpenSettings(object sender, RoutedEventArgs e)
+    private void OpenSavedNote(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(viewModel) { Owner = this };
-        if (dialog.ShowDialog() == true && dialog.Saved is { } settings)
-            viewModel.ApplyRecordingDefaults(settings.Recording);
-        await viewModel.RefreshLiveModelAsync();
+        if (viewModel.SavedNoteId is { } sessionId) ShowSession(sessionId);
+    }
+
+    private void ShowSession(string? sessionId = null) =>
+        ShowWorkspace(new ModelsView(this, () => viewModel.CanSelect, ShowRecording, sessions: true,
+            initialSession: sessionId), SessionsNav);
+
+    private void OpenSettings(object sender, RoutedEventArgs e)
+    {
+        if (WorkspaceHost.Content is SettingsView) return;
+        ShowWorkspace(new SettingsView(this, viewModel, saved =>
+        {
+            viewModel.ApplyRecordingDefaults(saved.Recording);
+            _ = viewModel.RefreshLiveModelAsync();
+        }), SettingsNav);
+    }
+
+    private void ShowWorkspace(UserControl? page, Button selected)
+    {
+        if (WorkspaceHost.Content is IDisposable previous) previous.Dispose();
+        WorkspaceHost.Content = page;
+        WorkspaceHost.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+        RecordingScroll.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+        foreach (Button button in new[] { RecordNav, SessionsNav, SettingsNav })
+        {
+            bool active = button == selected;
+            button.Tag = active ? "Selected" : null;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "Selected page" : "");
+        }
     }
 
     private async void ReconnectEndpoint(object sender, RoutedEventArgs e)
@@ -92,7 +122,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (e.Cancel || viewModel.Busy)
+        if (e.Cancel || viewModel.Busy || WorkspaceHost.Content is SettingsView { IsSaving: true })
         {
             e.Cancel = true;
             return;
@@ -131,6 +161,7 @@ public partial class MainWindow : Window
     protected override async void OnClosed(EventArgs e)
     {
         timer.Stop();
+        if (WorkspaceHost.Content is IDisposable page) page.Dispose();
         SystemEvents.PowerModeChanged -= PowerModeChanged;
         tray.ContextMenuStrip?.Dispose();
         tray.Dispose();

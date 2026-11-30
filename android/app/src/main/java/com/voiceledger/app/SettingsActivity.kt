@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
@@ -65,7 +66,6 @@ class SettingsActivity : ComponentActivity() {
                     loaded, store, navigate = { openWorkspace(it) },
                     openModels = { startActivity(Intent(this@SettingsActivity, ModelsActivity::class.java)) },
                     openSync = { startActivity(Intent(this@SettingsActivity, SyncPrivacyActivity::class.java)) },
-                    onSaved = ::finish,
                 )
             }
         }
@@ -79,10 +79,10 @@ private fun SettingsForm(
     navigate: (WorkspacePage) -> Unit,
     openModels: () -> Unit,
     openSync: () -> Unit,
-    onSaved: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var preferences by remember(snapshot) { mutableStateOf(snapshot.preferences) }
+    var saved by remember(snapshot) { mutableStateOf<AppPreferences?>(null) }
     var selectedService by remember { mutableStateOf(preferences.services.firstOrNull()?.id) }
     var editing by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<ServiceProfile?>(null) }
@@ -98,14 +98,17 @@ private fun SettingsForm(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 7.dp)) {
                     error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                    Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), onClick = {
+                    if (saved == preferences) Text(stringResource(R.string.settings_saved),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), onClick = {
                         saving = true
                         error = null
                         val updated = preferences
                         scope.launch {
                             try {
-                                withContext(Dispatchers.IO) { store.save(updated) }
-                                onSaved()
+                                val persisted = withContext(Dispatchers.IO) { store.save(updated) }
+                                saved = persisted
+                                preferences = persisted
                             } catch (failure: CancellationException) {
                                 throw failure
                             } catch (failure: CoreException) {
@@ -127,23 +130,18 @@ private fun SettingsForm(
     }
     LedgerPage(page = WorkspacePage.Settings, navigate = navigate, navigationEnabled = !saving, footer = footer) {
         LedgerTitle(stringResource(R.string.settings))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !saving, onClick = openModels, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.local_models))
-            }
-            OutlinedButton(enabled = !saving, onClick = openSync, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.sync_privacy))
-            }
-        }
         LedgerPanel {
             LedgerSectionTitle(stringResource(R.string.settings_recording))
             RecordingOption(R.string.settings_live_transcription, recording.liveTranscription, !saving) {
                 preferences = preferences.copy(recording = recording.copy(liveTranscription = it))
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LanguagePicker(recording.language, enabled = !saving, label = R.string.settings_language) {
                 preferences = preferences.copy(recording = recording.copy(language = it))
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LiveModelPicker(model, enabled = !saving) { preferences = preferences.copy(recording = recording.copy(liveModelId = it.id)) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             RecordingOption(R.string.settings_live_translation, recording.liveTranslation, !saving) {
                 preferences = preferences.copy(recording = recording.copy(liveTranslation = it))
             }
@@ -198,6 +196,12 @@ private fun SettingsForm(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ModelDefaultField(R.string.settings_summary_default, preferences.summary, services,
                 snapshot.summaryProviders, !saving) { preferences = preferences.copy(summary = it) }
+        }
+        LedgerPanel {
+            LedgerSectionTitle(stringResource(R.string.settings_device))
+            LedgerRow(stringResource(R.string.local_models), enabled = !saving, onClick = openModels)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LedgerRow(stringResource(R.string.sync_privacy), enabled = !saving, onClick = openSync)
         }
     }
 }

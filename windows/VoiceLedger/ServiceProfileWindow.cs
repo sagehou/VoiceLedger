@@ -26,10 +26,10 @@ internal sealed class ServiceProfileWindow : Window
         var address = new TextBox { MaxLength = 2048 };
         var key = new PasswordBox { MaxLength = 4096 };
         var remember = new CheckBox { Content = "Save API key on this device", Margin = new Thickness(0, 8, 0, 0) };
-        SettingsWindow.Field(fields, "Service name", name);
-        SettingsWindow.Field(fields, "Provider", providers);
-        SettingsWindow.Field(fields, "Base URL", address);
-        var keyLabel = SettingsWindow.Field(fields, "API key", key);
+        SettingsView.Field(fields, "Service name", name);
+        SettingsView.Field(fields, "Provider", providers);
+        SettingsView.Field(fields, "Base URL", address);
+        var keyLabel = SettingsView.Field(fields, "API key", key);
         fields.Children.Add(remember);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         fields.Children.Add(status);

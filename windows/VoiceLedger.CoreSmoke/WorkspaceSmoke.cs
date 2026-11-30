@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -24,10 +25,31 @@ internal static class WorkspaceSmoke
                     {
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         var main = (MainWindow)app.MainWindow;
-                        await CaptureAsync(main, "Start recording", Path.Combine(output, "windows-ui-recording.png"));
-                        var settings = new SettingsWindow((RecordingViewModel)main.DataContext) { Owner = main };
-                        settings.Show();
-                        await CaptureAsync(settings, "Save settings", Path.Combine(output, "windows-ui-settings.png"), enabled: true);
+                        var content = (FrameworkElement)main.Content;
+                        var recorder = (RecordingViewModel)main.DataContext;
+                        await WaitForAsync(() => recorder.History.Count > 0 && recorder.CanSelect, "recording library");
+                        await FindButtonAsync(content, "Start recording", enabled: false);
+                        Capture(main, Path.Combine(output, "windows-ui-recording.png"));
+
+                        await ClickAsync(content, "Sessions");
+                        Button note = await FindButtonAsync(content, "Studio review");
+                        Capture(main, Path.Combine(output, "windows-ui-sessions.png"));
+                        note.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await WaitForAsync(() => VisibleText(content, "Review the recorded sample"), "saved summary");
+                        var noteBody = VoiceLedger.Core.NativeCore.SpeechRequest(SpeechWorker.Request(new { op = "history", query = "Studio review" }));
+                        using var rows = System.Text.Json.JsonDocument.Parse(noteBody);
+                        string session = rows.RootElement[0].GetProperty("id").GetString()!;
+                        using var page = System.Text.Json.JsonDocument.Parse(VoiceLedger.Core.NativeCore.SpeechRequest(
+                            SpeechWorker.Request(new { op = "transcript_page", session_id = session })));
+                        string line = page.RootElement.GetProperty("lines")[0].GetProperty("text").GetString()!;
+                        await WaitForAsync(() => VisibleText(content, line), "saved transcript");
+                        Capture(main, Path.Combine(output, "windows-ui-note.png"));
+
+                        await ClickAsync(content, "Settings");
+                        await FindButtonAsync(content, "Save settings");
+                        Capture(main, Path.Combine(output, "windows-ui-settings.png"));
+                        await ClickAsync(content, "Recording");
+                        await FindButtonAsync(content, "Start recording", enabled: false);
                     }
                     catch (Exception error)
                     {
@@ -49,16 +71,13 @@ internal static class WorkspaceSmoke
         ui.Start();
         ui.Join();
         failure?.Throw();
-        Console.WriteLine("Recording and settings rendered through WPF.");
+        Console.WriteLine("WPF navigation opened recording, sessions, a saved note and settings in one window.");
     }
 
-    private static async Task CaptureAsync(Window window, string action, string path, bool enabled = false)
+    private static void Capture(Window window, string path)
     {
         var content = (FrameworkElement)window.Content;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        while (!MatchButton(content, action, enabled))
-            await Task.Delay(50, timeout.Token);
-
+        content.UpdateLayout();
         var bounds = new Rect(content.RenderSize);
         var visual = new DrawingVisual();
         using (var drawing = visual.RenderOpen())
@@ -79,12 +98,42 @@ internal static class WorkspaceSmoke
         png.Save(file);
     }
 
-    private static bool MatchButton(DependencyObject root, string action, bool enabled)
+    private static async Task ClickAsync(DependencyObject root, string action)
     {
-        if (root is Button { IsVisible: true, Content: string text } button && text == action)
-            return !enabled || button.IsEnabled;
+        var button = await FindButtonAsync(root, action);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
+    private static async Task<Button> FindButtonAsync(DependencyObject root, string action, bool enabled = true)
+    {
+        Button? result = null;
+        await WaitForAsync(() =>
+        {
+            result = Descendants(root).OfType<Button>().FirstOrDefault(button => button.IsVisible
+                && (!enabled || button.IsEnabled)
+                && (Equals(button.Content, action) || AutomationProperties.GetName(button) == action));
+            return result is not null;
+        }, action);
+        return result!;
+    }
+
+    private static bool VisibleText(DependencyObject root, string text) => Descendants(root).OfType<TextBlock>()
+        .Any(block => block.IsVisible && block.Text.Contains(text, StringComparison.Ordinal));
+
+    private static async Task WaitForAsync(Func<bool> ready, string context)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        while (!ready())
+        {
+            try { await Task.Delay(50, timeout.Token); }
+            catch (OperationCanceledException) { throw new TimeoutException($"WPF did not show {context}."); }
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        yield return root;
         for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            if (MatchButton(VisualTreeHelper.GetChild(root, index), action, enabled)) return true;
-        return false;
+            foreach (var child in Descendants(VisualTreeHelper.GetChild(root, index))) yield return child;
     }
 }

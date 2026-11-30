@@ -262,10 +262,6 @@ jobs:
       - name: Run WPF ABI and synthetic capture checks
         run: |
           dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- contracts/fixtures/ffi-v1.tsv artifacts/domain-fixtures-v1 2>&1 | Tee-Object artifacts/windows-ffi.log
-      - name: Render the Windows recording and settings pages
-        run: |
-          dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --workspace artifacts 2>&1 | Tee-Object artifacts/windows-ui.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify the PowerShell WASAPI evidence script
         shell: powershell
         run: |
@@ -327,6 +323,17 @@ jobs:
           $executable = (Resolve-Path 'artifacts/windows/VoiceLedger.exe').Path
           $sample = (Resolve-Path 'artifacts/live-speech/live-speech-english.f32').Path
           dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --live-speech $executable $profile $sample 2>&1 | Tee-Object artifacts/windows-live-speech.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $profile | Set-Content (Join-Path $env:RUNNER_TEMP 'voiceledger-workspace-profile')
+      - name: Navigate and render the Windows workspace
+        run: |
+          $profile = Get-Content (Join-Path $env:RUNNER_TEMP 'voiceledger-workspace-profile')
+          $appData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VoiceLedger'
+          $recordings = Join-Path $appData 'Recordings'
+          if (Test-Path $recordings) { throw 'Expected a clean Windows workspace for the synthetic session' }
+          New-Item -ItemType Directory -Path $appData -Force | Out-Null
+          Copy-Item -Recurse (Join-Path $profile 'Recordings') -Destination $recordings
+          dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --workspace artifacts 2>&1 | Tee-Object artifacts/windows-ui.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
