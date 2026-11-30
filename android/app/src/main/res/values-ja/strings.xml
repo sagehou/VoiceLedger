@@ -1,0 +1,35 @@
+<resources>
+    <string name="recording_transcript_options">文字起こしのオプション</string>
+    <string name="recording_page">録音</string>
+    <string name="recording_ready">準備完了</string>
+    <string name="live_transcript_section">ライブ文字起こし</string>
+    <string name="app_name">VoiceLedger</string>
+    <string name="recording_channel">マイク録音</string>
+    <string name="recording_notification">VoiceLedger で録音中</string>
+    <string name="start_recording">録音を開始</string>
+    <string name="pause_recording">一時停止</string>
+    <string name="resume_recording">再開</string>
+    <string name="stop_recording">録音を停止</string>
+    <string name="recovering_recordings">録音を復旧中…</string>
+    <string name="preparing_recording">マイクとストレージを準備中…</string>
+    <string name="recording_in_progress">録音中</string>
+    <string name="pausing_recording">録音を一時停止中…</string>
+    <string name="recording_paused">録音を一時停止しました</string>
+    <string name="saving_recording">録音を保存中…</string>
+    <string name="saved_audio">保存済み %1$d 区間 · %2$s まで</string>
+    <string name="no_saved_audio">保存された音声はありません。</string>
+    <string name="saved_gaps">音声の欠落 %1$d か所</string>
+    <string name="unknown_tail">録音が予期せず終了しました。末尾の未保存部分の長さは不明な場合があります。</string>
+    <string name="recovery_report">中断 %1$d セッション · 復旧 %2$d 区間 · 判明した欠落 %3$d ms · 復旧時間 %4$d ms</string>
+    <string name="thermal_pressure">端末の温度が高くなっています。</string>
+    <string name="memory_pressure">端末の空きメモリが不足しています。</string>
+    <string name="service_interrupted">Android で録音サービスの実行を継続できませんでした。</string>
+    <string name="microphone_permission_required">録音するにはマイクの使用を許可してください。</string>
+    <string name="recording_notifications_required">通知から録音を停止できるよう、Android の設定で録音通知を有効にしてください。</string>
+    <string name="microphone_route_changed">マイクの入力経路が変更されました。現在のマイクを使うには、新しく録音を開始してください。</string>
+    <string name="microphone_contended">別のアプリが録音または通話中のため、マイクを利用できません。</string>
+    <string name="microphone_unavailable">マイクからの音声入力が途切れました。</string>
+    <string name="recording_backpressure">音声の保存が追いつかないため、録音を停止しました。</string>
+    <string name="recording_low_storage">空き容量を確保してから録音してください。VoiceLedger は 64 MiB を予備として確保します。</string>
+    <string name="recording_storage_error">録音ライブラリの読み込みまたは書き込みができませんでした。</string>
+</resources>

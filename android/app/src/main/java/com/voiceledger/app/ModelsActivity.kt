@@ -2,28 +2,31 @@ package com.voiceledger.app
 
 import android.os.Bundle
 import android.text.format.DateUtils
-import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,9 +39,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.voiceledger.app.core.CoreException
@@ -60,7 +73,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-class ModelsActivity : ComponentActivity() {
+class ModelsActivity : LedgerActivity() {
     private var connection: SpeechConnection? = null
     private var preparing: Job? = null
     private var playback: Job? = null
@@ -74,6 +87,7 @@ class ModelsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val sessions = intent.getBooleanExtra("sessions", false)
         val defaultLanguage = PreferencesStore(this).readOrDefault().recording.language
         setContent {
@@ -94,6 +108,7 @@ class ModelsActivity : ComponentActivity() {
             var pageLoading by remember(selectedSession) { mutableStateOf(true) }
             var showModels by remember(selectedSession) { mutableStateOf(false) }
             var showAudio by remember(selectedSession) { mutableStateOf(false) }
+            var showNoteActions by remember(selectedSession) { mutableStateOf(false) }
             val scroll = rememberScrollState()
             val scope = rememberCoroutineScope()
             var search by remember { mutableStateOf("") }
@@ -150,119 +165,140 @@ class ModelsActivity : ComponentActivity() {
                     connection?.poll()
                 }
             }
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier.safeDrawingPadding().verticalScroll(scroll).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (!sessions || selectedSession == null) {
-                            Text(stringResource(if (sessions) R.string.sessions else R.string.models),
-                                style = MaterialTheme.typography.headlineLarge)
+            val browsing = sessions && selectedSession == null
+            val backToSessions = {
+                selectedSession = null
+                edit = null
+                downloadModelId = null
+                result = null
+                scope.launch { scroll.scrollTo(0) }
+                Unit
+            }
+            BackHandler(enabled = sessions && !browsing && !working, onBack = backToSessions)
+            VoiceLedgerTheme {
+                LedgerPage(
+                    page = WorkspacePage.Sessions.takeIf { browsing },
+                    navigate = { openWorkspace(it) },
+                    scroll = scroll,
+                ) {
+                    if (browsing) {
+                        LedgerTitle(stringResource(R.string.sessions))
+                        val focus = LocalFocusManager.current
+                        val submit: () -> Unit = {
+                            focus.clearFocus()
+                            requestedSearch = search
+                            reload++
                         }
-                        if (sessions && selectedSession == null) {
-                            OutlinedTextField(
-                                value = search, onValueChange = { if (it.length <= 64) search = it },
-                                label = { Text(stringResource(R.string.search_transcripts)) }, singleLine = true,
-                            )
-                            Button(onClick = { requestedSearch = search; reload++ }) {
-                                Text(stringResource(R.string.search_transcripts))
-                            }
-                            val results = history
-                            when {
-                                historyError -> Text(stringResource(R.string.sessions_unavailable))
-                                results == null -> Text(stringResource(R.string.sessions_loading))
-                                results.length() == 0 -> {
-                                    Text(stringResource(if (requestedSearch.isBlank()) R.string.sessions_empty else R.string.sessions_no_match))
-                                    Button(onClick = ::finish) { Text(stringResource(R.string.return_to_recording)) }
-                                }
-                                else -> for (index in 0 until results.length()) {
-                                    val item = results.getJSONObject(index)
-                                    val time = DateFormat.getDateTimeInstance().format(Date(item.getLong("created_at_ms")))
-                                    val duration = DateUtils.formatElapsedTime(item.getLong("elapsed_ns") / 1_000_000_000)
-                                    val state = stringResource(if (item.getBoolean("interrupted")) R.string.session_interrupted else R.string.session_completed)
-                                    Button(onClick = {
-                                        selectedSession = item.getString("id")
-                                        scope.launch { scroll.scrollTo(0) }
-                                    }) {
-                                        val label = if (item.optBoolean("text_only"))
-                                            stringResource(R.string.session_synced_row, time, duration)
-                                        else stringResource(R.string.session_row, time, duration, state,
-                                            item.getLong("committed"), item.getLong("missing"))
-                                        val title = if (item.isNull("title")) "" else item.getString("title")
-                                        Text(if (title.isEmpty()) label else "$title\n$label")
-                                    }
-                                }
-                            }
-                            return@Column
-                        }
-                        if (sessions) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(enabled = !working, onClick = {
-                                    selectedSession = null
-                                    edit = null
-                                    downloadModelId = null
-                                    result = null
-                                    scope.launch { scroll.scrollTo(0) }
-                                }) { Text(stringResource(R.string.back_to_sessions)) }
-                                TextButton(enabled = !working, onClick = { reload++ }) {
-                                    Text(stringResource(R.string.note_refresh))
+                        val searchAction = stringResource(R.string.session_search_action)
+                        OutlinedTextField(
+                            value = search, onValueChange = { if (it.length <= 64) search = it },
+                            label = { Text(stringResource(R.string.search_transcripts)) }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp),
+                            trailingIcon = {
+                                IconButton(onClick = submit, modifier = Modifier.semantics {
+                                    contentDescription = searchAction
+                                }) { LedgerIcon(LedgerGlyph.Search) }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { submit() }),
+                        )
+                        val results = history
+                        when {
+                            historyError -> LedgerPanel { Text(stringResource(R.string.sessions_unavailable)) }
+                            results == null -> Text(stringResource(R.string.sessions_loading))
+                            results.length() == 0 -> LedgerPanel {
+                                val hasQuery = requestedSearch.isNotBlank()
+                                Text(stringResource(if (hasQuery) R.string.sessions_no_match else R.string.sessions_empty))
+                                Button(onClick = {
+                                    if (hasQuery) {
+                                        search = ""
+                                        submit()
+                                    } else openWorkspace(WorkspacePage.Record)
+                                }) {
+                                    Text(stringResource(if (hasQuery) R.string.session_clear_search else R.string.return_to_recording))
                                 }
                             }
-                        }
-                        val status = if (downloadModelId == null) {
-                            result?.let { resultText(it, requestOperation) } ?: inspection?.optJSONObject("job")?.let(::jobStatus)
-                        } else null
-                        status?.let { Text(stringResource(it)) }
-                        if (working && downloadModelId == null) {
-                            Text(stringResource(when (requestOperation) {
-                                "summarize" -> R.string.summary_working
-                                "transcribe_external" -> R.string.external_working
-                                else -> R.string.speech_working
-                            }))
-                            partial?.let { Text(it) }
-                            Button(onClick = { finishRequest(-4) }) { Text(stringResource(R.string.cancel_speech)) }
-                        }
-                        val candidates = report?.getJSONArray("candidates")
-                        if (candidates == null) {
-                            Text(stringResource(when {
-                                sessions && unavailable -> R.string.note_unavailable
-                                sessions -> R.string.note_loading
-                                unavailable -> R.string.models_unavailable
-                                else -> R.string.models_loading
-                            }))
-                        } else {
-                            val session = inspection?.optJSONObject("session")
-                            val sessionId = session?.getString("id")
-                            val textOnly = inspection?.optBoolean("text_only") == true
-                            val idle = recording.phase == RecordingPhase.Idle
-                            if (sessions && sessionId == null) {
-                                Text(stringResource(R.string.note_unavailable))
-                                return@Column
+                            else -> SessionRows(results) { session ->
+                                selectedSession = session
+                                scope.launch { scroll.scrollTo(0) }
                             }
-                            if (session != null) {
-                                val title = inspection?.takeUnless { it.isNull("title") }?.getString("title").orEmpty()
-                                if (sessions) Text(title.ifEmpty { stringResource(R.string.session_note) },
-                                    style = MaterialTheme.typography.headlineLarge)
+                        }
+                        return@LedgerPage
+                    }
+                    if (sessions) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            TextButton(enabled = !working, onClick = backToSessions) {
+                                LedgerIcon(LedgerGlyph.Back, tint = MaterialTheme.colorScheme.primary, size = 17.dp)
+                                Text(stringResource(R.string.back_to_sessions))
+                            }
+                            TextButton(
+                                enabled = !working,
+                                onClick = {
+                                    if (inspection?.optJSONObject("session") == null) reload++
+                                    else showNoteActions = !showNoteActions
+                                },
+                            ) {
+                                val label = when {
+                                    inspection?.optJSONObject("session") == null -> R.string.note_refresh
+                                    showNoteActions -> R.string.hide_note_actions
+                                    else -> R.string.note_actions
+                                }
+                                Text(stringResource(label))
+                            }
+                        }
+                    } else {
+                        TextButton(onClick = ::finish) { Text(stringResource(R.string.back_to_settings)) }
+                        LedgerTitle(stringResource(R.string.local_models))
+                    }
+                    val status = if (downloadModelId == null) {
+                        result?.let { resultText(it, requestOperation) } ?: inspection?.optJSONObject("job")?.let(::jobStatus)
+                    } else null
+                    status?.let { Text(stringResource(it)) }
+                    if (working && downloadModelId == null) {
+                        Text(stringResource(when (requestOperation) {
+                            "summarize" -> R.string.summary_working
+                            "transcribe_external" -> R.string.external_working
+                            else -> R.string.speech_working
+                        }))
+                        partial?.let { Text(it) }
+                        Button(onClick = { finishRequest(-4) }) { Text(stringResource(R.string.cancel_speech)) }
+                    }
+                    val candidates = report?.getJSONArray("candidates")
+                    if (candidates == null) {
+                        Text(stringResource(when {
+                            sessions && unavailable -> R.string.note_unavailable
+                            sessions -> R.string.note_loading
+                            unavailable -> R.string.models_unavailable
+                            else -> R.string.models_loading
+                        }))
+                    } else {
+                        val session = inspection?.optJSONObject("session")
+                        val sessionId = session?.getString("id")
+                        val textOnly = inspection?.optBoolean("text_only") == true
+                        val idle = recording.phase == RecordingPhase.Idle
+                        if (sessions && sessionId == null) {
+                            Text(stringResource(R.string.note_unavailable))
+                            return@LedgerPage
+                        }
+                        if (session != null) {
+                            val title = inspection?.takeUnless { it.isNull("title") }?.getString("title").orEmpty()
+                            if (sessions && sessionId != null) {
                                 val date = Date(session.getLong("created_at_ms"))
-                                Text(DateFormat.getDateTimeInstance().format(date))
-                                if (textOnly) Text(stringResource(R.string.session_text_only))
-                                if (sessions && sessionId != null) {
-                                    Button(enabled = !working, onClick = { rename = true }) {
+                                Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, LocalConfiguration.current.locales[0]).format(date),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                LedgerTitle(title.ifEmpty { stringResource(R.string.session_note) })
+                                if (textOnly) Text(stringResource(R.string.session_text_only),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val summary = inspection?.optJSONObject("summary")
+                                val hasText = (inspection?.optJSONArray("lines")?.length() ?: 0) > 0
+                                val tracks = inspection?.optJSONArray("tracks")
+                                if (showNoteActions) LedgerPanel {
+                                    TextButton(enabled = !working, onClick = { reload++ }) {
+                                        Text(stringResource(R.string.note_refresh))
+                                    }
+                                    TextButton(enabled = !working, onClick = { rename = true }) {
                                         Text(stringResource(R.string.session_rename))
                                     }
-                                    if (rename) {
-                                        TextRevisionEditor(title, R.string.session_rename, !working,
-                                            field = R.string.session_title, maxLength = 64, allowBlank = true,
-                                            onDismiss = { rename = false }) { value ->
-                                            saveRevision(JSONObject().put("op", "rename_session")
-                                                .put("session_id", sessionId).put("text", value)).also { code ->
-                                                if (code == 0) { rename = false; reload++ }
-                                            }
-                                        }
-                                    }
-                                    val summary = inspection?.optJSONObject("summary")
-                                    val hasText = (inspection?.optJSONArray("lines")?.length() ?: 0) > 0
                                     if (hasText || summary?.optJSONObject("current") != null) {
                                         ExportTranscript(!working) { format ->
                                             withContext(Dispatchers.IO) {
@@ -271,13 +307,6 @@ class ModelsActivity : ComponentActivity() {
                                             }
                                         }
                                     }
-                                    SummarySection(
-                                        sessionId, summary, inspection?.optJSONArray("summary_providers"),
-                                        hasText, idle && !working && loadedRevision == reload,
-                                        startRequest = ::startRequest, save = ::saveRevision,
-                                        onSaved = { result = null; reload++ },
-                                    )
-                                    val tracks = inspection?.optJSONArray("tracks")
                                     if (tracks != null && tracks.length() > 0) {
                                         TextButton(onClick = {
                                             showAudio = !showAudio
@@ -290,103 +319,123 @@ class ModelsActivity : ComponentActivity() {
                                             Text(stringResource(if (showAudio) R.string.note_hide_audio else R.string.note_show_audio))
                                         }
                                     }
-                                    if (showAudio) SessionAudio(tracks, trackFilter,
-                                        onTrack = {
-                                            trackFilter = it
-                                            after = null
-                                            priorPages.clear()
-                                        },
-                                        onStop = { playback?.cancel() },
-                                        onPlay = { track, at, finished ->
-                                            playback?.cancel()
-                                            playback = lifecycleScope.launch {
-                                                try {
-                                                    finished(playSavedTrack(at) { position ->
-                                                        NativeCore.speechRequest(query(JSONObject().put("op", "playback")
-                                                            .put("session_id", sessionId).put("track_id", track)
-                                                            .put("position_ns", position)))
-                                                    })
-                                                } catch (error: CancellationException) {
-                                                    finished(null)
-                                                    throw error
-                                                }
-                                            }
-                                        },
-                                        archive = { track, chunk ->
-                                            val op = if (chunk == null) "track_archive" else "track_archive_chunk"
-                                            val action = JSONObject().put("op", op).put("session_id", sessionId).put("track_id", track)
-                                            if (chunk != null) action.put("chunk_id", chunk)
-                                            NativeCore.speechRequest(query(action))
-                                        },
-                                        timeline = { track ->
-                                            withContext(Dispatchers.IO) {
-                                                JSONArray(NativeCore.speechRequest(query(JSONObject().put("op", "track_timeline")
-                                                    .put("session_id", sessionId).put("track_id", track))).decodeToString())
-                                            }
-                                        })
-                                    val savedTracks = (0 until (tracks?.length() ?: 0)).mapNotNull { index ->
-                                        tracks?.optJSONObject(index)?.takeIf { it.optLong("committed_chunks") > 0 }
-                                    }
-                                    val providers = inspection?.optJSONArray("external_transcription_providers")
-                                    if (showModels && savedTracks.isNotEmpty() && providers != null && providers.length() > 0) {
-                                        val enabled = loadedRevision == reload && idle && !working
-                                        Button(enabled = enabled, onClick = { externalDialog = true }) {
-                                            Text(stringResource(R.string.external_open))
-                                        }
-                                        if (externalDialog) {
-                                            ExternalModelDialog(
-                                                sessionId, providers, enabled,
-                                                onDismiss = { externalDialog = false },
-                                                onSend = {
-                                                    externalDialog = false
-                                                    startRequest(it)
-                                                },
-                                                tracks = savedTracks, sourceLanguage = language,
-                                            )
+                                    if (!textOnly) {
+                                        TextButton(enabled = !working, onClick = { showModels = !showModels }) {
+                                            Text(stringResource(if (showModels) R.string.note_hide_models else R.string.note_show_models))
                                         }
                                     }
                                 }
-                                if (sessions && !textOnly) {
-                                    TextButton(enabled = !working, onClick = { showModels = !showModels }) {
-                                        Text(stringResource(if (showModels) R.string.note_hide_models else R.string.note_show_models))
+                                LedgerPanel(accent = true) {
+                                    SummarySection(
+                                        sessionId, summary, inspection?.optJSONArray("summary_providers"),
+                                        hasText, idle && !working && loadedRevision == reload,
+                                        startRequest = ::startRequest, save = ::saveRevision,
+                                        onSaved = { result = null; reload++ },
+                                    )
+                                }
+                                if (rename) {
+                                    TextRevisionEditor(title, R.string.session_rename, !working,
+                                        field = R.string.session_title, maxLength = 64, allowBlank = true,
+                                        onDismiss = { rename = false }) { value ->
+                                        saveRevision(JSONObject().put("op", "rename_session")
+                                            .put("session_id", sessionId).put("text", value)).also { code ->
+                                            if (code == 0) { rename = false; reload++ }
+                                        }
                                     }
                                 }
-                                if (!textOnly && (!sessions || showModels)) LanguagePicker(language, !working) { language = it }
-                            }
-                            val choices = inspection?.getJSONArray("models")
-                            val hasEnglish = inspection?.optBoolean("has_translation_source") == true
-                            if (!sessions || showModels) for (index in 0 until candidates.length()) {
-                                val details = candidates.getJSONObject(index)
-                                val model = details.getJSONObject("model")
-                                val translation = model.has("translation")
-                                val choice = choices?.optJSONObject(index)
-                                val installed = choice?.optBoolean("installed") == true
-                                val allowed = loadedRevision == reload && choice?.isNull("blocked_by") == true && idle && !working
-                                val canProcess = sessionId != null && !textOnly && (!translation || hasEnglish)
-                                val currentDownload = model.getString("id") == downloadModelId
-                                ModelRow(
-                                    details, choice, allowed && (!installed || canProcess),
-                                    downloading = currentDownload && working,
-                                    downloadedBytes = downloadedBytes.takeIf { currentDownload },
-                                    downloadResult = result.takeIf { currentDownload },
-                                    cancelDownload = { finishRequest(-4) },
-                                ) {
-                                    val action = JSONObject()
-                                        .put("model_id", model.getString("id"))
-                                        .put("approved", true)
-                                    if (installed) {
-                                        action.put("session_id", sessionId)
-                                        if (translation) action.put("op", "translate")
-                                        else action.put("op", "transcribe").put("language", language)
-                                    } else {
-                                        action.put("op", "install")
+                                if (showAudio) SessionAudio(tracks, trackFilter,
+                                    onTrack = {
+                                        trackFilter = it
+                                        after = null
+                                        priorPages.clear()
+                                    },
+                                    onStop = { playback?.cancel() },
+                                    onPlay = { track, at, finished ->
+                                        playback?.cancel()
+                                        playback = lifecycleScope.launch {
+                                            try {
+                                                finished(playSavedTrack(at) { position ->
+                                                    NativeCore.speechRequest(query(JSONObject().put("op", "playback")
+                                                        .put("session_id", sessionId).put("track_id", track)
+                                                        .put("position_ns", position)))
+                                                })
+                                            } catch (error: CancellationException) {
+                                                finished(null)
+                                                throw error
+                                            }
+                                        }
+                                    },
+                                    archive = { track, chunk ->
+                                        val op = if (chunk == null) "track_archive" else "track_archive_chunk"
+                                        val action = JSONObject().put("op", op).put("session_id", sessionId).put("track_id", track)
+                                        if (chunk != null) action.put("chunk_id", chunk)
+                                        NativeCore.speechRequest(query(action))
+                                    },
+                                    timeline = { track ->
+                                        withContext(Dispatchers.IO) {
+                                            JSONArray(NativeCore.speechRequest(query(JSONObject().put("op", "track_timeline")
+                                                .put("session_id", sessionId).put("track_id", track))).decodeToString())
+                                        }
+                                    })
+                                val savedTracks = (0 until (tracks?.length() ?: 0)).mapNotNull { index ->
+                                    tracks?.optJSONObject(index)?.takeIf { it.optLong("committed_chunks") > 0 }
+                                }
+                                val providers = inspection?.optJSONArray("external_transcription_providers")
+                                if (showModels && savedTracks.isNotEmpty() && providers != null && providers.length() > 0) {
+                                    val enabled = loadedRevision == reload && idle && !working
+                                    Button(enabled = enabled, onClick = { externalDialog = true }) {
+                                        Text(stringResource(R.string.external_open))
                                     }
-                                    startRequest(action)
+                                    if (externalDialog) {
+                                        ExternalModelDialog(
+                                            sessionId, providers, enabled,
+                                            onDismiss = { externalDialog = false },
+                                            onSend = {
+                                                externalDialog = false
+                                                startRequest(it)
+                                            },
+                                            tracks = savedTracks, sourceLanguage = language,
+                                        )
+                                    }
                                 }
                             }
+                            if (!textOnly && (!sessions || showModels)) LanguagePicker(language, !working) { language = it }
+                        }
+                        val choices = inspection?.getJSONArray("models")
+                        val hasEnglish = inspection?.optBoolean("has_translation_source") == true
+                        if (!sessions || showModels) for (index in 0 until candidates.length()) {
+                            val details = candidates.getJSONObject(index)
+                            val model = details.getJSONObject("model")
+                            val translation = model.has("translation")
+                            val choice = choices?.optJSONObject(index)
+                            val installed = choice?.optBoolean("installed") == true
+                            val allowed = loadedRevision == reload && choice?.isNull("blocked_by") == true && idle && !working
+                            val canProcess = sessionId != null && !textOnly && (!translation || hasEnglish)
+                            val currentDownload = model.getString("id") == downloadModelId
+                            ModelRow(
+                                details, choice, allowed && (!installed || canProcess),
+                                downloading = currentDownload && working,
+                                downloadedBytes = downloadedBytes.takeIf { currentDownload },
+                                downloadResult = result.takeIf { currentDownload },
+                                cancelDownload = { finishRequest(-4) },
+                            ) {
+                                val action = JSONObject()
+                                    .put("model_id", model.getString("id"))
+                                    .put("approved", true)
+                                if (installed) {
+                                    action.put("session_id", sessionId)
+                                    if (translation) action.put("op", "translate")
+                                    else action.put("op", "transcribe").put("language", language)
+                                } else {
+                                    action.put("op", "install")
+                                }
+                                startRequest(action)
+                            }
+                        }
+                        if (sessions || (inspection?.optJSONArray("lines")?.length() ?: 0) > 0) LedgerPanel {
                             val lines = if (sessions) notePage?.optJSONArray("lines") else inspection?.optJSONArray("lines")
                             if (sessions) {
-                                Text(stringResource(R.string.transcript), style = MaterialTheme.typography.titleLarge)
+                                LedgerSectionTitle(stringResource(R.string.transcript))
                                 when {
                                     pageLoading -> Text(stringResource(R.string.note_loading_transcript))
                                     notePage == null -> {
@@ -408,66 +457,73 @@ class ModelsActivity : ComponentActivity() {
                                 val detected = stringResource(detectedLanguage(line.getString("language")))
                                 val time = DateUtils.formatElapsedTime(line.getLong("start_ns") / 1_000_000_000)
                                 val speakerName = line.optJSONObject("speaker")?.takeUnless { it.isNull("name") }?.getString("name")
-                                val caption = stringResource(R.string.note_line, time, stringResource(source), detected)
+                                val caption = stringResource(R.string.note_segment_metadata, stringResource(source), detected)
                                 var showEdits by remember(line.getString("utterance_id")) { mutableStateOf(false) }
                                 val conflicts = line.getJSONArray("conflicts")
                                 val needsReview = conflicts.length() > 1
                                 val actionsVisible = !sessions || showEdits
-                                Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (speakerName.isNullOrBlank()) caption else "$caption · $speakerName",
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(time, color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Monospace,
                                         style = MaterialTheme.typography.labelMedium)
-                                    SelectionContainer {
-                                        Text(line.getString("text"), style = MaterialTheme.typography.bodyLarge)
-                                    }
-                                    val revision = line.optJSONObject("translation")
-                                    if (revision != null) {
-                                        val author = stringResource(if (revision.getString("authorship") == "manual")
-                                            R.string.manual_translation else R.string.machine_translation)
-                                        Text(stringResource(if (revision.getBoolean("stale"))
-                                            R.string.translation_stale else R.string.translation_label, author),
-                                            style = MaterialTheme.typography.labelMedium)
-                                        SelectionContainer { Text(revision.getString("text")) }
-                                    }
-                                    if (sessions) TextButton(onClick = { showEdits = !showEdits }) {
-                                        Text(stringResource(when {
-                                            showEdits -> R.string.note_hide_edits
-                                            needsReview -> R.string.sync_resolve_conflict
-                                            else -> R.string.note_show_edits
-                                        }))
-                                    }
-                                    if (actionsVisible && sessionId != null) {
-                                        if (needsReview) {
-                                            for (version in 0 until conflicts.length()) {
-                                                val conflict = conflicts.getJSONObject(version)
-                                                val author = stringResource(if (conflict.getBoolean("manual")) R.string.sync_manual else R.string.sync_machine)
-                                                val lang = stringResource(detectedLanguage(conflict.getString("language")))
-                                                Text(stringResource(R.string.sync_revision_author, author, lang))
-                                                Text(conflict.getString("text"))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(if (speakerName.isNullOrBlank()) caption else "$caption · $speakerName",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        SelectionContainer {
+                                            Text(line.getString("text"), style = MaterialTheme.typography.bodyLarge)
+                                        }
+                                        val revision = line.optJSONObject("translation")
+                                        if (revision != null) {
+                                            val author = stringResource(if (revision.getString("authorship") == "manual")
+                                                R.string.manual_translation else R.string.machine_translation)
+                                            Text(stringResource(if (revision.getBoolean("stale"))
+                                                R.string.translation_stale else R.string.translation_label, author),
+                                                style = MaterialTheme.typography.labelMedium)
+                                            SelectionContainer { Text(revision.getString("text")) }
+                                        }
+                                        if (sessions) TextButton(onClick = { showEdits = !showEdits }) {
+                                            Text(stringResource(when {
+                                                showEdits -> R.string.note_hide_edits
+                                                needsReview -> R.string.sync_resolve_conflict
+                                                else -> R.string.note_edit_segment
+                                            }))
+                                        }
+                                        if (actionsVisible && sessionId != null) {
+                                            if (needsReview) {
+                                                for (version in 0 until conflicts.length()) {
+                                                    val conflict = conflicts.getJSONObject(version)
+                                                    val author = stringResource(if (conflict.getBoolean("manual")) R.string.sync_manual else R.string.sync_machine)
+                                                    val lang = stringResource(detectedLanguage(conflict.getString("language")))
+                                                    Text(stringResource(R.string.sync_revision_author, author, lang))
+                                                    Text(conflict.getString("text"))
+                                                }
                                             }
-                                        }
-                                        TextButton(enabled = idle && !working, onClick = {
-                                            editKind = if (needsReview) RevisionEditor.Conflict else RevisionEditor.Transcript
-                                            edit = line
-                                        }) {
-                                            Text(stringResource(if (needsReview) R.string.sync_resolve_conflict else R.string.edit_transcript))
-                                        }
-                                        if (sessions && !needsReview && !line.isNull("external_draft")) {
                                             TextButton(enabled = idle && !working, onClick = {
-                                                editKind = RevisionEditor.ExternalDraft
+                                                editKind = if (needsReview) RevisionEditor.Conflict else RevisionEditor.Transcript
                                                 edit = line
-                                            }) { Text(stringResource(R.string.external_review_draft)) }
-                                        }
-                                        if (line.getString("language") == "en") {
-                                            TextButton(enabled = idle && !working, onClick = {
-                                                editKind = RevisionEditor.Translation
-                                                edit = line
-                                            }) { Text(stringResource(if (revision == null) R.string.add_translation else R.string.edit_translation)) }
-                                        }
-                                        if (sessions) {
-                                            TextButton(enabled = idle && !working, onClick = {
-                                                editKind = RevisionEditor.Speaker
-                                                edit = line
-                                            }) { Text(stringResource(R.string.session_edit_speaker)) }
+                                            }) {
+                                                Text(stringResource(if (needsReview) R.string.sync_resolve_conflict else R.string.edit_transcript))
+                                            }
+                                            if (sessions && !needsReview && !line.isNull("external_draft")) {
+                                                TextButton(enabled = idle && !working, onClick = {
+                                                    editKind = RevisionEditor.ExternalDraft
+                                                    edit = line
+                                                }) { Text(stringResource(R.string.external_review_draft)) }
+                                            }
+                                            if (line.getString("language") == "en") {
+                                                TextButton(enabled = idle && !working, onClick = {
+                                                    editKind = RevisionEditor.Translation
+                                                    edit = line
+                                                }) { Text(stringResource(if (revision == null) R.string.add_translation else R.string.edit_translation)) }
+                                            }
+                                            if (sessions) {
+                                                TextButton(enabled = idle && !working, onClick = {
+                                                    editKind = RevisionEditor.Speaker
+                                                    edit = line
+                                                }) { Text(stringResource(R.string.session_edit_speaker)) }
+                                            }
                                         }
                                     }
                                 }
@@ -488,46 +544,46 @@ class ModelsActivity : ComponentActivity() {
                                     }) { Text(stringResource(R.string.note_next_page)) }
                                 }
                             }
-                            edit?.let { line ->
-                                if (sessionId != null) {
-                                    val speaker = line.optJSONObject("speaker")
-                                    val initial = when (editKind) {
-                                        RevisionEditor.Transcript, RevisionEditor.Conflict -> line.getString("text")
-                                        RevisionEditor.ExternalDraft -> line.getString("external_draft")
-                                        RevisionEditor.Translation -> line.optJSONObject("translation")?.getString("text").orEmpty()
-                                        RevisionEditor.Speaker -> speaker?.takeUnless { it.isNull("name") }?.getString("name").orEmpty()
-                                    }
-                                    val isSpeaker = editKind == RevisionEditor.Speaker
-                                    TextRevisionEditor(initial, editKind.label, idle && !working, field = editKind.field,
-                                        maxLength = if (isSpeaker) 64 else 8192, allowBlank = isSpeaker,
-                                        onDismiss = { edit = null }) { text ->
-                                        val action = JSONObject().put("session_id", sessionId)
-                                            .put("utterance_id", line.getString("utterance_id"))
-                                            .put("text", text)
-                                        val revision = line.getString("revision_id")
-                                        when (editKind) {
-                                            RevisionEditor.Transcript, RevisionEditor.ExternalDraft ->
-                                                action.put("op", "save_utterance").put("expected_revision_id", revision)
-                                            RevisionEditor.Conflict -> {
-                                                val conflicts = line.getJSONArray("conflicts")
-                                                val heads = JSONArray()
-                                                for (index in 0 until conflicts.length())
-                                                    heads.put(conflicts.getJSONObject(index).getString("revision_id"))
-                                                action.put("op", "resolve_conflict").put("expected_heads", heads)
-                                            }
-                                            RevisionEditor.Translation -> action.put("op", "save_translation").put("source_revision_id", revision)
-                                                .put("expected_translation_id", line.optJSONObject("translation")?.getString("revision_id") ?: JSONObject.NULL)
-                                            RevisionEditor.Speaker -> action.put("op", "save_speaker").put("expected_revision_id", revision)
-                                                .put("expected_speaker_id", speaker?.getString("revision_id") ?: JSONObject.NULL)
+                        }
+                        edit?.let { line ->
+                            if (sessionId != null) {
+                                val speaker = line.optJSONObject("speaker")
+                                val initial = when (editKind) {
+                                    RevisionEditor.Transcript, RevisionEditor.Conflict -> line.getString("text")
+                                    RevisionEditor.ExternalDraft -> line.getString("external_draft")
+                                    RevisionEditor.Translation -> line.optJSONObject("translation")?.getString("text").orEmpty()
+                                    RevisionEditor.Speaker -> speaker?.takeUnless { it.isNull("name") }?.getString("name").orEmpty()
+                                }
+                                val isSpeaker = editKind == RevisionEditor.Speaker
+                                TextRevisionEditor(initial, editKind.label, idle && !working, field = editKind.field,
+                                    maxLength = if (isSpeaker) 64 else 8192, allowBlank = isSpeaker,
+                                    onDismiss = { edit = null }) { text ->
+                                    val action = JSONObject().put("session_id", sessionId)
+                                        .put("utterance_id", line.getString("utterance_id"))
+                                        .put("text", text)
+                                    val revision = line.getString("revision_id")
+                                    when (editKind) {
+                                        RevisionEditor.Transcript, RevisionEditor.ExternalDraft ->
+                                            action.put("op", "save_utterance").put("expected_revision_id", revision)
+                                        RevisionEditor.Conflict -> {
+                                            val conflicts = line.getJSONArray("conflicts")
+                                            val heads = JSONArray()
+                                            for (index in 0 until conflicts.length())
+                                                heads.put(conflicts.getJSONObject(index).getString("revision_id"))
+                                            action.put("op", "resolve_conflict").put("expected_heads", heads)
                                         }
-                                        saveRevision(action).also { code ->
-                                            if (code == 0) {
-                                                edit = null
-                                                downloadModelId = null
-                                                result = code
-                                                requestOperation = null
-                                                reload++
-                                            }
+                                        RevisionEditor.Translation -> action.put("op", "save_translation").put("source_revision_id", revision)
+                                            .put("expected_translation_id", line.optJSONObject("translation")?.getString("revision_id") ?: JSONObject.NULL)
+                                        RevisionEditor.Speaker -> action.put("op", "save_speaker").put("expected_revision_id", revision)
+                                            .put("expected_speaker_id", speaker?.getString("revision_id") ?: JSONObject.NULL)
+                                    }
+                                    saveRevision(action).also { code ->
+                                        if (code == 0) {
+                                            edit = null
+                                            downloadModelId = null
+                                            result = code
+                                            requestOperation = null
+                                            reload++
                                         }
                                     }
                                 }
@@ -609,6 +665,57 @@ class ModelsActivity : ComponentActivity() {
 }
 
 @Composable
+private fun SessionRows(results: JSONArray, open: (String) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val date = DateFormat.getDateInstance(DateFormat.LONG, locale)
+    val clock = DateFormat.getTimeInstance(DateFormat.SHORT, locale)
+    val palette = MaterialTheme.colorScheme
+    Column {
+        var previous: String? = null
+        for (index in 0 until results.length()) {
+            val item = results.getJSONObject(index)
+            val created = Date(item.getLong("created_at_ms"))
+            val day = date.format(created)
+            if (day != previous) {
+                Text(day, Modifier.padding(top = 14.dp, bottom = 5.dp).semantics { heading() },
+                    color = palette.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                previous = day
+            }
+            val duration = DateUtils.formatElapsedTime(item.getLong("elapsed_ns") / 1_000_000_000)
+            val title = item.optString("title").takeIf { !item.isNull("title") && it.isNotBlank() }
+            val missing = item.getLong("missing")
+            val details = when {
+                item.optBoolean("text_only") -> stringResource(R.string.session_text_only)
+                missing > 0 -> pluralStringResource(R.plurals.session_audio_missing, missing.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), missing)
+                item.optBoolean("has_transcript") -> stringResource(R.string.session_has_transcript)
+                item.getLong("committed") > 0 -> stringResource(R.string.session_audio_only)
+                else -> stringResource(R.string.no_saved_audio)
+            }
+            val status = if (item.getBoolean("interrupted")) {
+                stringResource(R.string.session_interrupted) + " · " + details
+            } else details
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 66.dp)
+                    .clickable(role = Role.Button, onClick = { open(item.getString("id")) })
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LedgerIcon(LedgerGlyph.Note, size = 22.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(title ?: clock.format(created), style = MaterialTheme.typography.titleMedium)
+                    Text(status, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)
+                }
+                Text(duration, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace,
+                    color = palette.onSurfaceVariant)
+                LedgerIcon(LedgerGlyph.Next, size = 16.dp)
+            }
+            HorizontalDivider(color = palette.outlineVariant)
+        }
+    }
+}
+
+@Composable
 private fun SummarySection(
     sessionId: String,
     summary: JSONObject?,
@@ -624,7 +731,7 @@ private fun SummarySection(
     var editor by remember(sessionId) { mutableStateOf<Int?>(null) }
     var generate by remember(sessionId) { mutableStateOf(false) }
     val canGenerate = hasText && presets != null && presets.length() > 0
-    Text(stringResource(R.string.note_summary), style = MaterialTheme.typography.titleLarge)
+    LedgerSectionTitle(stringResource(R.string.note_summary))
     if (current == null) {
         Text(stringResource(R.string.summary_empty))
         Button(enabled = enabled, onClick = { editor = R.string.summary_create }) {
@@ -846,10 +953,18 @@ private fun ModelRow(
     val model = candidate.getJSONObject("model")
     val runtime = model.getJSONObject("runtime")
     val languageCodes = model.getJSONArray("languages")
-    val languages = (0 until languageCodes.length()).joinToString(", ") { languageCodes.getString(it) }
+    val languageNames = mapOf(
+        "zh" to stringResource(R.string.model_chinese),
+        "en" to stringResource(R.string.model_english),
+        "ja" to stringResource(R.string.model_japanese),
+    )
+    val languages = (0 until languageCodes.length()).joinToString(", ") {
+        val code = languageCodes.getString(it)
+        languageNames[code] ?: code
+    }
     val estimate = model.optJSONObject("peak_ram_estimate")
     val total = candidate.getLong("download_bytes")
-    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    LedgerPanel {
         Text(
             stringResource(R.string.model_title, model.getString("name"), model.getString("quantization")),
             style = MaterialTheme.typography.titleMedium,
@@ -870,7 +985,7 @@ private fun ModelRow(
                 },
             )
             Button(onClick = cancelDownload) { Text(stringResource(R.string.cancel_speech)) }
-            return@Column
+            return@LedgerPanel
         }
         val blockedBy = choice?.optString("blocked_by") ?: "unknown"
         val blocked = choice?.isNull("blocked_by") == false
@@ -897,26 +1012,15 @@ private fun ModelRow(
 internal fun LanguagePicker(
     policy: String, enabled: Boolean, label: Int = R.string.transcription_language, selected: (String) -> Unit,
 ) {
-    val labels = mapOf(
-        "auto" to R.string.model_auto,
-        "zh" to R.string.model_chinese,
-        "en" to R.string.model_english,
-        "ja" to R.string.model_japanese,
+    LedgerSelect(
+        stringResource(label), policy,
+        mapOf(
+            "auto" to stringResource(R.string.model_auto),
+            "zh" to stringResource(R.string.model_chinese),
+            "en" to stringResource(R.string.model_english),
+            "ja" to stringResource(R.string.model_japanese),
+        ), enabled, selected,
     )
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Button(onClick = { expanded = true }, enabled = enabled) {
-            Text(stringResource(label, stringResource(labels.getValue(policy))))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            labels.forEach { (code, label) ->
-                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                    selected(code)
-                    expanded = false
-                })
-            }
-        }
-    }
 }
 
 private fun resultText(code: Int, operation: String? = null): Int = when (code) {

@@ -23,12 +23,13 @@ internal static class EndpointCatalog
         }
         catch (Exception failure)
         {
-            Report("Windows audio discovery failed", failure);
+            Report(UiText.Get("WindowsAudioDiscoveryFailed"), failure);
         }
         return (result, diagnostic);
 
         void ReadDirection(MMDeviceEnumerator devices, DataFlow flow, CaptureSource source)
         {
+            string label = UiText.Get(source == CaptureSource.Mic ? "Microphone" : "SystemAudio");
             string? defaultId = ReadOptionalText(() =>
             {
                 if (!devices.HasDefaultAudioEndpoint(flow, Role.Multimedia)) return null;
@@ -47,7 +48,7 @@ internal static class EndpointCatalog
                         using MMDevice device = endpoints[index];
                         string id = device.ID;
                         DeviceState state = device.State;
-                        string name = ReadOptionalText(() => device.FriendlyName) ?? $"{source} endpoint {index + 1}";
+                        string name = ReadOptionalText(() => device.FriendlyName) ?? UiText.Format("NumberedAudioDevice", label, index + 1);
                         string? format = null;
                         if (state == DeviceState.Active)
                         {
@@ -58,17 +59,17 @@ internal static class EndpointCatalog
                             });
                         }
                         result.Add(new CaptureEndpoint(id, name, source, state,
-                            StringComparer.Ordinal.Equals(defaultId, id), format ?? "Format unavailable"));
+                            StringComparer.Ordinal.Equals(defaultId, id), format ?? UiText.Get("FormatUnavailable")));
                     }
                     catch (Exception failure) when (IsEndpointReadFailure(failure))
                     {
-                        Report($"Could not read a {source} endpoint", failure);
+                        Report(UiText.Format("EndpointReadFailed", label), failure);
                     }
                 }
             }
             catch (Exception failure) when (IsEndpointReadFailure(failure))
             {
-                Report($"Could not list {source} endpoints", failure);
+                Report(UiText.Format("EndpointsListFailed", label), failure);
             }
         }
 
@@ -138,7 +139,7 @@ internal sealed class WasapiInput : ICaptureInput
         DataFlow requested = endpoint.Source == CaptureSource.Mic ? DataFlow.Capture : DataFlow.Render;
         if (device.State != DeviceState.Active || device.DataFlow != requested)
         {
-            throw new IOException("The selected endpoint is unavailable.");
+            throw new IOException(UiText.Get("TheSelectedEndpointIsUnavailable"));
         }
 
         client = device.AudioClient;

@@ -13,35 +13,38 @@ internal sealed class ServiceProfileWindow : Window
     internal ServiceProfileWindow(Window owner, ProviderPreset[] options, ServiceProfile? previous)
     {
         Owner = owner;
-        Title = previous is null ? "Add external service" : "Edit external service";
+        Title = previous is null ? UiText.Get("AddExternalService") : UiText.Get("EditExternalService");
         Width = 440;
         MaxHeight = SystemParameters.WorkArea.Height;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        LedgerUi.StyleWindow(this);
         var fields = new StackPanel { Margin = new Thickness(18) };
         Content = new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var name = new TextBox { MaxLength = 64, Text = previous?.Name ?? "" };
-        var providers = new ComboBox { ItemsSource = options, DisplayMemberPath = nameof(ProviderPreset.Name) };
+        var providers = new ComboBox { ItemsSource = options.Select(provider => provider.Id == "custom" ? provider with { Name = UiText.Get("CustomProvider") } : provider).ToArray(),
+            DisplayMemberPath = nameof(ProviderPreset.Name) };
         var address = new TextBox { MaxLength = 2048 };
         var key = new PasswordBox { MaxLength = 4096 };
-        var remember = new CheckBox { Content = "Save API key on this device", Margin = new Thickness(0, 8, 0, 0) };
-        SettingsWindow.Field(fields, "Service name", name);
-        SettingsWindow.Field(fields, "Provider", providers);
-        SettingsWindow.Field(fields, "Base URL", address);
-        var keyLabel = SettingsWindow.Field(fields, "API key", key);
+        var remember = new CheckBox { Content = UiText.Get("SaveApiKeyOnThisDevice"), Margin = new Thickness(0, 8, 0, 0) };
+        SettingsView.Field(fields, UiText.Get("ServiceName"), name);
+        SettingsView.Field(fields, UiText.Get("Provider"), providers);
+        SettingsView.Field(fields, UiText.Get("BaseUrl"), address);
+        var keyLabel = SettingsView.Field(fields, UiText.Get("ApiKey"), key);
         fields.Children.Add(remember);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         fields.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var save = new Button { Content = "Apply service", Padding = new Thickness(8, 5, 8, 5) };
+        var save = new Button { Content = UiText.Get("ApplyService"), Padding = new Thickness(8, 5, 8, 5) };
         actions.Children.Add(save);
         actions.Children.Add(new Button
         {
-            Content = "Cancel", IsCancel = true, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(8, 0, 0, 0),
+            Content = UiText.Get("Cancel"), IsCancel = true, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(8, 0, 0, 0),
         });
         fields.Children.Add(actions);
 
-        providers.SelectedItem = options.FirstOrDefault(item => item.Id == previous?.Provider) ?? options[0];
+        var providerChoices = (ProviderPreset[])providers.ItemsSource;
+        providers.SelectedItem = providerChoices.FirstOrDefault(item => item.Id == previous?.Provider) ?? providerChoices[0];
         SetAddress(initial: true);
         remember.IsChecked = previous?.ProtectedKey is not null;
 
@@ -75,7 +78,7 @@ internal sealed class ServiceProfileWindow : Window
             }
             catch (Exception error) when (ServiceKey.Failure(error))
             {
-                status.Text = "Could not protect the API key.";
+                status.Text = UiText.Get("CouldNotProtectTheApiKey");
             }
         };
         Closed += (_, _) => key.Clear();
@@ -99,7 +102,7 @@ internal sealed class ServiceProfileWindow : Window
         {
             bool savedKey = SameDestination() && previous?.ProtectedKey is not null;
             key.IsEnabled = remember.IsChecked == true;
-            keyLabel.Content = savedKey ? "API key (leave blank to keep saved key)" : "API key";
+            keyLabel.Content = savedKey ? UiText.Get("ApiKeyLeaveBlankToKeep") : UiText.Get("ApiKey");
             string typed = key.Password.Trim();
             save.IsEnabled = !string.IsNullOrWhiteSpace(name.Text) && !string.IsNullOrWhiteSpace(address.Text)
                 && (remember.IsChecked != true || (typed.Length == 0 ? savedKey : ServiceKey.Valid(typed)));

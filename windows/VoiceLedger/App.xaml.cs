@@ -21,6 +21,7 @@ public partial class App : Application
             Shutdown(SpeechWorker.Run(e.Args[1], e.Args.Length == 3 ? e.Args[2] : null));
             return;
         }
+        UiText.Initialize();
         base.OnStartup(e);
         MainWindow = new MainWindow();
         MainWindow.Show();

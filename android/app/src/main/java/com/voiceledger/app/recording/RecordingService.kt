@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import com.voiceledger.app.AppLanguage
 import com.voiceledger.app.MainActivity
 import com.voiceledger.app.R
 import com.voiceledger.app.core.AudioLibrary
@@ -223,6 +224,7 @@ class RecordingService : Service() {
     }
 
     private fun buildNotification(origin: Long, paused: Boolean = false): Notification {
+        val strings = AppLanguage.localizedContext(this)
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -235,14 +237,14 @@ class RecordingService : Service() {
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle(getString(if (paused) R.string.recording_paused else R.string.recording_notification))
+            .setContentTitle(strings.getString(if (paused) R.string.recording_paused else R.string.recording_notification))
             .setContentIntent(open)
             .setOngoing(true)
             .setDeleteIntent(stop)
             .addAction(
                 Notification.Action.Builder(
                     Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
-                    getString(R.string.stop_recording), stop,
+                    strings.getString(R.string.stop_recording), stop,
                 ).build(),
             )
             .apply {
