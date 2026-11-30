@@ -786,9 +786,7 @@ impl Request {
             .unwrap_or_default();
         let job = session
             .as_ref()
-            .map(|item| {
-                transcript::job_status(recordings, &item.id, worker_active(&self.profiles))
-            })
+            .map(|item| transcript::job_status(recordings, &item.id, worker_active(&self.profiles)))
             .transpose()?
             .flatten();
         let has_translation_source = session
