@@ -1,4 +1,16 @@
 <resources>
+    <string name="session_audio_only">Audio saved</string>
+    <string name="note_segment_metadata">%1$s · %2$s</string>
+    <string name="session_search_action">Search</string>
+    <string name="session_clear_search">Clear search</string>
+    <string name="session_has_transcript">Transcript saved</string>
+    <plurals name="session_audio_missing">
+        <item quantity="one">%d missing audio segment</item>
+        <item quantity="other">%d missing audio segments</item>
+    </plurals>
+    <string name="note_actions">Note actions</string>
+    <string name="hide_note_actions">Hide note actions</string>
+    <string name="note_edit_segment">Edit segment</string>
     <string name="session_note">Session note</string>
     <string name="note_open_saved">Open recording note</string>
     <string name="note_refresh">Refresh note</string>
@@ -115,7 +127,7 @@
     <string name="speech_failed">Local speech task stopped.</string>
     <string name="speech_battery_pressure">Battery pressure</string>
     <string name="latest_saved_session">Latest saved session · %1$s</string>
-    <string name="transcription_language">Language · %1$s</string>
+    <string name="transcription_language">Language</string>
     <string name="model_auto">Auto</string>
     <string name="model_chinese">Chinese</string>
     <string name="model_english">English</string>
@@ -168,7 +180,7 @@
     <string name="sync_machine">Machine</string>
     <string name="sync_revision_author">%1$s · %2$s</string>
     <string name="live_transcription">Live transcription</string>
-    <string name="live_model">Transcription model · %1$s</string>
+    <string name="live_model">Transcription model</string>
     <string name="live_whisper">Whisper Tiny multilingual</string>
     <string name="live_sensevoice">SenseVoice Small (ONNX)</string>
     <string name="live_sensevoice_gguf">SenseVoice Small (GGUF Q8_0)</string>

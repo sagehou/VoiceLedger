@@ -3,6 +3,7 @@ mod jobs;
 mod library;
 mod live;
 mod pipeline;
+mod preferences;
 mod remote;
 mod summary;
 mod sync_data;
@@ -121,6 +122,10 @@ pub struct Request {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Action {
+    Preferences,
+    SavePreferences {
+        preferences: preferences::Preferences,
+    },
     LiveModel {
         model_id: Option<String>,
     },
@@ -205,7 +210,8 @@ impl Request {
     pub fn read_only(&self) -> bool {
         matches!(
             self.action,
-            Action::LiveModel { .. }
+            Action::Preferences
+                | Action::LiveModel { .. }
                 | Action::LiveTranscript { .. }
                 | Action::Inspect { .. }
                 | Action::History { .. }
@@ -232,6 +238,14 @@ impl Request {
         }
         if let Action::LiveModel { model_id } = &self.action {
             return live::model_status(&self.profiles, &self.adapters, model_id.as_deref());
+        }
+        match &self.action {
+            Action::Preferences => return preferences::read(&self.profiles),
+            Action::SavePreferences { preferences } => {
+                check_cancel(cancelled)?;
+                return preferences::save(&self.profiles, preferences);
+            }
+            _ => {}
         }
         let reader = audio_reader(&self.recordings)?;
         match &self.action {
@@ -560,7 +574,9 @@ impl Request {
             action => action,
         };
         let id = match &action {
-            Action::LiveModel { .. }
+            Action::Preferences
+            | Action::SavePreferences { .. }
+            | Action::LiveModel { .. }
             | Action::LiveTranscript { .. }
             | Action::TranscribeLive { .. }
             | Action::TranscribeExternal(_)

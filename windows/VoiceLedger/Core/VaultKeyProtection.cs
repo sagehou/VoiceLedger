@@ -146,7 +146,7 @@ internal static class VaultKeyProtection
 
     private static byte[] WithDpapi(byte[] bytes, bool protecting)
     {
-        if (bytes.Length is < 1 or > 4096) throw new ArgumentException("Invalid vault key length.");
+        if (bytes.Length is < 1 or > 8192) throw new ArgumentException("Invalid protected data length.");
         var input = new DataBlob { Size = bytes.Length, Pointer = Marshal.AllocHGlobal(bytes.Length) };
         DataBlob output = default;
         try
@@ -156,7 +156,7 @@ internal static class VaultKeyProtection
                 ? CryptProtectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, UiForbidden, out output)
                 : CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, UiForbidden, out output);
             if (!success) throw new Win32Exception(Marshal.GetLastWin32Error());
-            if (output.Size is < 1 or > 4096) throw new InvalidOperationException("Invalid wrapped key length.");
+            if (output.Size is < 1 or > 8192) throw new InvalidOperationException("Invalid protected data length.");
             var result = new byte[output.Size];
             Marshal.Copy(output.Pointer, result, 0, result.Length);
             return result;

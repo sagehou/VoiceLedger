@@ -16,6 +16,7 @@ All thresholds are provisional until measured. Record device model, OS/build, AB
 - Shared Rust core builds for Windows x64 and Android arm64; FFI smoke tests run from C# and Kotlin.
 - If Rust vertical slice fails, document exact blocker and compare alternatives before changing the shared-core decision.
 - Dependency versions and lockfiles committed.
+- Save and reopen app settings on both clients. Verify recording defaults, independent external model defaults, reusable service addresses, and protected API key reuse and removal. Verify that a changed service address cannot open the previous key and that external inference still begins on the send action.
 
 ## Gate G1 — Recording durability (tiered)
 Windows:

@@ -49,7 +49,7 @@ Requirements:
 
 ## 5. Transcription
 - Languages: Chinese, English, Japanese; mixed-language accuracy is measured separately.
-- Provide session language policy: Auto or explicit language selection.
+- Provide session language policy: Auto or explicit language selection. Settings save the default language, live transcription and translation choices across restarts. Windows also saves source and endpoint defaults. Android saves the local live model default.
 - Model output includes utterance ID, track, start/end time, language, confidence where available, model/runtime version, and revision.
 - Partial text is ephemeral and replaceable; do not sync or export partial by default.
 - Each selected final revision persists in the session note. The note shows the complete saved transcript in chronological pages, with source track and time. Audio persistence uses its own pending, committed and missing states.
@@ -93,7 +93,7 @@ Requirements:
 A saved session opens to its summary and transcript. Users can open their note from the recording screen after Stop or return from Sessions after restart. Playback, track selection, transcript edits and translations use the same saved session.
 
 - **Summary** is an editable part of the note. Users can write one locally or explicitly generate one with OpenAI, Groq, SiliconFlow or a custom OpenAI-compatible Base URL.
-- The send dialog displays the service and discloses that saved transcript text is sent. Generation uses all selected final and manual transcript revisions in order, with bounded batches for long input. The provider receives the text for key points, decisions and action items.
+- Users can save a named external service, optionally store its API key with OS protection, and choose separate default models for transcription and summaries. The send dialog displays the service and discloses that saved transcript text is sent. Generation uses all selected final and manual transcript revisions in order, with bounded batches for long input. The provider receives the text for key points, decisions and action items.
 - The summary records the transcript revision fingerprint. A changed transcript marks the summary outdated. Regeneration keeps a manual summary selected and makes the new result available as a draft for review.
 - History sorted by creation time; show duration, device, tracks, transcript status, sync status, and audio availability.
 - Search local titles, final text, manual edits, confirmed names. Pending AI content is clearly excluded.

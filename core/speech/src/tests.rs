@@ -321,6 +321,80 @@ fn external_transcription_sends_one_saved_track_and_keeps_manual_text_selected()
 }
 
 #[test]
+fn preferences_round_trip_and_protect_the_latest_settings_revision() {
+    use serde_json::{Value, json};
+
+    let root = Directory::new();
+    let run = |action| {
+        let value = json!({"action":action,"recordings":root.0.join("recordings"),"profiles":root.0,"adapters":root.0});
+        Request::decode(&serde_json::to_vec(&value).unwrap())
+            .unwrap()
+            .run(&|| false, &|| None, |_| {})
+    };
+    let read =
+        || serde_json::from_slice::<Value>(&run(json!({"op":"preferences"})).unwrap()).unwrap();
+    let save =
+        |preferences: &Value| run(json!({"op":"save_preferences","preferences":preferences}));
+    let initial = read();
+    assert_eq!(initial["preferences"]["recording"]["language"], "auto");
+    assert_eq!(
+        initial["preferences"]["recording"]["live_transcription"],
+        false
+    );
+    assert!(initial["preferences"]["transcription"].is_null());
+    assert!(initial["preferences"]["summary"].is_null());
+    assert!(!root.0.join("preferences.v1.json").exists());
+
+    let mut draft = initial["preferences"].clone();
+    draft["recording"] = json!({
+        "source_mode":"both","microphone_id":"synthetic microphone","system_id":"synthetic speakers",
+        "language":"ja","live_transcription":true,"live_translation":true,
+        "live_model_id":"sensevoice-small-int8"
+    });
+    draft["services"] = json!([
+        {"id":id(11),"name":"Audio service","provider":"custom","base_url":"https://audio.example/v1","protected_key":"AQID"},
+        {"id":id(12),"name":"Text service","provider":"custom","base_url":"http://127.0.0.1:9000/v1"}
+    ]);
+    draft["transcription"] = json!({"service_id":id(11),"model_id":"audio-model"});
+    draft["summary"] = json!({"service_id":id(12),"model_id":"summary-model"});
+    save(&draft).unwrap();
+    let stored = read()["preferences"].clone();
+    assert_eq!(stored["revision"], 1);
+    assert_eq!(stored["recording"], draft["recording"]);
+    assert_eq!(stored["services"][0]["protected_key"], "AQID");
+    assert_eq!(stored["transcription"], draft["transcription"]);
+    assert_eq!(stored["summary"], draft["summary"]);
+    assert!(matches!(save(&draft), Err(Error::RevisionConflict)));
+
+    let mut invalid = stored.clone();
+    invalid["services"][1]["base_url"] = json!("http://text.example/v1");
+    assert!(matches!(save(&invalid), Err(Error::ExternalConfiguration)));
+    invalid = stored.clone();
+    invalid["summary"]["service_id"] = json!(id(13));
+    assert!(matches!(save(&invalid), Err(Error::ExternalConfiguration)));
+    assert_eq!(read()["preferences"], stored);
+
+    let mut updated = stored;
+    updated["summary"]["service_id"] = json!(id(11));
+    updated["services"].as_array_mut().unwrap().pop();
+    save(&updated).unwrap();
+    let result = read();
+    assert_eq!(result["preferences"]["revision"], 2);
+    assert_eq!(
+        result["preferences"]["transcription"]["model_id"],
+        "audio-model"
+    );
+    assert_eq!(
+        result["preferences"]["summary"]["model_id"],
+        "summary-model"
+    );
+    assert_eq!(
+        result["preferences"]["summary"]["service_id"],
+        json!(id(11))
+    );
+}
+
+#[test]
 fn session_note_pages_and_summary_cover_the_saved_transcript() {
     use std::io::{BufRead, BufReader, Read, Write};
     use std::net::TcpListener;

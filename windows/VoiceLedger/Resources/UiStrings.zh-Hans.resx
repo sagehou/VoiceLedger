@@ -1,0 +1,1158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AccessKey" xml:space="preserve">
+    <value>访问密钥</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>账号</value>
+  </data>
+  <data name="AddChineseTranslation" xml:space="preserve">
+    <value>添加简体中文译文</value>
+  </data>
+  <data name="AddExternalService" xml:space="preserve">
+    <value>添加外部服务</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>添加服务</value>
+  </data>
+  <data name="AllTracks" xml:space="preserve">
+    <value>所有音轨</value>
+  </data>
+  <data name="AnotherLocalSpeechTaskIsRunning" xml:space="preserve">
+    <value>另一个本地语音任务正在运行。</value>
+  </data>
+  <data name="AnotherSpeechTaskIsRunning" xml:space="preserve">
+    <value>另一个语音任务正在运行。</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>API 密钥</value>
+  </data>
+  <data name="ApiKeyLeaveBlankToKeep" xml:space="preserve">
+    <value>API 密钥（留空则保留现有密钥）</value>
+  </data>
+  <data name="ApiKeyOptional" xml:space="preserve">
+    <value>API 密钥（选填）</value>
+  </data>
+  <data name="ApiKeyUsesSavedKeyIf" xml:space="preserve">
+    <value>API 密钥（留空则使用已保存的密钥）</value>
+  </data>
+  <data name="ApplyService" xml:space="preserve">
+    <value>应用服务配置</value>
+  </data>
+  <data name="AudioAndPlayback" xml:space="preserve">
+    <value>音频与播放</value>
+  </data>
+  <data name="AudioEndpointsCouldNotBeListed" xml:space="preserve">
+    <value>无法列出音频设备。请刷新设备列表后重试。</value>
+  </data>
+  <data name="AudioLanguage" xml:space="preserve">
+    <value>音频语言</value>
+  </data>
+  <data name="AudioSendDisclosure" xml:space="preserve">
+    <value>所选音轨的音频将发送到所选服务。请查看服务的数据处理和计费条款。</value>
+  </data>
+  <data name="AudioSource" xml:space="preserve">
+    <value>音频源</value>
+  </data>
+  <data name="AudioSourceFailed" xml:space="preserve">
+    <value>音频源发生故障</value>
+  </data>
+  <data name="AvailableStorageUnknown" xml:space="preserve">
+    <value>剩余存储空间未知</value>
+  </data>
+  <data name="BackToSessions" xml:space="preserve">
+    <value>返回会话</value>
+  </data>
+  <data name="BaseUrl" xml:space="preserve">
+    <value>基础 URL</value>
+  </data>
+  <data name="BatteryPressure" xml:space="preserve">
+    <value>电量不足</value>
+  </data>
+  <data name="BenchmarkPending" xml:space="preserve">
+    <value>待测评 · {0}</value>
+  </data>
+  <data name="Bucket" xml:space="preserve">
+    <value>存储桶</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="CaptureDisconnected" xml:space="preserve">
+    <value>已断开</value>
+  </data>
+  <data name="CaptureEnded" xml:space="preserve">
+    <value>录音已结束。{0}</value>
+  </data>
+  <data name="CaptureEndedWithGaps" xml:space="preserve">
+    <value>录音已结束，部分音频缺失。{0}</value>
+  </data>
+  <data name="CaptureGapCount" xml:space="preserve">
+    <value>{0} 处音频缺失</value>
+  </data>
+  <data name="CaptureRecoveryReport" xml:space="preserve">
+    <value>恢复用时 {0} ms · 中断 {1} 个会话 · 恢复 {2} 段 · {3} 段不可用 · 已知末尾丢失 {4:F1} ms · 隔离 {5} 个文件</value>
+  </data>
+  <data name="CapturesTheSelectedWindowsRenderEndpoint" xml:space="preserve">
+    <value>录制所选 Windows 输出设备的系统混合音频。</value>
+  </data>
+  <data name="CheckAudioSource" xml:space="preserve">
+    <value>检查音频源</value>
+  </data>
+  <data name="CheckProvider" xml:space="preserve">
+    <value>检查服务</value>
+  </data>
+  <data name="CheckTheEndpointAndRequiredAccount" xml:space="preserve">
+    <value>请检查端点及必填的账户信息。</value>
+  </data>
+  <data name="CheckTheExternalServiceAddressModel" xml:space="preserve">
+    <value>请检查外部服务地址、模型和 API 密钥。</value>
+  </data>
+  <data name="CheckTheServiceAddressesAndDefault" xml:space="preserve">
+    <value>请检查服务地址和默认模型 ID。</value>
+  </data>
+  <data name="CheckingLocalVaultKey" xml:space="preserve">
+    <value>正在检查本机保管库密钥…</value>
+  </data>
+  <data name="CheckingProvider" xml:space="preserve">
+    <value>正在检查服务…</value>
+  </data>
+  <data name="ChooseTranscriptionModel" xml:space="preserve">
+    <value>选择转写模型</value>
+  </data>
+  <data name="ChooseWhenSending" xml:space="preserve">
+    <value>发送时选择</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>清除搜索</value>
+  </data>
+  <data name="CompatibilityUnconfirmed" xml:space="preserve">
+    <value>兼容性未确认</value>
+  </data>
+  <data name="CompatibleCandidate" xml:space="preserve">
+    <value>兼容候选模型</value>
+  </data>
+  <data name="ContinueInBackground" xml:space="preserve">
+    <value>在后台继续录音</value>
+  </data>
+  <data name="CouldNotCheckTheTranscriptionModel" xml:space="preserve">
+    <value>无法检查转写模型。</value>
+  </data>
+  <data name="CouldNotConnectToTheExternal" xml:space="preserve">
+    <value>无法连接外部服务。</value>
+  </data>
+  <data name="CouldNotLoadSettings" xml:space="preserve">
+    <value>无法读取设置。</value>
+  </data>
+  <data name="CouldNotLoadTheSavedTranscript" xml:space="preserve">
+    <value>无法读取这页转写。</value>
+  </data>
+  <data name="CouldNotPlayTheSavedTrack" xml:space="preserve">
+    <value>无法播放已保存的音轨。</value>
+  </data>
+  <data name="CouldNotProtectTheApiKey" xml:space="preserve">
+    <value>无法保护 API 密钥。</value>
+  </data>
+  <data name="CouldNotReadOrSaveThe" xml:space="preserve">
+    <value>无法读取或保存本地转写。</value>
+  </data>
+  <data name="CouldNotRefreshTheSavedNote" xml:space="preserve">
+    <value>无法刷新已保存的笔记。</value>
+  </data>
+  <data name="CouldNotSaveSettings" xml:space="preserve">
+    <value>无法保存设置。</value>
+  </data>
+  <data name="CouldNotSaveTheSummary" xml:space="preserve">
+    <value>无法保存总结。</value>
+  </data>
+  <data name="CreateSummary" xml:space="preserve">
+    <value>创建总结…</value>
+  </data>
+  <data name="CreateVaultKey" xml:space="preserve">
+    <value>创建保管库密钥</value>
+  </data>
+  <data name="CustomProvider" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="DefaultDeviceSuffix" xml:space="preserve">
+    <value>（默认）</value>
+  </data>
+  <data name="DefaultModels" xml:space="preserve">
+    <value>默认模型</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="DeviceActive" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="DeviceCannotLoadWhisperSafelyCheck" xml:space="preserve">
+    <value>设备无法安全加载 Whisper。请检查「本地模型」。</value>
+  </data>
+  <data name="DeviceCapabilitiesUnavailable" xml:space="preserve">
+    <value>无法获取设备能力</value>
+  </data>
+  <data name="DeviceDisabled" xml:space="preserve">
+    <value>已禁用</value>
+  </data>
+  <data name="DeviceNotPresent" xml:space="preserve">
+    <value>设备不存在</value>
+  </data>
+  <data name="DeviceUnavailable" xml:space="preserve">
+    <value>不可用</value>
+  </data>
+  <data name="DeviceUnavailableLabel" xml:space="preserve">
+    <value>{0}（不可用）</value>
+  </data>
+  <data name="DeviceUnplugged" xml:space="preserve">
+    <value>未连接</value>
+  </data>
+  <data name="DownloadAndVerify" xml:space="preserve">
+    <value>下载并校验</value>
+  </data>
+  <data name="DownloadInterruptedRetryToResume" xml:space="preserve">
+    <value>下载中断。重试即可继续。</value>
+  </data>
+  <data name="DownloadTheModelFirst" xml:space="preserve">
+    <value>请先下载模型。</value>
+  </data>
+  <data name="DownloadingAndVerifyingModel" xml:space="preserve">
+    <value>正在下载并校验模型…</value>
+  </data>
+  <data name="EditAndReview" xml:space="preserve">
+    <value>编辑与审核</value>
+  </data>
+  <data name="EditExternalService" xml:space="preserve">
+    <value>编辑外部服务</value>
+  </data>
+  <data name="EditService" xml:space="preserve">
+    <value>编辑服务</value>
+  </data>
+  <data name="EditSpeakerName" xml:space="preserve">
+    <value>编辑说话人姓名</value>
+  </data>
+  <data name="EditSummary" xml:space="preserve">
+    <value>编辑总结</value>
+  </data>
+  <data name="EditTranscript" xml:space="preserve">
+    <value>编辑转写</value>
+  </data>
+  <data name="EditTranslation" xml:space="preserve">
+    <value>编辑译文</value>
+  </data>
+  <data name="EndpointDisconnected" xml:space="preserve">
+    <value>音频设备已断开</value>
+  </data>
+  <data name="EndpointFormatChanged" xml:space="preserve">
+    <value>音频格式已更改</value>
+  </data>
+  <data name="EndpointPcmFormatUnsupported" xml:space="preserve">
+    <value>不支持设备的 PCM 格式</value>
+  </data>
+  <data name="EndpointReadFailed" xml:space="preserve">
+    <value>无法读取{0}设备</value>
+  </data>
+  <data name="EndpointsListFailed" xml:space="preserve">
+    <value>无法列出{0}设备</value>
+  </data>
+  <data name="EnterAValidSessionTimeIn" xml:space="preserve">
+    <value>请输入有效的会话时间，单位为秒。</value>
+  </data>
+  <data name="EnterAValidStartTimeIn" xml:space="preserve">
+    <value>请输入有效的开始时间，单位为秒。</value>
+  </data>
+  <data name="EnterUpdatedRecoveryKey" xml:space="preserve">
+    <value>输入更新后的恢复密钥</value>
+  </data>
+  <data name="EstimatedPeakRam" xml:space="preserve">
+    <value>预计峰值内存 {0}</value>
+  </data>
+  <data name="ExportCreatesAnUnencryptedFile" xml:space="preserve">
+    <value>导出文件将以未加密的形式保存。</value>
+  </data>
+  <data name="ExportNote" xml:space="preserve">
+    <value>导出笔记</value>
+  </data>
+  <data name="ExportTrackAudio" xml:space="preserve">
+    <value>导出音轨</value>
+  </data>
+  <data name="ExternalServices" xml:space="preserve">
+    <value>外部服务</value>
+  </data>
+  <data name="ExternalTranscription" xml:space="preserve">
+    <value>外部转写</value>
+  </data>
+  <data name="ExternalTranscriptionComplete" xml:space="preserve">
+    <value>外部转写完成。</value>
+  </data>
+  <data name="ExternalTranscriptionPausedSendAgainTo" xml:space="preserve">
+    <value>外部转写已暂停。再次发送可从已保存的进度继续。</value>
+  </data>
+  <data name="ExternalTranscriptionStopped" xml:space="preserve">
+    <value>外部转写已停止。</value>
+  </data>
+  <data name="FinishingTranscriptionRefreshTheNoteTo" xml:space="preserve">
+    <value>转写即将完成。刷新笔记即可查看最新内容。</value>
+  </data>
+  <data name="FollowSystem" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="FormatUnavailable" xml:space="preserve">
+    <value>无法获取格式</value>
+  </data>
+  <data name="Free64MibOnTheRecording" xml:space="preserve">
+    <value>请在录音所在磁盘上释放至少 64 MiB 空间。</value>
+  </data>
+  <data name="Gap" xml:space="preserve">
+    <value>音频缺失</value>
+  </data>
+  <data name="GenerateANewDraftFromThe" xml:space="preserve">
+    <value>请根据更新后的转写生成新草稿。</value>
+  </data>
+  <data name="GenerateSummary" xml:space="preserve">
+    <value>生成总结</value>
+  </data>
+  <data name="GenerateWithExternalModel" xml:space="preserve">
+    <value>用外部模型生成…</value>
+  </data>
+  <data name="GeneratingSummary" xml:space="preserve">
+    <value>正在生成总结…</value>
+  </data>
+  <data name="HttpsEndpoint" xml:space="preserve">
+    <value>HTTPS 端点</value>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>空闲</value>
+  </data>
+  <data name="ImportRecoveryKey" xml:space="preserve">
+    <value>导入恢复密钥</value>
+  </data>
+  <data name="IncompatibleDevice" xml:space="preserve">
+    <value>设备不兼容</value>
+  </data>
+  <data name="InstallWhisperTinyMultilingualInModels" xml:space="preserve">
+    <value>请在「本地模型」中安装 Whisper Tiny 多语言模型。</value>
+  </data>
+  <data name="InsufficientAvailableRam" xml:space="preserve">
+    <value>可用内存不足</value>
+  </data>
+  <data name="InsufficientStorage" xml:space="preserve">
+    <value>存储空间不足</value>
+  </data>
+  <data name="InterfaceLanguage" xml:space="preserve">
+    <value>界面语言</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>已中断</value>
+  </data>
+  <data name="JoinUpdatedVault" xml:space="preserve">
+    <value>加入更新后的保管库</value>
+  </data>
+  <data name="LanguageAccessKey" xml:space="preserve">
+    <value>语言(_L)</value>
+  </data>
+  <data name="ListeningForSpeech" xml:space="preserve">
+    <value>正在监听语音…</value>
+  </data>
+  <data name="LiveTranscript" xml:space="preserve">
+    <value>实时转写</value>
+  </data>
+  <data name="LiveTranscription" xml:space="preserve">
+    <value>实时转写</value>
+  </data>
+  <data name="LiveTranscriptionActive" xml:space="preserve">
+    <value>正在实时转写。</value>
+  </data>
+  <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
+    <value>实时转写已就绪，将用于下一次录音。</value>
+  </data>
+  <data name="LiveTranslation" xml:space="preserve">
+    <value>简体中文 · {0}</value>
+  </data>
+  <data name="LoadingModels" xml:space="preserve">
+    <value>正在加载模型…</value>
+  </data>
+  <data name="LoadingSavedTranscript" xml:space="preserve">
+    <value>正在读取转写…</value>
+  </data>
+  <data name="LoadingSessions" xml:space="preserve">
+    <value>正在加载会话…</value>
+  </data>
+  <data name="LoadingWhisperTinyMultilingual" xml:space="preserve">
+    <value>正在加载 Whisper Tiny 多语言模型…</value>
+  </data>
+  <data name="LocalModels" xml:space="preserve">
+    <value>本地模型</value>
+  </data>
+  <data name="LocalRuntimeUnavailable" xml:space="preserve">
+    <value>本地运行时不可用</value>
+  </data>
+  <data name="LocalSpeechTaskStopped" xml:space="preserve">
+    <value>本地语音任务已停止。</value>
+  </data>
+  <data name="LocalSpeechWorkerUnavailableRetryIn" xml:space="preserve">
+    <value>本地转写进程不可用。请在会话页重试。</value>
+  </data>
+  <data name="LocalTaskPausedResumeFromSaved" xml:space="preserve">
+    <value>本地任务已暂停，可从已保存的进度继续。</value>
+  </data>
+  <data name="LowMemory" xml:space="preserve">
+    <value>内存不足</value>
+  </data>
+  <data name="Machine" xml:space="preserve">
+    <value>机器生成</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>手动</value>
+  </data>
+  <data name="MergedRevisionSaved" xml:space="preserve">
+    <value>已保存合并后的修订。</value>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>麦克风</value>
+  </data>
+  <data name="MicrophoneAccessKey" xml:space="preserve">
+    <value>麦克风(_M)</value>
+  </data>
+  <data name="MicrophoneAndSystemAudio" xml:space="preserve">
+    <value>麦克风和系统音频</value>
+  </data>
+  <data name="MissingSegmentCount" xml:space="preserve">
+    <value>缺失 {0} 个片段</value>
+  </data>
+  <data name="ModelCatalogUnavailableRecordingOnly" xml:space="preserve">
+    <value>模型目录不可用，目前只能录音。</value>
+  </data>
+  <data name="ModelChecksumFailed" xml:space="preserve">
+    <value>模型校验失败。</value>
+  </data>
+  <data name="ModelDownloadDetails" xml:space="preserve">
+    <value>语言 {0} · 下载大小 {1}</value>
+  </data>
+  <data name="ModelId" xml:space="preserve">
+    <value>模型 ID</value>
+  </data>
+  <data name="ModelVerified" xml:space="preserve">
+    <value>模型已通过校验。</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>下一页</value>
+  </data>
+  <data name="NoActiveAudioEndpointsFound" xml:space="preserve">
+    <value>没有可用的音频设备。</value>
+  </data>
+  <data name="NoAudioSaved" xml:space="preserve">
+    <value>没有已保存的音频。</value>
+  </data>
+  <data name="NoAudioSegmentsWereSaved" xml:space="preserve">
+    <value>未保存任何音频片段。</value>
+  </data>
+  <data name="NoCommittedAudioForTranscription" xml:space="preserve">
+    <value>没有可转写的已保存音频。</value>
+  </data>
+  <data name="NoCommittedAudioIsAvailableIn" xml:space="preserve">
+    <value>此会话暂无已保存的音频。</value>
+  </data>
+  <data name="NoMatchingSessions" xml:space="preserve">
+    <value>没有匹配的会话。</value>
+  </data>
+  <data name="NoSavedAudioAtThatTime" xml:space="preserve">
+    <value>所选时刻没有已保存的音频。</value>
+  </data>
+  <data name="NoSavedServices" xml:space="preserve">
+    <value>暂无已保存的服务。</value>
+  </data>
+  <data name="NoSavedSessions" xml:space="preserve">
+    <value>暂无已保存的会话。</value>
+  </data>
+  <data name="NoSavedTranscriptIsAvailable" xml:space="preserve">
+    <value>暂无已保存的转写。</value>
+  </data>
+  <data name="NoSavedTranscriptOnThisTrack" xml:space="preserve">
+    <value>此音轨暂无已保存的转写。</value>
+  </data>
+  <data name="NoSummaryYet" xml:space="preserve">
+    <value>暂无总结。</value>
+  </data>
+  <data name="NoTranscript" xml:space="preserve">
+    <value>暂无转写</value>
+  </data>
+  <data name="NoVaultKeyOnThisDevice" xml:space="preserve">
+    <value>本机暂无保管库密钥。</value>
+  </data>
+  <data name="NoteActions" xml:space="preserve">
+    <value>笔记操作</value>
+  </data>
+  <data name="NoteExportFailed" xml:space="preserve">
+    <value>无法导出笔记。</value>
+  </data>
+  <data name="NoteExported" xml:space="preserve">
+    <value>已导出笔记。</value>
+  </data>
+  <data name="NoteFileFilter" xml:space="preserve">
+    <value>纯文本 (*.txt)|*.txt|Markdown (*.md)|*.md|JSON (*.json)|*.json</value>
+  </data>
+  <data name="NumberedAudioDevice" xml:space="preserve">
+    <value>{0}设备 {1}</value>
+  </data>
+  <data name="OneTimeProvider" xml:space="preserve">
+    <value>{0}（仅本次）</value>
+  </data>
+  <data name="OpenRecordingFolder" xml:space="preserve">
+    <value>打开录音文件夹</value>
+  </data>
+  <data name="OpenRecordingFolderFailed" xml:space="preserve">
+    <value>无法打开录音文件夹。</value>
+  </data>
+  <data name="OpenRecordingNote" xml:space="preserve">
+    <value>打开录音笔记</value>
+  </data>
+  <data name="OtherVaultDevices" xml:space="preserve">
+    <value>保管库中的其他设备</value>
+  </data>
+  <data name="PartialCaption" xml:space="preserve">
+    <value>{0} · {1} · 临时结果</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="PeakRamEstimateUnavailable" xml:space="preserve">
+    <value>暂无峰值内存估算</value>
+  </data>
+  <data name="PeakRamOrMemoryBudgetUnknown" xml:space="preserve">
+    <value>峰值内存或可用内存上限未知</value>
+  </data>
+  <data name="PendingAudio" xml:space="preserve">
+    <value>待保存的音频</value>
+  </data>
+  <data name="PlayFromTime" xml:space="preserve">
+    <value>从指定时间播放</value>
+  </data>
+  <data name="PlayTrack" xml:space="preserve">
+    <value>播放音轨</value>
+  </data>
+  <data name="PlaybackEnded" xml:space="preserve">
+    <value>播放结束。</value>
+  </data>
+  <data name="PlayingSavedAudio" xml:space="preserve">
+    <value>正在播放已保存的音频</value>
+  </data>
+  <data name="PlayingSavedAudioStatus" xml:space="preserve">
+    <value>正在播放已保存的音频。</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>正在准备</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>上一页</value>
+  </data>
+  <data name="Provider" xml:space="preserve">
+    <value>供应商</value>
+  </data>
+  <data name="ProviderCheckPassed" xml:space="preserve">
+    <value>服务检查通过。</value>
+  </data>
+  <data name="ProviderCheckUnavailable" xml:space="preserve">
+    <value>无法检查服务。</value>
+  </data>
+  <data name="ProviderConnectionFailed" xml:space="preserve">
+    <value>无法连接服务。请检查网络后重试。</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>就绪</value>
+  </data>
+  <data name="ReconnectEndpoint" xml:space="preserve">
+    <value>重新连接设备</value>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>录音</value>
+  </data>
+  <data name="RecordingCouldNotBePaused" xml:space="preserve">
+    <value>无法暂停录音。</value>
+  </data>
+  <data name="RecordingCouldNotFinishCleanly" xml:space="preserve">
+    <value>录音未能正常结束。</value>
+  </data>
+  <data name="RecordingCouldNotResume" xml:space="preserve">
+    <value>无法继续录音。</value>
+  </data>
+  <data name="RecordingCouldNotStartCheckThe" xml:space="preserve">
+    <value>无法开始录音。请检查所选设备、麦克风权限和存储空间。</value>
+  </data>
+  <data name="RecordingDefaults" xml:space="preserve">
+    <value>录音默认值</value>
+  </data>
+  <data name="RecordingDeviceUnavailable" xml:space="preserve">
+    <value>已保存的录音设备不可用。请选择其他设备。</value>
+  </data>
+  <data name="RecordingEndedWithoutRecognizedSpeech" xml:space="preserve">
+    <value>录音已结束，未识别到语音。</value>
+  </data>
+  <data name="RecordingIsActive" xml:space="preserve">
+    <value>正在录音</value>
+  </data>
+  <data name="RecordingLibraryAlreadyOpen" xml:space="preserve">
+    <value>录音库已在另一个 VoiceLedger 窗口中打开。</value>
+  </data>
+  <data name="RecordingMetadataCouldNotBeSaved" xml:space="preserve">
+    <value>无法保存录音信息。请检查剩余存储空间。</value>
+  </data>
+  <data name="RecordingPausedReconnectASelectedEndpoint" xml:space="preserve">
+    <value>录音已暂停。请重新连接所选设备，或停止录音。</value>
+  </data>
+  <data name="RecordingRecoveryFailed" xml:space="preserve">
+    <value>无法恢复录音库。请检查剩余存储空间。</value>
+  </data>
+  <data name="RecordingStateCouldNotBeRefreshed" xml:space="preserve">
+    <value>无法刷新录音状态。</value>
+  </data>
+  <data name="RecoveryKey" xml:space="preserve">
+    <value>恢复密钥</value>
+  </data>
+  <data name="RefreshDevices" xml:space="preserve">
+    <value>刷新设备</value>
+  </data>
+  <data name="RefreshNote" xml:space="preserve">
+    <value>刷新笔记</value>
+  </data>
+  <data name="Region" xml:space="preserve">
+    <value>区域</value>
+  </data>
+  <data name="ReloadTranscript" xml:space="preserve">
+    <value>重新加载转写</value>
+  </data>
+  <data name="RemovalCreatesANewVaultKey" xml:space="preserve">
+    <value>移除设备会生成新的保管库密钥。请将新密钥分享给受信任的设备。此前复制的数据仍会留在相应设备。</value>
+  </data>
+  <data name="RemoveDevice" xml:space="preserve">
+    <value>移除设备</value>
+  </data>
+  <data name="RemoveSelectedDevice" xml:space="preserve">
+    <value>移除所选设备</value>
+  </data>
+  <data name="RemoveService" xml:space="preserve">
+    <value>移除服务</value>
+  </data>
+  <data name="RemovingDevice" xml:space="preserve">
+    <value>正在移除设备…</value>
+  </data>
+  <data name="RenameSession" xml:space="preserve">
+    <value>重命名会话</value>
+  </data>
+  <data name="ResolveConflict" xml:space="preserve">
+    <value>解决冲突</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>继续</value>
+  </data>
+  <data name="ResumeDeviceRemoval" xml:space="preserve">
+    <value>继续移除设备</value>
+  </data>
+  <data name="ReturnToRecording" xml:space="preserve">
+    <value>返回录音</value>
+  </data>
+  <data name="ReviewConflictingRevisions" xml:space="preserve">
+    <value>审核冲突的修订</value>
+  </data>
+  <data name="ReviewExternalDraft" xml:space="preserve">
+    <value>审核外部转写草稿</value>
+  </data>
+  <data name="ReviewGeneratedDraft" xml:space="preserve">
+    <value>审核生成的草稿</value>
+  </data>
+  <data name="S3Compatible" xml:space="preserve">
+    <value>S3 兼容</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="SaveApiKeyOnThisDevice" xml:space="preserve">
+    <value>在本机保存 API 密钥</value>
+  </data>
+  <data name="SaveSettings" xml:space="preserve">
+    <value>保存设置</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>已保存</value>
+  </data>
+  <data name="SavedApiKeyUnavailable" xml:space="preserve">
+    <value>已保存的 API 密钥不可用。请输入密钥，或在设置中更新服务。</value>
+  </data>
+  <data name="SavedAudio" xml:space="preserve">
+    <value>已保存的音频</value>
+  </data>
+  <data name="SavedAudioCouldNotBePlayed" xml:space="preserve">
+    <value>无法播放已保存的音频。</value>
+  </data>
+  <data name="SavedAudioIsUnavailableAtThat" xml:space="preserve">
+    <value>该时刻的已保存音频不可用。</value>
+  </data>
+  <data name="SavedAudioPlaybackStopped" xml:space="preserve">
+    <value>已停止播放音频。</value>
+  </data>
+  <data name="SavedAudioProcessed" xml:space="preserve">
+    <value>已处理已保存的音频。</value>
+  </data>
+  <data name="SavedAudioTrack" xml:space="preserve">
+    <value>{0} · {1} · {2} 段</value>
+  </data>
+  <data name="SavedDeviceUnavailable" xml:space="preserve">
+    <value>已保存的设备不可用</value>
+  </data>
+  <data name="SavedSegmentCount" xml:space="preserve">
+    <value>已保存 {0} 个音频片段。</value>
+  </data>
+  <data name="SavedServices" xml:space="preserve">
+    <value>已保存的服务</value>
+  </data>
+  <data name="SavedSessionsAreUnavailable" xml:space="preserve">
+    <value>无法读取已保存的会话。</value>
+  </data>
+  <data name="SavedTrack" xml:space="preserve">
+    <value>已保存的音轨</value>
+  </data>
+  <data name="SavedTrackAccessKey" xml:space="preserve">
+    <value>已保存的音轨(_T)</value>
+  </data>
+  <data name="SavingAudio" xml:space="preserve">
+    <value>正在保存音频</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>搜索</value>
+  </data>
+  <data name="SearchSavedSessions" xml:space="preserve">
+    <value>搜索已保存的会话</value>
+  </data>
+  <data name="SearchSessions" xml:space="preserve">
+    <value>搜索会话</value>
+  </data>
+  <data name="SearchSessionsAccessKey" xml:space="preserve">
+    <value>搜索会话(_S)</value>
+  </data>
+  <data name="SecretKey" xml:space="preserve">
+    <value>私有密钥</value>
+  </data>
+  <data name="SelectAnAvailableAudioDeviceBelow" xml:space="preserve">
+    <value>请在下方选择可用的音频设备。</value>
+  </data>
+  <data name="SelectedPage" xml:space="preserve">
+    <value>当前页面</value>
+  </data>
+  <data name="SendAudioForTranscription" xml:space="preserve">
+    <value>发送音频并转写</value>
+  </data>
+  <data name="SendTextAndGenerate" xml:space="preserve">
+    <value>发送文本并生成</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>服务</value>
+  </data>
+  <data name="ServiceName" xml:space="preserve">
+    <value>服务名称</value>
+  </data>
+  <data name="SessionNote" xml:space="preserve">
+    <value>会话笔记</value>
+  </data>
+  <data name="SessionTokenOptional" xml:space="preserve">
+    <value>会话令牌（选填）</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>会话</value>
+  </data>
+  <data name="SetUpTheVaultKeyFirst" xml:space="preserve">
+    <value>请先设置保管库密钥。</value>
+  </data>
+  <data name="SetUpVault" xml:space="preserve">
+    <value>设置保管库</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="SettingsChangedReopenThisPageAnd" xml:space="preserve">
+    <value>设置已更改。请重新打开此页后重试。</value>
+  </data>
+  <data name="ShowOrHideRecoveryKey" xml:space="preserve">
+    <value>显示或隐藏恢复密钥</value>
+  </data>
+  <data name="ShowVoiceledger" xml:space="preserve">
+    <value>显示 VoiceLedger</value>
+  </data>
+  <data name="Silence" xml:space="preserve">
+    <value>静音</value>
+  </data>
+  <data name="SimplifiedChineseTranslationsPending" xml:space="preserve">
+    <value>简体中文翻译待处理</value>
+  </data>
+  <data name="SomeLinesExceededTheTranslationLength" xml:space="preserve">
+    <value>部分段落超过翻译长度上限。已完成的译文已保存。</value>
+  </data>
+  <data name="SourceTrackFilter" xml:space="preserve">
+    <value>筛选音轨</value>
+  </data>
+  <data name="SpeakerSaved" xml:space="preserve">
+    <value>已保存说话人。</value>
+  </data>
+  <data name="SpeechAuto" xml:space="preserve">
+    <value>自动识别</value>
+  </data>
+  <data name="SpeechChinese" xml:space="preserve">
+    <value>中文</value>
+  </data>
+  <data name="SpeechEnglish" xml:space="preserve">
+    <value>英文</value>
+  </data>
+  <data name="SpeechJapanese" xml:space="preserve">
+    <value>日语</value>
+  </data>
+  <data name="SpeechTaskCancelled" xml:space="preserve">
+    <value>已取消语音任务。</value>
+  </data>
+  <data name="SpeechTaskPausedByRecordingOr" xml:space="preserve">
+    <value>语音任务因录音或设备限制暂停。</value>
+  </data>
+  <data name="StaleLiveTranslation" xml:space="preserve">
+    <value>简体中文（原文已更新） · {0}</value>
+  </data>
+  <data name="StaleTranslationAuthor" xml:space="preserve">
+    <value>简体中文 · {0} · 原文已更新</value>
+  </data>
+  <data name="StartRecording" xml:space="preserve">
+    <value>开始录音</value>
+  </data>
+  <data name="StartTimeInSeconds" xml:space="preserve">
+    <value>开始时间（秒）</value>
+  </data>
+  <data name="StartingLiveTranscription" xml:space="preserve">
+    <value>正在启动实时转写…</value>
+  </data>
+  <data name="StopAndClose" xml:space="preserve">
+    <value>停止录音并关闭</value>
+  </data>
+  <data name="StopPlayback" xml:space="preserve">
+    <value>停止播放</value>
+  </data>
+  <data name="StopRecording" xml:space="preserve">
+    <value>停止录音</value>
+  </data>
+  <data name="StorageIsBelowThe64Mib" xml:space="preserve">
+    <value>存储空间低于 64 MiB 保留量</value>
+  </data>
+  <data name="StorageWriteFailed" xml:space="preserve">
+    <value>写入存储失败</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>总结</value>
+  </data>
+  <data name="SummaryGenerated" xml:space="preserve">
+    <value>已生成总结。</value>
+  </data>
+  <data name="SummaryGenerationPausedGenerateAgainWhen" xml:space="preserve">
+    <value>总结生成已暂停。准备好后可再次生成。</value>
+  </data>
+  <data name="SummaryGenerationStopped" xml:space="preserve">
+    <value>总结生成已停止。</value>
+  </data>
+  <data name="SummaryModelId" xml:space="preserve">
+    <value>总结模型 ID</value>
+  </data>
+  <data name="SummaryRevisionConflict" xml:space="preserve">
+    <value>总结或转写已更改。请刷新笔记后重试。</value>
+  </data>
+  <data name="SummarySaved" xml:space="preserve">
+    <value>总结已保存。</value>
+  </data>
+  <data name="SummarySendDisclosure" xml:space="preserve">
+    <value>已保存的转写文本将发送到所选服务，较长的会话会分段发送。请查看服务的数据处理和计费条款。</value>
+  </data>
+  <data name="SummaryService" xml:space="preserve">
+    <value>总结服务</value>
+  </data>
+  <data name="SyncPrivacy" xml:space="preserve">
+    <value>同步与隐私</value>
+  </data>
+  <data name="SyncText" xml:space="preserve">
+    <value>同步文本</value>
+  </data>
+  <data name="SyncTextAndSelectTheDevice" xml:space="preserve">
+    <value>请先同步文本，再选择要移除的设备。</value>
+  </data>
+  <data name="SyncedTextAudioUnavailableOnThis" xml:space="preserve">
+    <value>已同步文本 · 本机无音频</value>
+  </data>
+  <data name="SyncedTextImported" xml:space="preserve">
+    <value>文本已同步 · 已导入 {0} 个修订</value>
+  </data>
+  <data name="SyncingEncryptedText" xml:space="preserve">
+    <value>正在同步加密文本…</value>
+  </data>
+  <data name="SystemAudio" xml:space="preserve">
+    <value>系统音频</value>
+  </data>
+  <data name="SystemAudioDevice" xml:space="preserve">
+    <value>系统音频设备</value>
+  </data>
+  <data name="SystemAudioDeviceAccessKey" xml:space="preserve">
+    <value>系统音频设备(_A)</value>
+  </data>
+  <data name="SystemLoopback" xml:space="preserve">
+    <value>系统回放</value>
+  </data>
+  <data name="SystemSuspended" xml:space="preserve">
+    <value>系统已挂起</value>
+  </data>
+  <data name="TestsAnEncryptedSyntheticObjectIn" xml:space="preserve">
+    <value>在独立的随机目录中验证加密测试对象。</value>
+  </data>
+  <data name="TheExternalServiceCouldNotTranscribe" xml:space="preserve">
+    <value>外部服务无法转写该音频。</value>
+  </data>
+  <data name="TheExternalServiceDidNotReturn" xml:space="preserve">
+    <value>外部服务未返回完整的总结。</value>
+  </data>
+  <data name="TheExternalServiceReachedItsRate" xml:space="preserve">
+    <value>外部服务达到频率上限。请稍后重试。</value>
+  </data>
+  <data name="TheExternalServiceRejectedTheApi" xml:space="preserve">
+    <value>外部服务拒绝了 API 密钥或访问权限。</value>
+  </data>
+  <data name="TheProviderDidNotSupportThe" xml:space="preserve">
+    <value>服务不支持所需的存储操作。</value>
+  </data>
+  <data name="TheProviderIsOutOfStorage" xml:space="preserve">
+    <value>服务的存储空间已满。</value>
+  </data>
+  <data name="TheProviderRejectedTheCredentials" xml:space="preserve">
+    <value>服务拒绝了凭证。</value>
+  </data>
+  <data name="TheSelectedEndpointCouldNotReconnect" xml:space="preserve">
+    <value>无法重新连接所选设备。</value>
+  </data>
+  <data name="TheSelectedEndpointIsUnavailable" xml:space="preserve">
+    <value>所选音频设备不可用。</value>
+  </data>
+  <data name="TheSpeechWorkerFailedSavedProgress" xml:space="preserve">
+    <value>转写进程失败，可从已保存的进度重试。</value>
+  </data>
+  <data name="TheStoredVaultDataCouldNot" xml:space="preserve">
+    <value>无法校验已存储的保管库数据。</value>
+  </data>
+  <data name="TheTrackTimelineIsUnavailable" xml:space="preserve">
+    <value>无法读取音轨时间轴。</value>
+  </data>
+  <data name="TheVaultOperationCouldNotFinish" xml:space="preserve">
+    <value>保管库操作未完成。请检查恢复密钥或重试。</value>
+  </data>
+  <data name="ThermalPressure" xml:space="preserve">
+    <value>设备温度过高</value>
+  </data>
+  <data name="ThisDevice" xml:space="preserve">
+    <value>本机 · {0}</value>
+  </data>
+  <data name="ThisDeviceWasRemovedFromThe" xml:space="preserve">
+    <value>此设备已从保管库移除。</value>
+  </data>
+  <data name="ThisSavedNoteIsUnavailable" xml:space="preserve">
+    <value>无法打开这条笔记。</value>
+  </data>
+  <data name="ThisTranscriptExceedsTheSummaryGeneration" xml:space="preserve">
+    <value>转写内容超过了总结生成的长度上限。</value>
+  </data>
+  <data name="ThisVaultGenerationHasRetiredJoin" xml:space="preserve">
+    <value>此代保管库已停用。请使用当前恢复密钥加入。</value>
+  </data>
+  <data name="TimeSecondsAccessKey" xml:space="preserve">
+    <value>时间（秒）(_T)</value>
+  </data>
+  <data name="TimelineRange" xml:space="preserve">
+    <value>{0} · {1:F2}–{2:F2} 秒</value>
+  </data>
+  <data name="TitleSaved" xml:space="preserve">
+    <value>标题已保存。</value>
+  </data>
+  <data name="TrackAudioExportFailed" xml:space="preserve">
+    <value>无法导出音轨。</value>
+  </data>
+  <data name="TrackAudioExported" xml:space="preserve">
+    <value>已导出音轨。</value>
+  </data>
+  <data name="TrackCaptureStats" xml:space="preserve">
+    <value>已保存 {0} 段 · 采集轮次 {1} · 队列 {2}/{3}</value>
+  </data>
+  <data name="TrackFileFilter" xml:space="preserve">
+    <value>Opus 音轨存档 (*.zip)|*.zip</value>
+  </data>
+  <data name="TrackTimeline" xml:space="preserve">
+    <value>音轨时间轴</value>
+  </data>
+  <data name="TranscribeAnEnglishRecordingFirst" xml:space="preserve">
+    <value>请先转写一段英文录音。</value>
+  </data>
+  <data name="TranscribeSavedSession" xml:space="preserve">
+    <value>转写已保存的会话</value>
+  </data>
+  <data name="TranscribeWithExternalService" xml:space="preserve">
+    <value>用外部服务转写…</value>
+  </data>
+  <data name="TranscribingSavedAudio" xml:space="preserve">
+    <value>正在转写已保存的音频…</value>
+  </data>
+  <data name="TranscribingWithExternalService" xml:space="preserve">
+    <value>正在用外部服务转写…</value>
+  </data>
+  <data name="Transcript" xml:space="preserve">
+    <value>转写正文</value>
+  </data>
+  <data name="TranscriptChangedSinceThisSummary" xml:space="preserve">
+    <value>生成总结后，转写内容发生了变化。</value>
+  </data>
+  <data name="TranscriptSaved" xml:space="preserve">
+    <value>已保存转写</value>
+  </data>
+  <data name="TranscriptSavedStatus" xml:space="preserve">
+    <value>转写已保存。</value>
+  </data>
+  <data name="Transcription" xml:space="preserve">
+    <value>转写</value>
+  </data>
+  <data name="TranscriptionAndTranslationModels" xml:space="preserve">
+    <value>转写与翻译模型</value>
+  </data>
+  <data name="TranscriptionComplete" xml:space="preserve">
+    <value>转写完成。</value>
+  </data>
+  <data name="TranscriptionDeferredResumeInSessions" xml:space="preserve">
+    <value>转写已暂缓，可在会话页继续。</value>
+  </data>
+  <data name="TranscriptionLanguage" xml:space="preserve">
+    <value>转写语言</value>
+  </data>
+  <data name="TranscriptionModelId" xml:space="preserve">
+    <value>转写模型 ID</value>
+  </data>
+  <data name="TranscriptionPausedDueToHighTemperature" xml:space="preserve">
+    <value>设备温度过高，转写已暂停。</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowBattery" xml:space="preserve">
+    <value>电量不足，转写已暂停。</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowMemory" xml:space="preserve">
+    <value>内存不足，转写已暂停。</value>
+  </data>
+  <data name="TranscriptionPausedDueToLowStorage" xml:space="preserve">
+    <value>存储空间不足，转写已暂停。</value>
+  </data>
+  <data name="TranscriptionPausedResumeFromSavedProgress" xml:space="preserve">
+    <value>转写已暂停，可从已保存的进度继续。</value>
+  </data>
+  <data name="TranscriptionPausedResumeInSessions" xml:space="preserve">
+    <value>转写已暂停，可在会话页继续。</value>
+  </data>
+  <data name="TranscriptionService" xml:space="preserve">
+    <value>转写服务</value>
+  </data>
+  <data name="TranscriptionWasInterruptedResumeFromSaved" xml:space="preserve">
+    <value>转写已中断，可从已保存的进度继续。</value>
+  </data>
+  <data name="TranslateEnglishToSimplifiedChinese" xml:space="preserve">
+    <value>将英文译为简体中文</value>
+  </data>
+  <data name="TranslateEnglishTranscript" xml:space="preserve">
+    <value>翻译英文转写</value>
+  </data>
+  <data name="TranslatingSavedText" xml:space="preserve">
+    <value>正在翻译已保存的文本…</value>
+  </data>
+  <data name="TranslationAuthor" xml:space="preserve">
+    <value>简体中文 · {0}</value>
+  </data>
+  <data name="TranslationComplete" xml:space="preserve">
+    <value>翻译完成。</value>
+  </data>
+  <data name="TranslationRevisionConflict" xml:space="preserve">
+    <value>原文或译文已更改。请重新打开编辑器。</value>
+  </data>
+  <data name="TranslationSaved" xml:space="preserve">
+    <value>译文已保存。</value>
+  </data>
+  <data name="UiLanguageRestart" xml:space="preserve">
+    <value>设置已保存。重新打开 VoiceLedger 后应用界面语言。</value>
+  </data>
+  <data name="UiLanguageSaveFailed" xml:space="preserve">
+    <value>无法保存界面语言。</value>
+  </data>
+  <data name="UnknownSpeechLanguage" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="UpdatedRecoveryKey" xml:space="preserve">
+    <value>更新后的恢复密钥</value>
+  </data>
+  <data name="UpdatingRecording" xml:space="preserve">
+    <value>正在更新录音状态…</value>
+  </data>
+  <data name="UsesTheInstalledOpusMtModel" xml:space="preserve">
+    <value>原文保存后使用已安装的 OPUS-MT 模型翻译。</value>
+  </data>
+  <data name="UsesTheInstalledWhisperTinyMultilingual" xml:space="preserve">
+    <value>使用已安装的 Whisper Tiny 多语言模型。</value>
+  </data>
+  <data name="VaultDeviceRemovedGeneration" xml:space="preserve">
+    <value>设备已移除 · 请分享第 {0} 代恢复密钥。</value>
+  </data>
+  <data name="VaultGenerationJoined" xml:space="preserve">
+    <value>已加入第 {0} 代保管库。</value>
+  </data>
+  <data name="VaultKeyGeneration" xml:space="preserve">
+    <value>保管库密钥就绪 · 第 {0} 代</value>
+  </data>
+  <data name="VaultKeySaveFailed" xml:space="preserve">
+    <value>无法保存保管库密钥。请检查恢复密钥或重新打开此页。</value>
+  </data>
+  <data name="VaultKeyUnavailable" xml:space="preserve">
+    <value>本机保管库密钥不可用。</value>
+  </data>
+  <data name="VerifyingUpdatedRecoveryKey" xml:space="preserve">
+    <value>正在校验更新后的恢复密钥…</value>
+  </data>
+  <data name="WaitingForTheFirstSavedAudio" xml:space="preserve">
+    <value>正在等待保存首个音频片段…</value>
+  </data>
+  <data name="Webdav" xml:space="preserve">
+    <value>WebDAV</value>
+  </data>
+  <data name="WhisperModelChecksumFailed" xml:space="preserve">
+    <value>Whisper 模型校验失败。</value>
+  </data>
+  <data name="WhisperRuntimeUnavailable" xml:space="preserve">
+    <value>Whisper 运行时不可用。</value>
+  </data>
+  <data name="WindowsAudioDiscoveryFailed" xml:space="preserve">
+    <value>Windows 无法检测音频设备</value>
+  </data>
+  <data name="WindowsDefault" xml:space="preserve">
+    <value>Windows 默认设备</value>
+  </data>
+  <data name="WriterLag" xml:space="preserve">
+    <value>写入滞后</value>
+  </data>
+  <data name="WriterQueueFull" xml:space="preserve">
+    <value>写入队列已满</value>
+  </data>
+</root>

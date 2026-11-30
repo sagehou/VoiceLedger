@@ -7,7 +7,7 @@
 4. **Models & device** — hardware profile, model catalog, download/install/remove, benchmark history, recommendation and mode override.
 5. **People** — local speaker profiles, consent, sample management, matching review.
 6. **Sync & privacy** — WebDAV/S3 config, test, vault setup/join, key recovery, sync scope, device list.
-7. **Settings & diagnostics** — language, storage, logging, export, diagnostics.
+7. **Settings** — recording and language defaults, external services, and links to Models and Sync & privacy. Storage and diagnostics belong here as those controls are delivered.
 
 WPF uses native navigation and a persistent recording status surface. Recording host may continue when main window is minimized/closed to tray; explicit Stop remains accessible from tray. Closing the window must not silently stop or silently continue without a clear first-run choice. Default close behavior while recording: prompt with Continue in background / Stop and close / Cancel.
 
@@ -16,7 +16,7 @@ WPF uses native navigation and a persistent recording status surface. Recording 
 2. **Sessions** — local history and sync state.
 3. **Session note** — summary, chronological transcript, translation, playback and corrections.
 4. **Models** — device capability and model recommendation.
-5. **Settings** — sync, storage, language, privacy, diagnostic export.
+5. **Settings** — recording and language defaults, external services, and links to Models and Sync & privacy. Storage and diagnostic export belong here as those controls are delivered.
 
 Android recording service must not depend on Activity lifetime. Navigation away or screen-off cannot imply Stop. System notification always indicates active microphone capture and offers Stop. If notification Stop is tapped, perform the same idempotent Stop transition as in-app Stop.
 
@@ -50,6 +50,12 @@ Android recording service must not depend on Activity lifetime. Navigation away 
 - Filter by Mic/System track; show track chip on every line.
 - Translation appears below or beside source text, with target language label and stale indicator.
 - Speaker labels can be renamed within session; global profile creation is a separate explicit action.
+
+## Settings interaction
+- Interface language defaults to the system language. Offer Simplified Chinese, English and Japanese, with English as the fallback when the system language is unsupported. Save this choice across app launches. Android applies it after saving. Windows applies it on the next launch so changing language does not interrupt capture.
+- Save recording defaults for the next session and after app restart. Windows shows the default source and device choices. Android shows the default local transcription model. The recording screen can override the defaults for a recording.
+- Add, edit or remove a named external service. Select a saved service and model ID independently for external transcription and meeting summaries. A service can be used for both.
+- Send dialogs prefill the selected service and model and show the destination and data disclosure at the footer. A one-time override applies to that request.
 
 ## Model recommendation screen
 For every candidate show:
