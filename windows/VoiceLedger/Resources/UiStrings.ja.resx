@@ -432,6 +432,9 @@
   <data name="MissingSegmentCount" xml:space="preserve">
     <value>音声が {0} 区間欠落</value>
   </data>
+  <data name="CouldNotReadLatestSession" xml:space="preserve">
+    <value>最新のセッションを読み込めませんでした。</value>
+  </data>
   <data name="ModelCatalogUnavailableRecordingOnly" xml:space="preserve">
     <value>モデルカタログを利用できません。録音のみ可能です。</value>
   </data>

@@ -103,6 +103,30 @@ fn retry_and_second_language_preserve_the_selected_durable_revision() {
 }
 
 #[test]
+fn model_inspection_lists_candidates_when_the_recording_library_cannot_be_read() {
+    let root = Directory::new();
+    let inspect = |session_id: Option<StableId>| {
+        let request = serde_json::json!({
+            "recordings": root.0, "profiles": root.0, "adapters": root.0,
+            "action": {"op": "inspect", "session_id": session_id}
+        });
+        Request::decode(&serde_json::to_vec(&request).unwrap())
+            .unwrap()
+            .run(&|| false, &|| None, |_| {})
+    };
+    let empty: serde_json::Value = serde_json::from_slice(&inspect(None).unwrap()).unwrap();
+    assert_eq!(empty["latest_session_unavailable"], false);
+
+    fs::write(root.0.join("manifest.sqlite3"), b"invalid audio manifest").unwrap();
+    let degraded: serde_json::Value = serde_json::from_slice(&inspect(None).unwrap()).unwrap();
+    assert_eq!(degraded["latest_session_unavailable"], true);
+    assert!(degraded["session"].is_null());
+    assert!(!degraded["models"].as_array().unwrap().is_empty());
+    assert_eq!(degraded["models"], empty["models"]);
+    assert!(matches!(inspect(Some(id(1))), Err(Error::Storage)));
+}
+
+#[test]
 fn unapproved_install_does_not_create_model_storage_or_network_operation() {
     let root = Directory::new();
     let request = Request::decode(&serde_json::to_vec(&serde_json::json!({

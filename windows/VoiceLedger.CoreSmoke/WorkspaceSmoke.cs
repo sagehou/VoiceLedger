@@ -76,6 +76,10 @@ internal static class WorkspaceSmoke
                         if (!Equals(selector.SelectedValue, expected))
                             throw new InvalidOperationException("The selected interface language did not survive relaunch.");
                         Capture(main, Path.Combine(output, $"windows-ui-settings{suffix}.png"));
+                        var models = await FindButtonAsync(content, UiText.Get("LocalModels"));
+                        Task verifyModels = VerifyLocalModelsAsync(app, main, Path.Combine(output, $"windows-ui-models{suffix}.png"));
+                        models.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await verifyModels;
                         selector.SelectedValue = next;
                         save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         await WaitForAsync(() => VisibleText(content, UiText.Get("UiLanguageRestart")), "language saved");
@@ -105,6 +109,23 @@ internal static class WorkspaceSmoke
         ui.Join();
         failure?.Throw();
         Console.WriteLine($"WPF opened in {expected} and saved {next} for the next launch.");
+    }
+
+    private static async Task VerifyLocalModelsAsync(App app, Window owner, string output)
+    {
+        Window? dialog = null;
+        try
+        {
+            await WaitForAsync(() => (dialog = app.Windows.OfType<Window>().FirstOrDefault(window =>
+                window.Owner == owner && window.IsVisible && window.Content is ModelsView)) is not null, "local models window");
+            Window models = dialog!;
+            await WaitForAsync(() => VisibleText((ModelsView)models.Content, "Whisper Tiny multilingual"), "bundled local models");
+            Capture(models, output);
+        }
+        finally
+        {
+            dialog?.Close();
+        }
     }
 
     private static void Capture(Window window, string path)

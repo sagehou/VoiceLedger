@@ -432,6 +432,9 @@
   <data name="MissingSegmentCount" xml:space="preserve">
     <value>{0} missing segments</value>
   </data>
+  <data name="CouldNotReadLatestSession" xml:space="preserve">
+    <value>Could not read the most recent session.</value>
+  </data>
   <data name="ModelCatalogUnavailableRecordingOnly" xml:space="preserve">
     <value>Model catalog unavailable. Recording only.</value>
   </data>

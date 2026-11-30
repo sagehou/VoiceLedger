@@ -225,7 +225,12 @@ internal sealed class ModelsView : UserControl, IDisposable
                 }
                 content.Children.Add(navigation);
             }
-            if (!sessions) content.Children.Add(LedgerUi.Heading(UiText.Get("LocalModels"), page: true));
+            if (!sessions)
+            {
+                content.Children.Add(LedgerUi.Heading(UiText.Get("LocalModels"), page: true));
+                if (speech.RootElement.TryGetProperty("latest_session_unavailable", out var unavailable)
+                    && unavailable.GetBoolean()) AddLine(UiText.Get("CouldNotReadLatestSession"));
+            }
             if (status is not null) AddLine(status);
             else if (speech.RootElement.GetProperty("job") is { ValueKind: JsonValueKind.Object } job
                 && JobStatus(job) is { } text) AddLine(text);

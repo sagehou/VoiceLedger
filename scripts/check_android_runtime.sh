@@ -71,7 +71,7 @@ instrument() {
 }
 
 instrument | tee artifacts/android-runtime.log
-for screen in recording settings sessions note; do
+for screen in recording settings models sessions note; do
     if adb shell -T run-as com.voiceledger.app test -s "cache/ui-$screen.png"; then
         adb exec-out run-as com.voiceledger.app cat "cache/ui-$screen.png" > "artifacts/android-ui-$screen.png"
         test -s "artifacts/android-ui-$screen.png"

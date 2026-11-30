@@ -53,6 +53,7 @@
     <string name="models_loading">正在加载模型…</string>
     <string name="models_unavailable">模型目录不可用。</string>
     <string name="recording_only_during_capture">录音期间仅录音</string>
+    <string name="model_latest_session_unavailable">无法读取最近一次会话。</string>
     <string name="model_title">%1$s · %2$s</string>
     <string name="model_runtime">%1$s %2$s · %3$s</string>
     <string name="model_download">语言 %1$s · 下载大小 %2$.1f MiB</string>

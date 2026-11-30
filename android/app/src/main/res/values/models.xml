@@ -54,6 +54,7 @@
     <string name="models_loading">Loading models…</string>
     <string name="models_unavailable">Model catalog unavailable.</string>
     <string name="recording_only_during_capture">Recording only during capture</string>
+    <string name="model_latest_session_unavailable">Could not read the most recent session.</string>
     <string name="model_title">%1$s · %2$s</string>
     <string name="model_runtime">%1$s %2$s · %3$s</string>
     <string name="model_download">Languages %1$s · Download %2$.1f MiB</string>

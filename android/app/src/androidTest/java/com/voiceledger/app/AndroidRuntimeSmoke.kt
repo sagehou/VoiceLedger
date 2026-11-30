@@ -260,6 +260,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
             }
         }
         val sessions = Intent(app, ModelsActivity::class.java).putExtra("sessions", true)
+        captureScreen(Intent(app, ModelsActivity::class.java), "models", "Whisper Tiny multilingual")
         captureScreen(Intent(sessions), "sessions", title, app.getString(R.string.no_saved_audio))
         captureScreen(sessions.putExtra("session_id", sessionId), "note", summary)
     }
