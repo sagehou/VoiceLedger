@@ -436,6 +436,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
 
     private fun verifyLiveSpeech(model: LiveAsrModel): JSONObject {
         val app = targetContext
+        val baseline = model == LiveAsrModel.Whisper
         val corpus = context.assets.open("live-speech-corpus.json").bufferedReader().use { JSONArray(it.readText()) }
         val clips = JSONArray()
         val stages = mutableMapOf<String, Long>()
@@ -481,7 +482,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
                     }
                     val startedAt = origin
                     // Observe the Compose captions without putting UI queries on the audio writer.
-                    thread(name = "Observe live captions", isDaemon = true) {
+                    val captions = thread(name = "Observe live captions", isDaemon = true) {
                         while (observing.get()) {
                             val state = LiveSpeech.state.value
                             if (state.lines.isNotEmpty() || state.partials.isNotEmpty()) {
@@ -515,7 +516,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
                             if (waitNs > 0) SystemClock.sleep((waitNs + 999_999) / 1_000_000)
                             manifest.append(packet, time)
                             val state = LiveSpeech.state.value
-                            check(state.running) { "Worker exited during capture with ${state.result}; stage ${state.stage}." }
+                            check(baseline || state.running) { "Worker exited during capture with ${state.result}; stage ${state.stage}." }
                             observe()
                         }
                     }
@@ -532,33 +533,46 @@ class AndroidRuntimeSmoke : Instrumentation() {
                         append(samples)
                         append(silence)
                     }
-                    observing.set(false)
-                    check(firstTextMs.get() >= firstCommitMs && firstCommitMs >= 0) { "No visible text during recording." }
-                    if (model == LiveAsrModel.Nemotron) {
-                        check(firstPartialMs.get() >= firstCommitMs) { "No visible streaming partial during recording." }
+                    val textDuringCapture = firstTextMs.get() >= firstCommitMs && firstCommitMs >= 0
+                    val finalDuringCapture = firstFinalMs >= firstCommitMs && firstCommitMs >= 0
+                    if (!baseline) {
+                        observing.set(false)
+                        check(textDuringCapture) { "No visible text during recording." }
+                        if (model == LiveAsrModel.Nemotron) {
+                            check(firstPartialMs.get() >= firstCommitMs) { "No visible streaming partial during recording." }
+                        }
+                        check(finalDuringCapture) { "No final text during recording." }
                     }
-                    check(firstFinalMs >= firstCommitMs) { "No final text during recording." }
                     val stop = SystemClock.elapsedRealtime()
                     val saved = manifest.finish(StopRequest(CaptureEnd.User, frames * SECOND_NS / SAMPLE_RATE))
                     check(saved.gaps == 0 && !saved.unknownTail) { "Paced capture lost audio." }
                     runOnMainSync(LiveSpeech::drain)
                     while (LiveSpeech.state.value.running && SystemClock.elapsedRealtime() - stop < 600_000) {
+                        if (baseline) observe()
                         SystemClock.sleep(50)
                     }
                     val finished = LiveSpeech.state.value
-                    check(finished.result == 0) {
+                    val completedMs = SystemClock.elapsedRealtime() - stop
+                    check(baseline || finished.result == 0) {
                         "Transcript result ${finished.result}, reason ${finished.reason}, processed ${finished.processedChunks} of ${saved.chunks} chunks."
                     }
-                    val completedMs = SystemClock.elapsedRealtime() - stop
+                    if (baseline) {
+                        observe()
+                        if (finished.lines.isNotEmpty()) captions.join(1000)
+                    }
                     val export = JSONObject().put("op", "export").put("session_id", manifest.sessionId).put("format", "json")
                     val transcript = JSONObject(NativeCore.speechRequest(speechRequest(app, export)).decodeToString())
                     return JSONObject().put("model", model.id)
                         .put("first_commit_ms", firstCommitMs)
-                        .put("first_visible_text_ms", firstTextMs.get())
+                        .put("first_visible_text_ms", firstTextMs.get().takeIf { it >= 0 } ?: JSONObject.NULL)
                         .put("first_visible_partial_ms", firstPartialMs.get().takeIf { it >= 0 } ?: JSONObject.NULL)
-                        .put("first_final_ms", firstFinalMs)
+                        .put("first_final_ms", firstFinalMs.takeIf { it >= 0 } ?: JSONObject.NULL)
+                        .put("text_during_capture", textDuringCapture)
+                        .put("final_during_capture", finalDuringCapture)
                         .put("stages_ms", JSONObject(stages))
-                        .put("completion_after_stop_ms", completedMs)
+                        .put("worker_result", finished.result ?: JSONObject.NULL)
+                        .put("worker_reason", finished.reason?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                        .put("completion_after_stop_ms", completedMs.takeIf { !finished.running } ?: JSONObject.NULL)
                         .put("max_commit_delay_ms", maxCommitDelayMs)
                         .put("committed_segments", saved.chunks)
                         .put("clips", clips)

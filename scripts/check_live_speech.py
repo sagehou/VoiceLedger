@@ -137,7 +137,7 @@ def clip(folder, lang, index=1):
 def write_corpus(samples, output):
     fixtures = []
     for index in (1, 2):
-        for lang, name in (("zh", "mandarin"), ("en", "english"), ("ja", "japanese")):
+        for lang, name in (("en", "english"), ("ja", "japanese"), ("zh", "mandarin")):
             suffix = "" if index == 1 else f"-{index}"
             filename = f"live-speech-{name}{suffix}.f32"
             audio = clip(samples, lang, index)

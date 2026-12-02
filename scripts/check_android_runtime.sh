@@ -119,7 +119,7 @@ ANDROID
     sampler_pid=$!
 }
 
-models=(whisper-tiny-multilingual-q5-1 nemotron-3-5-asr-streaming-0-6b-q4-k-m sensevoice-small-gguf-q8-0 sensevoice-small-gguf-q6-k)
+models=(nemotron-3-5-asr-streaming-0-6b-q4-k-m sensevoice-small-gguf-q8-0 sensevoice-small-gguf-q6-k whisper-tiny-multilingual-q5-1)
 for model in "${models[@]}"; do
     echo "Installing $model"
     adb shell -T am force-stop com.voiceledger.app.test
@@ -148,7 +148,7 @@ for model in "${models[@]}"; do
     fi
     stop_sampler
     adb exec-out run-as com.voiceledger.app cat cache/asr-comparison.json > "$raw/$model.json"
-    python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "first_visible_partial_ms", "completion_after_stop_ms")})' < "$raw/$model.json"
+    python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "text_during_capture", "final_during_capture", "worker_result", "completion_after_stop_ms")})' < "$raw/$model.json"
 done
 test "$benchmarks_passed" = true
 adb shell -T am force-stop com.voiceledger.app.test
