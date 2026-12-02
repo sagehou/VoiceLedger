@@ -17,10 +17,12 @@ internal sealed record HistoryTrack(Guid Id, Guid SessionId, string Source, long
     {
         get
         {
-            string source = Source == "mic" ? "Microphone" : "System loopback";
-            string evidence = InterruptedTail ? " · interrupted" : "";
-            if (LossIntervals > 0) evidence += $" · {LossIntervals} gaps";
-            return $"{DateTimeOffset.FromUnixTimeMilliseconds(CreatedAtMs).LocalDateTime:g} · {source} · {CommittedChunks} segments{evidence}";
+            string source = Source == "mic" ? UiText.Get("Microphone") : UiText.Get("SystemLoopback");
+            var date = DateTimeOffset.FromUnixTimeMilliseconds(CreatedAtMs).LocalDateTime.ToString("g", UiText.Culture);
+            string label = UiText.Format("SavedAudioTrack", date, source, CommittedChunks);
+            if (InterruptedTail) label += " · " + UiText.Get("Interrupted");
+            if (LossIntervals > 0) label += " · " + UiText.Format("CaptureGapCount", LossIntervals);
+            return label;
         }
     }
 }
@@ -57,9 +59,11 @@ internal sealed class AudioStore : SafeHandle
     internal HistoryTrack[] History() => Read<HistoryTrack[]>(new { op = "history" });
     internal TimelineRow[] Timeline(Guid trackId) => Read<TimelineRow[]>(new { op = "timeline", trackId });
 
-    internal PlaybackChunk Seek(Guid trackId, long positionNs)
+    internal PlaybackChunk Seek(Guid trackId, long positionNs) =>
+        DecodePlayback(Request(new { op = "seek", trackId, positionNs }), positionNs);
+
+    internal static PlaybackChunk DecodePlayback(byte[] result, long positionNs)
     {
-        byte[] result = Request(new { op = "seek", trackId, positionNs });
         const int header = 12;
         if (result.Length < header || (result.Length - header) % sizeof(float) != 0)
             throw new InvalidDataException("Invalid audio response.");

@@ -2,7 +2,10 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::contracts::{Platform, Sha256};
+use crate::contracts::{Language, Platform, Sha256};
+
+const MODEL_ORIGIN: &str = "https://huggingface.co/";
+const MODEL_MIRROR: &str = "https://hf-mirror.com/";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -46,11 +49,27 @@ pub struct Artifact {
     pub sha256: Sha256,
 }
 
+impl Artifact {
+    pub(super) fn download_sources(&self) -> [String; 2] {
+        [
+            self.url.clone(),
+            self.url.replacen(MODEL_ORIGIN, MODEL_MIRROR, 1),
+        ]
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MemoryEstimate {
     pub bytes: u64,
     pub source_url: String,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TranslationPair {
+    pub source: Language,
+    pub target: Language,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -62,6 +81,8 @@ pub struct Model {
     pub mode: Mode,
     pub quantization: String,
     pub languages: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translation: Option<TranslationPair>,
     pub runtime: Runtime,
     pub license: License,
     pub targets: Vec<Target>,
@@ -92,11 +113,12 @@ impl Model {
             && nonempty(&self.runtime.id)
             && nonempty(&self.runtime.version)
             && https(&self.runtime.source_url)
-            && matches!(self.license.id.as_str(), "MIT" | "LicenseRef-FunASR-Model")
+            && matches!(
+                self.license.id.as_str(),
+                "MIT" | "LicenseRef-FunASR-Model" | "Apache-2.0" | "OpenMDW-1.1"
+            )
             && https(&self.license.url)
-            && ["zh", "en", "ja"]
-                .iter()
-                .all(|language| self.languages.iter().any(|supported| supported == language))
+            && self.valid_languages()
             && !self.targets.is_empty()
             && self.targets.iter().all(|target| {
                 nonempty(&target.abi)
@@ -107,7 +129,7 @@ impl Model {
             && self.artifacts.iter().all(|artifact| {
                 file_name(&artifact.file)
                     && filenames.insert(artifact.file.to_ascii_lowercase())
-                    && artifact.url.starts_with("https://huggingface.co/")
+                    && artifact.url.starts_with(MODEL_ORIGIN)
                     && https(&artifact.url)
                     && artifact
                         .url
@@ -118,6 +140,25 @@ impl Model {
                 .peak_ram_estimate
                 .as_ref()
                 .is_none_or(|estimate| estimate.bytes > 0 && https(&estimate.source_url))
+    }
+
+    fn valid_languages(&self) -> bool {
+        match self.translation {
+            Some(pair) => {
+                self.runtime.id == "ctranslate2"
+                    && pair.source == Language::En
+                    && pair.target == Language::Zh
+                    && self.languages.len() == 2
+                    && self.languages.iter().any(|code| code == pair.source.code())
+                    && self.languages.iter().any(|code| code == pair.target.code())
+            }
+            None => {
+                self.runtime.id != "ctranslate2"
+                    && ["zh", "en", "ja"].iter().all(|language| {
+                        self.languages.iter().any(|supported| supported == language)
+                    })
+            }
+        }
     }
 }
 

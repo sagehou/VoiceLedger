@@ -13,7 +13,10 @@ mod device_profile;
 #[cfg(any(target_os = "android", target_os = "linux"))]
 mod jni;
 mod model_preview;
+mod speech;
+mod sync;
 mod track;
+mod vault;
 
 const MAX_DOMAIN_BATCH_BYTES: usize = 16 * 1024 * 1024;
 
@@ -31,6 +34,33 @@ enum Error {
     AudioUnavailable = -22,
     AudioMedia = -23,
     AudioSchema = -24,
+    SpeechStorage = -30,
+    SpeechRuntime = -31,
+    SpeechNoAudio = -32,
+    SpeechNotInstalled = -33,
+    SpeechBlocked = -34,
+    SpeechTransfer = -35,
+    SpeechIntegrity = -36,
+    SpeechBusy = -37,
+    SpeechDeferred = -38,
+    SpeechRevisionConflict = -39,
+    SpeechTranslationTextLimit = -40,
+    SpeechExternalConfiguration = -41,
+    SpeechExternalAuthentication = -42,
+    SpeechExternalRateLimit = -43,
+    SpeechExternalConnection = -44,
+    SpeechExternalResponse = -45,
+    SpeechNoTranscript = -46,
+    SpeechSummaryInputLimit = -47,
+    VaultRejected = -50,
+    SyncConfiguration = -60,
+    SyncAuthentication = -61,
+    SyncQuota = -62,
+    SyncProvider = -63,
+    SyncConnection = -64,
+    SyncIntegrity = -65,
+    SyncGenerationRetired = -66,
+    SyncDeviceRemoved = -67,
 }
 
 #[derive(Default)]

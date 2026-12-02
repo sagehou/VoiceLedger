@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use voiceledger_audio::{MAX_CHANNELS, MAX_FRAMES, Response, Store};
+use voiceledger_audio::{MAX_CHANNELS, MAX_FRAMES, Store};
 
 use crate::{Error, guard, handles};
 
@@ -28,6 +28,24 @@ impl From<voiceledger_audio::Error> for Error {
 pub struct AudioBuffer {
     data: *mut u8,
     length: u32,
+}
+
+impl AudioBuffer {
+    pub(super) fn empty() -> Self {
+        Self {
+            data: std::ptr::null_mut(),
+            length: 0,
+        }
+    }
+
+    pub(super) fn owning(response: Vec<u8>) -> Result<Self, Error> {
+        if response.is_empty() {
+            return Ok(Self::empty());
+        }
+        let length = u32::try_from(response.len()).map_err(|_| Error::Internal)?;
+        let data = Box::into_raw(response.into_boxed_slice()) as *mut u8;
+        Ok(Self { data, length })
+    }
 }
 
 /// Open and reconcile one device-local store.
@@ -59,23 +77,7 @@ pub(crate) fn request(handle: i64, json: &[u8], pcm: &[f32]) -> Result<Option<Ve
         .get(&handle)
         .cloned()
         .ok_or(Error::UnknownHandle)?;
-    Ok(match store.execute_json(json, pcm)? {
-        Response::Empty => None,
-        Response::Json(bytes) => Some(bytes),
-        Response::Playback {
-            channels,
-            next_ns,
-            samples,
-        } => {
-            let mut payload = Vec::with_capacity(12 + samples.len() * 4);
-            payload.extend(channels.to_le_bytes());
-            payload.extend(next_ns.to_le_bytes());
-            for sample in samples {
-                payload.extend(sample.to_le_bytes());
-            }
-            Some(payload)
-        }
-    })
+    Ok(store.execute_json(json, pcm)?.into_bytes())
 }
 
 /// Execute a versioned UTF-8 JSON command and optionally return an owned buffer.
@@ -96,12 +98,7 @@ pub unsafe extern "C" fn vl_audio_request_v1(
         if result.is_null() {
             return Err(Error::InvalidArgument);
         }
-        unsafe {
-            result.write(AudioBuffer {
-                data: std::ptr::null_mut(),
-                length: 0,
-            })
-        };
+        unsafe { result.write(AudioBuffer::empty()) };
         if json.is_null()
             || length == 0
             || length as usize > MAX_REQUEST_BYTES
@@ -121,9 +118,8 @@ pub unsafe extern "C" fn vl_audio_request_v1(
         let Some(response) = request(handle, json, pcm)? else {
             return Ok(0);
         };
-        let length = u32::try_from(response.len()).map_err(|_| Error::Internal)?;
-        let data = Box::into_raw(response.into_boxed_slice()) as *mut u8;
-        unsafe { result.write(AudioBuffer { data, length }) };
+        let response = AudioBuffer::owning(response)?;
+        unsafe { result.write(response) };
         Ok(0)
     })
 }

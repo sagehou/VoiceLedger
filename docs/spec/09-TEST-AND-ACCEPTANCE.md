@@ -16,6 +16,7 @@ All thresholds are provisional until measured. Record device model, OS/build, AB
 - Shared Rust core builds for Windows x64 and Android arm64; FFI smoke tests run from C# and Kotlin.
 - If Rust vertical slice fails, document exact blocker and compare alternatives before changing the shared-core decision.
 - Dependency versions and lockfiles committed.
+- Save and reopen app settings on both clients. Verify recording defaults, independent external model defaults, reusable service addresses, and protected API key reuse and removal. Verify that a changed service address cannot open the previous key and that external inference still begins on the send action.
 
 ## Gate G1 — Recording durability (tiered)
 Windows:
@@ -37,14 +38,16 @@ Both:
 - AI failure and sync outage do not block capture.
 
 ## Gate G2 — Models and recommendation (evidence-led)
-- Compare multilingual Whisper Tiny quantized and SenseVoice INT8 on representative Windows and Android hardware; start with short, reproducible samples.
+- Test SenseVoice Small ONNX INT8 on representative Windows hardware and SenseVoice Small GGUF Q8_0 on representative Android hardware. Compare the other supported Android candidates with the same short, reproducible samples.
 - Report Chinese CER, English WER, Japanese CER and mixed-language behavior separately. Start with a small manually checked corpus (e.g. 10–20 utterances per language); expand only where results are ambiguous or before a wider release claim.
 - Measure cold/warm latency, RTF, peak process memory, CPU/thread count and device thermal/battery effects. Do not require every candidate to meet one universal score.
 - For real-time recommendation, RTF below 1 is the basic feasibility signal; <=0.7 is a desirable safety margin, not a universal hard gate. Slower models may still be recommended for deferred/post-session processing.
 - Benchmark only when no recording is active. Test runtime degradation with representative low-memory, thermal and backlog conditions.
 - If no model is safe or useful on a device, Recording-only is a valid outcome.
 
-## Gate G3 — Translation and speaker (progressive)
+## Gate G3 — Session notes, translation and speaker
+- Record or import a saved session with more than 40 final entries. Reopen it after restarting both native clients, browse the full chronological note, filter by track, edit a line and export it.
+- Generate a summary across multiple transcript batches from the selected service. Verify the send disclosure, persistence after reopening, editing, stale status after a transcript change and preservation of a manual summary when a new draft arrives. Exercise cancellation and provider failure with a saved note.
 - Evaluate the language directions selected for MVP; do not block initial recording/transcription on all six directions.
 - Use a modest representative set per direction initially (e.g. 10–20 sentences), then expand for release confidence and terminology coverage.
 - Translation references the exact source revision and becomes stale after source edits.
@@ -65,7 +68,7 @@ Both:
 - Provide extended recording soak evidence on representative Windows and Android devices; this is not an 8-hour test on every declared device.
 - Publish known limitations and untested configurations.
 - A feature may be deferred/unsupported with a clear UX state; optional translation directions or enhanced speaker accuracy must not block the entire MVP.
-- Do not claim MVP complete while core recording durability, basic local ASR on the supported tier, or required sync recovery is broken.
+- MVP release requires recording durability, local ASR on a supported tier, saved notes with editable meeting summary generation, and sync recovery on the selected provider.
 
 ## Reporting
 Every test has ID, status (not_run/pass/fail/blocked), build commit, environment, input/corpus hash, steps, expected/actual, metrics, evidence path, and unresolved risks. Synthetic tests do not replace real-device evidence.

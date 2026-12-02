@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.20)
+project(VoiceLedgerSpeech LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_INSTALL_RPATH "$ORIGIN")
+foreach(engine sensevoice speaker)
+    add_library(voiceledger_${engine} SHARED ${engine}.cpp)
+    target_compile_definitions(voiceledger_${engine} PRIVATE VL_SPEECH_BUILD SHERPA_ONNX_BUILD_SHARED_LIBS)
+    target_include_directories(voiceledger_${engine} PRIVATE "${SHERPA_INCLUDE}")
+    target_link_libraries(voiceledger_${engine} PRIVATE "${SHERPA_LIBRARY}")
+endforeach()
+
+install(TARGETS voiceledger_sensevoice voiceledger_speaker RUNTIME DESTINATION . LIBRARY DESTINATION .)
+
+if(NOT ANDROID)
+    enable_testing()
+    add_executable(smoke_sensevoice smoke.cpp)
+    target_link_libraries(smoke_sensevoice PRIVATE voiceledger_sensevoice)
+    add_test(NAME sensevoice_runtime COMMAND smoke_sensevoice 1.12.20)
+endif()

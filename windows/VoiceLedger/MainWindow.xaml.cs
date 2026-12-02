@@ -14,15 +14,16 @@ public partial class MainWindow : Window
     private readonly RecordingViewModel viewModel = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly Forms.NotifyIcon tray = new() { Icon = System.Drawing.SystemIcons.Application, Text = "VoiceLedger" };
-    private readonly Forms.ToolStripMenuItem trayStop = new("Stop recording");
+    private readonly Forms.ToolStripMenuItem trayStop = new(UiText.Get("StopRecording"));
     private bool closePromptPending;
 
     public MainWindow()
     {
         InitializeComponent();
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(UiText.Culture.IetfLanguageTag);
         DataContext = viewModel;
         var menu = new Forms.ContextMenuStrip();
-        var show = new Forms.ToolStripMenuItem("Show VoiceLedger");
+        var show = new Forms.ToolStripMenuItem(UiText.Get("ShowVoiceledger"));
         show.Click += (_, _) => Dispatcher.InvokeAsync(ShowFromTray);
         trayStop.Click += (_, _) => Dispatcher.InvokeAsync(() => { _ = viewModel.StopAsync(); });
         menu.Items.Add(show);
@@ -40,6 +41,14 @@ public partial class MainWindow : Window
         SystemEvents.PowerModeChanged += PowerModeChanged;
     }
 
+    private void FocusRecording(object sender, RoutedEventArgs e) => ShowRecording();
+
+    private void ShowRecording()
+    {
+        if (WorkspaceHost.Content is SettingsView { IsSaving: true }) return;
+        ShowWorkspace(null, RecordNav);
+        RecordingScroll.ScrollToTop();
+    }
     private async void RefreshDevices(object sender, RoutedEventArgs e) => await viewModel.InitializeAsync(initial: false);
     private async void StartRecording(object sender, RoutedEventArgs e) => await viewModel.StartAsync();
     private async void PauseRecording(object sender, RoutedEventArgs e) => await viewModel.PauseAsync();
@@ -48,7 +57,44 @@ public partial class MainWindow : Window
     private void OpenRecordingFolder(object sender, RoutedEventArgs e) => viewModel.OpenFolder();
     private async void PlaySavedAudio(object sender, RoutedEventArgs e) => await viewModel.PlayAsync();
     private void StopPlayback(object sender, RoutedEventArgs e) => viewModel.StopPlayback();
-    private void OpenModels(object sender, RoutedEventArgs e) => new ModelsWindow { Owner = this }.ShowDialog();
+    private void OpenSessions(object sender, RoutedEventArgs e)
+    {
+        if (WorkspaceHost.Content is ModelsView || WorkspaceHost.Content is SettingsView { IsSaving: true }) return;
+        ShowSession();
+    }
+
+    private void OpenSavedNote(object sender, RoutedEventArgs e)
+    {
+        if (viewModel.SavedNoteId is { } sessionId) ShowSession(sessionId);
+    }
+
+    private void ShowSession(string? sessionId = null) =>
+        ShowWorkspace(new ModelsView(this, () => viewModel.CanSelect, ShowRecording, sessions: true,
+            initialSession: sessionId), SessionsNav);
+
+    private void OpenSettings(object sender, RoutedEventArgs e)
+    {
+        if (WorkspaceHost.Content is SettingsView) return;
+        ShowWorkspace(new SettingsView(this, viewModel, saved =>
+        {
+            viewModel.ApplyRecordingDefaults(saved.Recording);
+            _ = viewModel.RefreshLiveModelAsync();
+        }), SettingsNav);
+    }
+
+    private void ShowWorkspace(UserControl? page, Button selected)
+    {
+        if (WorkspaceHost.Content is IDisposable previous) previous.Dispose();
+        WorkspaceHost.Content = page;
+        WorkspaceHost.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+        RecordingScroll.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+        foreach (Button button in new[] { RecordNav, SessionsNav, SettingsNav })
+        {
+            bool active = button == selected;
+            button.Tag = active ? "Selected" : null;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? UiText.Get("SelectedPage") : "");
+        }
+    }
 
     private async void ReconnectEndpoint(object sender, RoutedEventArgs e)
     {
@@ -77,7 +123,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (e.Cancel || viewModel.Busy)
+        if (e.Cancel || viewModel.Busy || WorkspaceHost.Content is SettingsView { IsSaving: true })
         {
             e.Cancel = true;
             return;
@@ -116,6 +162,7 @@ public partial class MainWindow : Window
     protected override async void OnClosed(EventArgs e)
     {
         timer.Stop();
+        if (WorkspaceHost.Content is IDisposable page) page.Dispose();
         SystemEvents.PowerModeChanged -= PowerModeChanged;
         tray.ContextMenuStrip?.Dispose();
         tray.Dispose();
@@ -127,14 +174,14 @@ public partial class MainWindow : Window
     {
         var dialog = new Window
         {
-            Owner = this, Title = "Recording is active", WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this, Title = UiText.Get("RecordingIsActive"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false
         };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16) };
         var result = CloseAction.Cancel;
-        AddButton("Continue in background", CloseAction.Background);
-        AddButton("Stop and close", CloseAction.StopAndClose);
-        AddButton("Cancel", CloseAction.Cancel);
+        AddButton(UiText.Get("ContinueInBackground"), CloseAction.Background);
+        AddButton(UiText.Get("StopAndClose"), CloseAction.StopAndClose);
+        AddButton(UiText.Get("Cancel"), CloseAction.Cancel);
         dialog.Content = actions;
         dialog.ShowDialog();
         return result;

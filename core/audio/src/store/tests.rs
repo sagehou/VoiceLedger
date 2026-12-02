@@ -111,6 +111,116 @@ fn jobs(store: &Store) -> i64 {
 }
 
 #[test]
+fn speech_reader_uses_committed_completed_audio_without_the_writer_lock() {
+    let scratch = Scratch::new();
+    let store = Store::open(&scratch.0).unwrap();
+    prepare(&store);
+    begin(&store, FIRST, 0);
+    store
+        .seal(FIRST, END, &[packet(0)], &pcm(), |_| {})
+        .unwrap();
+    begin(&store, SECOND, END);
+    let reader = CommittedReader::open(&scratch.0).unwrap();
+    let id = stable(SESSION);
+    assert!(reader.recording().unwrap());
+    assert!(reader.latest().unwrap().is_none());
+    assert!(reader.next_chunk(&id, None).unwrap().is_none());
+    let track = stable(TRACK);
+    assert_eq!(reader.live_backlog(&track, 0).unwrap(), 1);
+    assert_eq!(reader.session_tracks(&id).unwrap(), vec![track.clone()]);
+    assert_eq!(
+        reader.live_chunk(&id, &track, 0).unwrap().unwrap().id,
+        stable(FIRST)
+    );
+    assert!(reader.live_chunk(&id, &track, END).unwrap().is_none());
+    assert!(
+        reader
+            .live_chunk(&stable(SECOND), &track, 0)
+            .unwrap()
+            .is_none()
+    );
+    assert!(reader.tracks(&id).unwrap().is_empty());
+    assert!(matches!(
+        reader.playback(&id, &track, 0),
+        Err(Error::Unavailable)
+    ));
+
+    store
+        .execute(
+            Command::SessionState {
+                id: id.clone(),
+                state: 6,
+                elapsed_ns: END * 2,
+                snapshot: serde_json::json!({}),
+            },
+            &[],
+        )
+        .unwrap();
+    assert!(!reader.recording().unwrap());
+    assert_eq!(reader.latest().unwrap().unwrap().id, id);
+    let timeline = reader.timeline(&id, &track).unwrap();
+    assert_eq!(timeline[0].kind, "audio");
+    assert!(reader.timeline(&stable(SECOND), &track).is_err());
+    let playback = reader
+        .playback(&id, &track, END / 2)
+        .unwrap()
+        .into_bytes()
+        .unwrap();
+    assert_eq!(i64::from_le_bytes(playback[4..12].try_into().unwrap()), END);
+    assert_eq!(playback.len(), 12 + FRAMES / 2 * 4);
+    assert!(matches!(
+        reader.playback(&id, &track, END),
+        Err(Error::Unavailable)
+    ));
+    let archive = serde_json::to_value(reader.archive(&id, &track).unwrap()).unwrap();
+    assert_eq!(archive["source"], "mic");
+    assert_eq!(archive["chunks"].as_array().unwrap().len(), 1);
+    let opus = reader.archive_chunk(&id, &track, &stable(FIRST)).unwrap();
+    assert_eq!(archive["chunks"][0]["sha256"], digest(&opus));
+    assert_eq!(archive["timeline"][0]["end_ns"], END);
+    assert!(reader.archive_chunk(&id, &track, &stable(SECOND)).is_err());
+    assert!(
+        reader
+            .archive_chunk(&stable(SECOND), &track, &stable(FIRST))
+            .is_err()
+    );
+    let tracks = reader.inputs(&id).unwrap();
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].first_chunk_id, stable(FIRST));
+    assert_eq!(tracks[0].last_chunk_id, stable(FIRST));
+    assert_eq!(
+        reader
+            .input_chunk(&id, &tracks[0], END / 2)
+            .unwrap()
+            .unwrap()
+            .id,
+        stable(FIRST)
+    );
+    assert!(reader.input_chunk(&id, &tracks[0], END).unwrap().is_none());
+    let audio = reader.next_chunk(&id, None).unwrap().unwrap();
+    assert_eq!(audio.id, stable(FIRST));
+    assert_eq!(audio.track_id, stable(TRACK));
+    assert_eq!((audio.epoch, audio.start_ns, audio.end_ns), (0, 0, END));
+    assert_eq!(audio.samples.unwrap().len(), FRAMES);
+    assert!(
+        reader
+            .next_chunk(&id, Some((&stable(TRACK), 0)))
+            .unwrap()
+            .is_none()
+    );
+    let first = store.chunk(FIRST).unwrap();
+    fs::write(store.path(&first, "opus").unwrap(), [0_u8; 4]).unwrap();
+    assert!(
+        reader
+            .next_chunk(&id, None)
+            .unwrap()
+            .unwrap()
+            .samples
+            .is_none()
+    );
+}
+
+#[test]
 fn crash_child() {
     let Some(root) = std::env::var_os(ROOT_ENV) else {
         return;
