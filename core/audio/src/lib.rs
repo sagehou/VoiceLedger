@@ -2,7 +2,8 @@ mod opus;
 mod store;
 
 pub use store::{
-    Command, CommittedChunk, CommittedReader, FinishedSession, NewTrack, Response, Store,
+    Command, CommittedChunk, CommittedReader, FinishedSession, HistoryTrack, NewTrack, Response,
+    SavedSession, Store, TrackArchive, TrackInput,
 };
 
 pub const RATE: usize = 48_000;

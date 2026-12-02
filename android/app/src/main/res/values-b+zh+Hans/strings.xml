@@ -1,0 +1,35 @@
+<resources>
+    <string name="recording_transcript_options">转写选项</string>
+    <string name="recording_page">录音</string>
+    <string name="recording_ready">就绪</string>
+    <string name="live_transcript_section">实时转写</string>
+    <string name="app_name">VoiceLedger</string>
+    <string name="recording_channel">麦克风录音</string>
+    <string name="recording_notification">VoiceLedger 正在录音</string>
+    <string name="start_recording">开始录音</string>
+    <string name="pause_recording">暂停</string>
+    <string name="resume_recording">继续</string>
+    <string name="stop_recording">停止录音</string>
+    <string name="recovering_recordings">正在恢复录音…</string>
+    <string name="preparing_recording">正在准备麦克风和存储…</string>
+    <string name="recording_in_progress">正在录音</string>
+    <string name="pausing_recording">正在暂停录音…</string>
+    <string name="recording_paused">录音已暂停</string>
+    <string name="saving_recording">正在保存录音…</string>
+    <string name="saved_audio">已保存 %1$d 段 · 保存至 %2$s</string>
+    <string name="no_saved_audio">没有已保存的音频。</string>
+    <string name="saved_gaps">音频缺失 %1$d 处</string>
+    <string name="unknown_tail">录音意外结束。末尾未保存的时长可能未知。</string>
+    <string name="recovery_report">中断 %1$d 个会话 · 恢复 %2$d 个片段 · 已知丢失 %3$d ms · 恢复用时 %4$d ms</string>
+    <string name="thermal_pressure">设备温度过高。</string>
+    <string name="memory_pressure">设备可用内存不足。</string>
+    <string name="service_interrupted">Android 无法保持录音服务运行。</string>
+    <string name="microphone_permission_required">请授予麦克风权限后录音。</string>
+    <string name="recording_notifications_required">请在 Android 设置中启用录音通知，以便从通知停止录音。</string>
+    <string name="microphone_route_changed">麦克风输入已切换。请开始新的录音以使用当前麦克风。</string>
+    <string name="microphone_contended">其他应用正在采集音频或通话，麦克风暂不可用。</string>
+    <string name="microphone_unavailable">麦克风已停止提供音频。</string>
+    <string name="recording_backpressure">音频保存速度不足，录音已停止。</string>
+    <string name="recording_low_storage">请释放存储空间后录音。VoiceLedger 保留 64 MiB 空间。</string>
+    <string name="recording_storage_error">无法读取或写入录音库。</string>
+</resources>

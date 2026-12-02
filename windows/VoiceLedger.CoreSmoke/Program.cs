@@ -1,6 +1,22 @@
+global using System.IO;
+
 using System.Globalization;
 using System.Security.Cryptography;
 using VoiceLedger.Core;
+
+if ((args.Length is 4 or 6) && args[0] == "--live-speech")
+{
+    if (args.Length == 4) await LiveSpeechSmoke.RunAsync(args[1], args[2], args[3]);
+    else await LiveSpeechSmoke.RunAsync(args[1], args[2], args[3], args[4], args[5]);
+    return;
+}
+
+if (args.Length == 4 && args[0] == "--workspace")
+{
+    VoiceLedger.WorkspaceSmoke.Run(args[1], Enum.Parse<VoiceLedger.AppLanguage>(args[2]),
+        Enum.Parse<VoiceLedger.AppLanguage>(args[3]));
+    return;
+}
 
 if (args.Length != 2)
 {
@@ -57,6 +73,8 @@ Console.WriteLine($"P/Invoke ABI {NativeCore.AbiVersion} passed {cases} fixture 
 Console.WriteLine($"Fixture SHA-256 {fixtureHash}");
 ValidateDomainFixtures(args[1]);
 DeviceProfileSmoke.Run();
+SettingsSmoke.Run();
+VaultSmoke.Run(Path.Combine(Path.GetDirectoryName(fixture)!, "vault-v1.json"));
 await RecordingSmoke.RunAsync();
 
 static void ValidateDomainFixtures(string directory)

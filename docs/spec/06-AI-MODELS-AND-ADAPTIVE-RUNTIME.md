@@ -6,14 +6,15 @@
 - Model file size is not runtime RAM.
 - A model is recommended for real-time use only after local benchmark evidence.
 - Never benchmark or upgrade models during active recording.
-- Never silently fall back to external/cloud inference.
+- External processing starts on the user's send action. Meeting summary generation uses the selected text service and finalized transcript while recording is idle.
 
 ## Initial candidates
 | Capability | Candidate | Notes |
 | --- | --- | --- |
 | VAD | WebRTC VAD / Silero VAD | Compare CPU cost and segmentation quality |
-| Lightweight multilingual ASR | whisper.cpp multilingual Tiny quantized | Must not use tiny.en for Chinese/Japanese |
-| Balanced multilingual ASR | sherpa-onnx SenseVoice Small INT8 | Offline VAD-segmented inference, not native token streaming |
+| VAD-segmented multilingual ASR | SenseVoice Small ONNX INT8 | Windows default and Android option |
+| VAD-segmented multilingual ASR | SenseVoice Small GGUF Q8_0 and Q6_K | Q8_0 is the Android default model when live transcription is enabled |
+| Streaming multilingual ASR | Nemotron 3.5 ASR Streaming GGUF Q4_K_M | Android option |
 | Speaker | 3D-Speaker CAM++ INT8 | Load on demand or after session; unknown/low-confidence allowed |
 | Translation | Marian/Bergamot language-pair models; Android ML Kit as comparator | Validate six directed zh/en/ja pairs, licenses and true offline behavior |
 | Higher-quality comparator | Whisper Base multilingual / Fun-ASR-Nano | Not a default dependency; only for devices with measured headroom |

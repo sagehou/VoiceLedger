@@ -21,9 +21,19 @@ class SpeechBridgeTest {
         assertTrue(report.contains("\"lines\":[]"))
         assertTrue(NativeCore.speechPartial().isEmpty())
         val error = runCatching {
-            NativeCore.speechRequest(request.format("""{"op":"install","model_id":"whisper-tiny-multilingual-q5-1","approved":false}"""))
+            NativeCore.speechRequest(request.format("""{"op":"install","model_id":"sensevoice-small-int8","approved":false}"""))
         }.exceptionOrNull()
         assertEquals(-34, (error as CoreException).code)
         assertFalse(File(root, "models").exists())
+    }
+
+    @Test
+    fun acceptsResourceObservationAndRejectsInvalidBatteryPercentage() {
+        NativeCore.updateSpeechResources("""{"low_memory":true,"heat":"severe"}""".encodeToByteArray())
+        val result = runCatching {
+            NativeCore.updateSpeechResources("""{"battery_percent":101}""".encodeToByteArray())
+        }
+        assertEquals(-1, (result.exceptionOrNull() as CoreException).code)
+        NativeCore.updateSpeechResources("{}".encodeToByteArray())
     }
 }

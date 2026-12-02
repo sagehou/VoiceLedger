@@ -1,10 +1,11 @@
 use std::collections::VecDeque;
 
 use serde::Serialize;
-use voiceledger_audio::CommittedChunk;
+use voiceledger_audio::{CommittedChunk, CommittedReader, TrackInput};
 use voiceledger_core::contracts::{
     ChunkSpan, Count, Language, LanguagePolicy, StableId, TimeRange,
 };
+use voiceledger_core::scheduler::Tier;
 use webrtc_vad::{SampleRate, Vad, VadMode};
 
 use crate::{Error, Result};
@@ -14,11 +15,26 @@ const FRAME: usize = RATE / 50;
 const PREROLL: usize = 8;
 const TAIL: usize = 12;
 const WINDOW: usize = RATE * 12;
-const PARTIAL_EVERY: usize = RATE * 3;
+pub(crate) const MAX_WINDOW_SAMPLES: usize = WINDOW + FRAME - 1;
+const FIRST_PARTIAL: usize = RATE * 3 / 2;
 
 pub struct Recognition {
     pub text: String,
     pub language: Language,
+}
+
+pub struct StreamText {
+    pub text: String,
+    pub language: Option<Language>,
+}
+
+impl StreamText {
+    pub fn confirmed(self) -> Option<Recognition> {
+        self.language.map(|language| Recognition {
+            text: self.text,
+            language,
+        })
+    }
 }
 
 pub trait Engine {
@@ -28,13 +44,28 @@ pub trait Engine {
         language: LanguagePolicy,
         cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Result<Option<Recognition>>;
+
+    fn streams(&self) -> bool {
+        false
+    }
+
+    fn stream_step(
+        &mut self,
+        _samples: &[f32],
+        _finish: bool,
+        _cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> Result<Option<StreamText>> {
+        Err(Error::Runtime)
+    }
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Partial {
     pub id: StableId,
     pub track_id: StableId,
     pub revision: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<Language>,
     pub text: String,
 }
 
@@ -62,7 +93,8 @@ struct Window {
     pcm: Vec<f32>,
     spans: Vec<ChunkSpan>,
     quiet: usize,
-    next_partial: usize,
+    streamed: usize,
+    last_partial: usize,
     revision: u32,
 }
 
@@ -77,6 +109,22 @@ impl Window {
         } else {
             self.spans.push(frame.span);
         }
+    }
+
+    fn show(
+        &mut self,
+        track_id: &StableId,
+        value: StreamText,
+        output: &mut dyn Output,
+    ) -> Result<()> {
+        self.revision = self.revision.saturating_add(1);
+        output.partial(Some(Partial {
+            id: self.id.clone(),
+            track_id: track_id.clone(),
+            revision: self.revision,
+            language: value.language,
+            text: value.text,
+        }))
     }
 }
 
@@ -93,6 +141,28 @@ pub struct Processing<'a> {
     pub language: LanguagePolicy,
     pub cancelled: &'a (dyn Fn() -> bool + Sync),
     pub partials: bool,
+    pub policy: &'a mut dyn FnMut(Option<f64>) -> Result<Tier>,
+}
+
+pub(crate) fn process_saved_track(
+    reader: &CommittedReader,
+    session: &StableId,
+    track: &TrackInput,
+    mut from_ns: i64,
+    processing: &mut Processing<'_>,
+) -> Result<()> {
+    let mut segments = Segmenter::new();
+    loop {
+        (processing.policy)(None)?;
+        crate::check_cancel(processing.cancelled)?;
+        let Some(chunk) = reader.input_chunk(session, track, from_ns)? else {
+            break;
+        };
+        let end = chunk.end_ns;
+        segments.ingest(chunk, from_ns, processing)?;
+        from_ns = end;
+    }
+    segments.flush(processing)
 }
 
 impl Segmenter {
@@ -105,7 +175,12 @@ impl Segmenter {
         }
     }
 
-    pub fn ingest(&mut self, chunk: CommittedChunk, processing: &mut Processing<'_>) -> Result<()> {
+    pub fn ingest(
+        &mut self,
+        chunk: CommittedChunk,
+        from_ns: i64,
+        processing: &mut Processing<'_>,
+    ) -> Result<()> {
         crate::check_cancel(processing.cancelled)?;
         if self.track.as_ref().is_some_and(|(track, epoch, end)| {
             track != &chunk.track_id || *epoch != chunk.epoch || *end != chunk.start_ns
@@ -133,7 +208,7 @@ impl Segmenter {
                 start + pcm.len(),
                 normalized.len(),
             )?;
-            if range.start_ns == range.end_ns {
+            if range.start_ns == range.end_ns || range.end_ns.get() <= from_ns as u64 {
                 continue;
             }
             let mut input = [0_i16; FRAME];
@@ -153,7 +228,7 @@ impl Segmenter {
             };
             self.accept(frame, voiced, processing)?;
         }
-        Ok(())
+        self.preview(processing)
     }
 
     fn accept(
@@ -175,7 +250,8 @@ impl Segmenter {
                 pcm: Vec::new(),
                 spans: Vec::new(),
                 quiet: 0,
-                next_partial: PARTIAL_EVERY,
+                streamed: 0,
+                last_partial: 0,
                 revision: 0,
             };
             for buffered in self.preroll.drain(..) {
@@ -189,26 +265,63 @@ impl Segmenter {
         if window.pcm.len() >= WINDOW || window.quiet >= TAIL {
             return self.flush(processing);
         }
-        if processing.partials && window.pcm.len() >= window.next_partial {
-            window.next_partial += PARTIAL_EVERY;
+        Ok(())
+    }
+
+    fn preview(&mut self, processing: &mut Processing<'_>) -> Result<()> {
+        let Some(window) = self.window.as_mut() else {
+            return Ok(());
+        };
+        let track_id = &self.track.as_ref().ok_or(Error::Invalid)?.0;
+        if processing.engine.streams() {
+            let tier = (processing.policy)(None)?;
+            let value = stream(window, processing, false)?;
+            // Publishing a cached prefix does not rerun the encoder.
+            let due = window.revision == 0
+                || window.pcm.len() - window.last_partial >= tier.partial_seconds() * RATE;
+            if processing.partials
+                && due
+                && let Some(value) = value
+            {
+                window.last_partial = window.pcm.len();
+                window.show(track_id, value, processing.output)?;
+            }
+            return Ok(());
+        }
+        if !processing.partials || window.pcm.len() < FIRST_PARTIAL {
+            return Ok(());
+        }
+        let tier = (processing.policy)(None)?;
+        let due = if window.last_partial == 0 && tier < Tier::ReducePartials {
+            FIRST_PARTIAL
+        } else {
+            window.last_partial + tier.partial_seconds() * RATE
+        };
+        if window.pcm.len() >= due {
+            window.last_partial = window.pcm.len();
             if let Some(value) = recognize(processing, &window.pcm)? {
-                window.revision = window.revision.saturating_add(1);
-                processing.output.partial(Some(Partial {
-                    id: window.id.clone(),
-                    track_id: self.track.as_ref().ok_or(Error::Invalid)?.0.clone(),
-                    revision: window.revision,
-                    text: value.text,
-                }))?;
+                window.show(
+                    track_id,
+                    StreamText {
+                        language: Some(value.language),
+                        text: value.text,
+                    },
+                    processing.output,
+                )?;
             }
         }
         Ok(())
     }
 
     pub fn flush(&mut self, processing: &mut Processing<'_>) -> Result<()> {
-        let Some(window) = self.window.take() else {
+        let Some(mut window) = self.window.take() else {
             return Ok(());
         };
-        let value = recognize(processing, &window.pcm);
+        let value = if processing.engine.streams() {
+            stream(&mut window, processing, true).map(|text| text.and_then(StreamText::confirmed))
+        } else {
+            recognize(processing, &window.pcm)
+        };
         if window.revision != 0 {
             processing.output.partial(None)?;
         }
@@ -229,12 +342,40 @@ impl Segmenter {
     }
 }
 
+fn stream(
+    window: &mut Window,
+    processing: &mut Processing<'_>,
+    finish: bool,
+) -> Result<Option<StreamText>> {
+    let samples = &window.pcm[window.streamed..];
+    if samples.is_empty() && !finish {
+        return Ok(None);
+    }
+    crate::check_cancel(processing.cancelled)?;
+    (processing.policy)(None)?;
+    let started = std::time::Instant::now();
+    let value = processing
+        .engine
+        .stream_step(samples, finish, processing.cancelled)?;
+    crate::check_cancel(processing.cancelled)?;
+    let rtf = (!samples.is_empty())
+        .then(|| started.elapsed().as_secs_f64() * RATE as f64 / samples.len() as f64);
+    (processing.policy)(rtf)?;
+    window.streamed = window.pcm.len();
+    Ok(value)
+}
+
 fn recognize(processing: &mut Processing<'_>, samples: &[f32]) -> Result<Option<Recognition>> {
     crate::check_cancel(processing.cancelled)?;
+    (processing.policy)(None)?;
+    let started = std::time::Instant::now();
     let value = processing
         .engine
         .recognize(samples, processing.language, processing.cancelled)?;
     crate::check_cancel(processing.cancelled)?;
+    (processing.policy)(Some(
+        started.elapsed().as_secs_f64() * RATE as f64 / samples.len() as f64,
+    ))?;
     Ok(value.filter(|value| !value.text.trim().is_empty()))
 }
 
@@ -311,6 +452,19 @@ mod tests {
         }
     }
 
+    fn voiced_frame(frame: i64, chunk: StableId) -> Frame {
+        Frame {
+            pcm: vec![0.5; FRAME],
+            span: ChunkSpan {
+                chunk_id: chunk,
+                range: TimeRange {
+                    start_ns: (frame * 20_000_000).try_into().unwrap(),
+                    end_ns: ((frame + 1) * 20_000_000).try_into().unwrap(),
+                },
+            },
+        }
+    }
+
     #[test]
     fn partial_revisions_share_one_id_and_final_continues_chunk_provenance() {
         let track = uid(1);
@@ -323,30 +477,22 @@ mod tests {
             language: LanguagePolicy::Auto,
             cancelled: &|| false,
             partials: true,
+            policy: &mut |_| Ok(Tier::Normal),
         };
         for frame in 0..325_i64 {
             let chunk = if frame < 200 { uid(2) } else { uid(3) };
             segmenter
-                .accept(
-                    Frame {
-                        pcm: vec![0.5; FRAME],
-                        span: ChunkSpan {
-                            chunk_id: chunk,
-                            range: TimeRange {
-                                start_ns: (frame * 20_000_000).try_into().unwrap(),
-                                end_ns: ((frame + 1) * 20_000_000).try_into().unwrap(),
-                            },
-                        },
-                    },
-                    true,
-                    &mut processing,
-                )
+                .accept(voiced_frame(frame, chunk), true, &mut processing)
                 .unwrap();
+            if frame % 100 == 99 {
+                segmenter.preview(&mut processing).unwrap();
+            }
         }
         segmenter.flush(&mut processing).unwrap();
         assert_eq!(sink.updates.len(), 3);
         let first = sink.updates[0].as_ref().unwrap();
         let second = sink.updates[1].as_ref().unwrap();
+        assert_eq!(first.text, (2 * RATE).to_string());
         assert_eq!(first.id, second.id);
         assert_eq!((first.revision, second.revision), (1, 2));
         assert!(sink.updates[2].is_none());
@@ -360,6 +506,129 @@ mod tests {
     }
 
     #[test]
+    fn streaming_feeds_each_sample_once_and_finalizes_with_the_emitted_language() {
+        #[derive(Default)]
+        struct Stream(Vec<(usize, bool)>);
+
+        impl Engine for Stream {
+            fn recognize(
+                &mut self,
+                _: &[f32],
+                _: LanguagePolicy,
+                _: &(dyn Fn() -> bool + Sync),
+            ) -> Result<Option<Recognition>> {
+                panic!("Streaming must not re-decode the cumulative window");
+            }
+
+            fn streams(&self) -> bool {
+                true
+            }
+
+            fn stream_step(
+                &mut self,
+                samples: &[f32],
+                finish: bool,
+                _: &(dyn Fn() -> bool + Sync),
+            ) -> Result<Option<StreamText>> {
+                self.0.push((samples.len(), finish));
+                Ok(Some(StreamText {
+                    language: finish.then_some(Language::Ja),
+                    text: "こんにちは".into(),
+                }))
+            }
+        }
+
+        let mut engine = Stream::default();
+        let mut sink = Sink::default();
+        let mut segmenter = Segmenter::new();
+        segmenter.track = Some((uid(1), 0, 0));
+        let mut processing = Processing {
+            engine: &mut engine,
+            output: &mut sink,
+            language: LanguagePolicy::Auto,
+            cancelled: &|| false,
+            partials: true,
+            policy: &mut |_| Ok(Tier::Normal),
+        };
+        for index in 0..200_i64 {
+            let chunk = uid(if index < 100 { 2 } else { 3 });
+            segmenter
+                .accept(voiced_frame(index, chunk), true, &mut processing)
+                .unwrap();
+            if index % 100 == 99 {
+                segmenter.preview(&mut processing).unwrap();
+            }
+        }
+        segmenter.flush(&mut processing).unwrap();
+        segmenter
+            .accept(voiced_frame(200, uid(4)), true, &mut processing)
+            .unwrap();
+        segmenter.flush(&mut processing).unwrap();
+
+        assert_eq!(
+            engine.0,
+            [
+                (2 * RATE, false),
+                (2 * RATE, false),
+                (0, true),
+                (FRAME, true)
+            ]
+        );
+        let partial = sink.updates[0].as_ref().unwrap();
+        assert_eq!(partial.language, None);
+        assert!(sink.updates[1].is_none());
+        assert_eq!(sink.results[0].id, partial.id);
+        assert_eq!(sink.results[0].recognition.language, Language::Ja);
+        assert_eq!(sink.results[0].spans.len(), 2);
+        assert_eq!(sink.results[1].spans[0].chunk_id, uid(4));
+    }
+
+    #[test]
+    fn pressure_changes_partial_cadence_and_blocks_an_uncommitted_final() {
+        use std::cell::Cell;
+        use voiceledger_core::scheduler::Reason;
+
+        let stopped = Cell::new(false);
+        let mut sink = Sink::default();
+        let mut segmenter = Segmenter::new();
+        segmenter.track = Some((uid(1), 0, 0));
+        let mut processing = Processing {
+            engine: &mut MockEngine,
+            output: &mut sink,
+            language: LanguagePolicy::Auto,
+            cancelled: &|| false,
+            partials: true,
+            policy: &mut |_| {
+                if stopped.get() {
+                    Err(Error::Deferred(Reason::Memory))
+                } else {
+                    Ok(Tier::ReducePartials)
+                }
+            },
+        };
+        for frame in 0..310_i64 {
+            segmenter
+                .accept(voiced_frame(frame, uid(2)), true, &mut processing)
+                .unwrap();
+            if frame % 100 == 99 {
+                segmenter.preview(&mut processing).unwrap();
+            }
+        }
+        stopped.set(true);
+        assert!(matches!(
+            segmenter.flush(&mut processing),
+            Err(Error::Deferred(Reason::Memory))
+        ));
+        assert_eq!(sink.updates.len(), 2);
+        assert_eq!(
+            sink.updates[0].as_ref().unwrap().text,
+            (6 * RATE).to_string()
+        );
+        assert!(sink.updates[1].is_none());
+        assert!(sink.results.is_empty());
+    }
+
+    #[test]
     fn web_rtc_silence_does_not_emit_text() {
         let mut sink = Sink::default();
         let mut processing = Processing {
@@ -368,6 +637,7 @@ mod tests {
             language: LanguagePolicy::Auto,
             cancelled: &|| false,
             partials: true,
+            policy: &mut |_| Ok(Tier::Normal),
         };
         let mut segmenter = Segmenter::new();
         segmenter
@@ -381,6 +651,7 @@ mod tests {
                     channels: 2,
                     samples: Some(vec![0.0; 96_000]),
                 },
+                0,
                 &mut processing,
             )
             .unwrap();
