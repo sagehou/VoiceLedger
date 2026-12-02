@@ -1,7 +1,13 @@
 mod engine;
 mod jobs;
 mod library;
+mod live;
 mod pipeline;
+mod preferences;
+mod remote;
+mod summary;
+mod sync_data;
+mod sync_request;
 mod transcript;
 mod transfer;
 mod translation_engine;
@@ -23,13 +29,14 @@ use voiceledger_core::contracts::{
 use voiceledger_core::device_profile;
 use voiceledger_core::models::{
     Activity, Block, Catalog, InstallError, InstallRequest, Model, RuntimeIdentity,
-    check_candidate, current_memory_budget,
+    check_candidate, check_model_memory,
 };
 use voiceledger_core::scheduler::{Governor, Heat, JobKind, Observation, Reason, ResourceSample};
 
 use crate::engine::{Adapter, adapter_path};
 pub use crate::pipeline::Partial;
-use crate::pipeline::{Processing, Segmenter};
+use crate::pipeline::{Processing, process_saved_track};
+pub use crate::sync_request::request as sync_request;
 use crate::transcript::{Transcripts, Writer};
 use crate::translation_engine::TranslationAdapter;
 
@@ -47,6 +54,13 @@ pub enum Error {
     Busy,
     RevisionConflict,
     TranslationTextLimit,
+    ExternalConfiguration,
+    ExternalAuthentication,
+    ExternalRateLimit,
+    ExternalConnection,
+    ExternalResponse,
+    NoTranscript,
+    SummaryInputLimit,
     Deferred(Reason),
 }
 
@@ -108,11 +122,33 @@ pub struct Request {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Action {
+    Preferences,
+    SavePreferences {
+        preferences: preferences::Preferences,
+    },
+    LiveModel {
+        model_id: Option<String>,
+    },
+    LiveTranscript {
+        session_id: StableId,
+    },
+    TranscribeLive {
+        session_id: StableId,
+        model_id: Option<String>,
+        language: LanguagePolicy,
+        translate: bool,
+        approved: bool,
+    },
     Inspect {
         session_id: Option<StableId>,
     },
     History {
         query: Option<String>,
+    },
+    TranscriptPage {
+        session_id: StableId,
+        after: Option<transcript::PageCursor>,
+        track_id: Option<StableId>,
     },
     Export {
         session_id: StableId,
@@ -137,6 +173,12 @@ enum Action {
         chunk_id: StableId,
     },
     SaveUtterance(library::UtteranceEdit),
+    ResolveConflict {
+        session_id: StableId,
+        utterance_id: StableId,
+        expected_heads: Vec<StableId>,
+        text: String,
+    },
     RenameSession(library::TitleEdit),
     SaveSpeaker(library::SpeakerEdit),
     Install {
@@ -149,12 +191,15 @@ enum Action {
         language: LanguagePolicy,
         approved: bool,
     },
+    TranscribeExternal(remote::Job),
     Translate {
         model_id: String,
         session_id: StableId,
         approved: bool,
     },
     SaveTranslation(translations::ManualEdit),
+    Summarize(summary::Generate),
+    SaveSummary(summary::Edit),
 }
 
 impl Request {
@@ -165,8 +210,12 @@ impl Request {
     pub fn read_only(&self) -> bool {
         matches!(
             self.action,
-            Action::Inspect { .. }
+            Action::Preferences
+                | Action::LiveModel { .. }
+                | Action::LiveTranscript { .. }
+                | Action::Inspect { .. }
                 | Action::History { .. }
+                | Action::TranscriptPage { .. }
                 | Action::Export { .. }
                 | Action::TrackTimeline { .. }
                 | Action::Playback { .. }
@@ -179,7 +228,7 @@ impl Request {
         self,
         cancelled: &(dyn Fn() -> bool + Sync),
         resource_sample: &(dyn Fn() -> Option<ResourceSample> + Sync),
-        mut publish_partial: impl FnMut(Option<Partial>),
+        mut publish: impl FnMut(Option<Update>),
     ) -> Result<Vec<u8>> {
         if [&self.recordings, &self.profiles, &self.adapters]
             .iter()
@@ -187,8 +236,41 @@ impl Request {
         {
             return Err(Error::Invalid);
         }
+        if let Action::LiveModel { model_id } = &self.action {
+            return live::model_status(&self.profiles, &self.adapters, model_id.as_deref());
+        }
+        match &self.action {
+            Action::Preferences => return preferences::read(&self.profiles),
+            Action::SavePreferences { preferences } => {
+                check_cancel(cancelled)?;
+                return preferences::save(&self.profiles, preferences);
+            }
+            _ => {}
+        }
         let reader = audio_reader(&self.recordings)?;
         match &self.action {
+            Action::TranscriptPage {
+                session_id,
+                after,
+                track_id,
+            } => {
+                if sync_data::finished(&self.recordings, reader.as_ref(), session_id)?.is_none() {
+                    return Err(Error::NoTranscript);
+                }
+                return Ok(serde_json::to_vec(&transcript::page(
+                    &self.recordings,
+                    session_id,
+                    after.as_ref(),
+                    track_id.as_ref(),
+                )?)?);
+            }
+            Action::LiveTranscript { session_id } => {
+                return live::transcript(
+                    &self.recordings,
+                    session_id,
+                    worker_active(&self.profiles),
+                );
+            }
             Action::TrackTimeline {
                 session_id,
                 track_id,
@@ -245,10 +327,7 @@ impl Request {
             format,
         } = self.action
         {
-            let session = reader
-                .as_ref()
-                .ok_or(Error::NoAudio)?
-                .finished(session_id)?
+            let session = sync_data::finished(&self.recordings, reader.as_ref(), session_id)?
                 .ok_or(Error::NoAudio)?;
             return library::export(&self.recordings, &session, format);
         }
@@ -260,7 +339,8 @@ impl Request {
             )?)?);
         }
         if let Action::Inspect { ref session_id } = self.action {
-            let session = reader
+            let recordings = &self.recordings;
+            let local = reader
                 .as_ref()
                 .map(|reader| match session_id {
                     Some(id) => reader.finished(id),
@@ -268,7 +348,14 @@ impl Request {
                 })
                 .transpose()?
                 .flatten();
-            let recordings = &self.recordings;
+            let session = match session_id
+                .as_ref()
+                .or_else(|| local.as_ref().map(|item| &item.id))
+            {
+                Some(id) => sync_data::finished(recordings, reader.as_ref(), id)?,
+                None => None,
+            };
+            let text_only = local.is_none() && session.is_some();
             let title = session
                 .as_ref()
                 .map(|session| library::title(recordings, &session.id))
@@ -295,6 +382,11 @@ impl Request {
                 .map(|item| transcript::has_translation_source(recordings, &item.id))
                 .transpose()?
                 .unwrap_or(false);
+            let summary = session
+                .as_ref()
+                .map(|session| summary::read(recordings, &session.id))
+                .transpose()?
+                .unwrap_or_default();
             let models: Vec<_> = catalog
                 .models()
                 .iter()
@@ -335,18 +427,31 @@ impl Request {
                 has_translation_source,
                 tracks,
                 title,
+                text_only,
+                external_transcription_providers: &remote::PROVIDERS,
+                summary_providers: &remote::SUMMARY_PROVIDERS,
+                summary,
             })?);
         }
         check_cancel(cancelled)?;
         if matches!(
             self.action,
-            Action::Install {
+            Action::TranscribeLive {
+                approved: false,
+                ..
+            } | Action::Install {
                 approved: false,
                 ..
             } | Action::Transcribe {
                 approved: false,
                 ..
-            } | Action::Translate {
+            } | Action::TranscribeExternal(remote::Job {
+                approved: false,
+                ..
+            }) | Action::Summarize(summary::Generate {
+                approved: false,
+                ..
+            }) | Action::Translate {
                 approved: false,
                 ..
             }
@@ -358,7 +463,7 @@ impl Request {
             .map(CommittedReader::recording)
             .transpose()?
             .unwrap_or(false);
-        if active {
+        if active && !matches!(self.action, Action::TranscribeLive { .. }) {
             return Err(Error::Blocked(Block::RecordingActive));
         }
         let lock = OpenOptions::new()
@@ -369,21 +474,97 @@ impl Request {
             .open(self.profiles.join(WORKER_LOCK))?;
         lock.try_lock().map_err(|_| Error::Busy)?;
         let action = match self.action {
+            Action::TranscribeExternal(job) => {
+                let reader = reader.as_ref().ok_or(Error::NoAudio)?;
+                return processed(job.run(reader, &self.recordings, cancelled, resource_sample)?);
+            }
+            Action::TranscribeLive {
+                session_id,
+                model_id,
+                language,
+                translate,
+                ..
+            } => {
+                let reader = reader.as_ref().ok_or(Error::NoAudio)?;
+                let device = device
+                    .as_ref()
+                    .ok_or(Error::Blocked(Block::DeviceProfile))?;
+                let model = live::asr_model(&catalog, model_id.as_deref())?;
+                let translation = if translate {
+                    Some(
+                        catalog
+                            .models()
+                            .iter()
+                            .find(|model| model.id == live::TRANSLATION_MODEL)
+                            .ok_or(Error::Invalid)?,
+                    )
+                } else {
+                    None
+                };
+                let initial = initial_resources(device);
+                return processed(
+                    live::Task {
+                        reader,
+                        store: &Transcripts::open(&self.recordings)?,
+                        session: &session_id,
+                        model,
+                        translation,
+                        language,
+                        adapters: &self.adapters,
+                        model_root: &model_root,
+                        device,
+                        allow_active: true,
+                    }
+                    .run(
+                        cancelled,
+                        &|| resource_sample().unwrap_or_default().with_fallback(initial),
+                        &mut publish,
+                    )?,
+                );
+            }
             Action::SaveUtterance(edit) => {
                 Transcripts::open(&self.recordings)?.save_utterance(edit)?;
                 return processed(1);
             }
+            Action::ResolveConflict {
+                session_id,
+                utterance_id,
+                expected_heads,
+                text,
+            } => {
+                Transcripts::open(&self.recordings)?.resolve_conflict(
+                    &session_id,
+                    &utterance_id,
+                    &expected_heads,
+                    &text,
+                )?;
+                return processed(1);
+            }
             Action::RenameSession(edit) => {
-                reader
-                    .as_ref()
-                    .ok_or(Error::NoAudio)?
-                    .finished(&edit.session_id)?
+                sync_data::finished(&self.recordings, reader.as_ref(), &edit.session_id)?
                     .ok_or(Error::NoAudio)?;
                 Transcripts::open(&self.recordings)?.rename(edit)?;
                 return processed(1);
             }
             Action::SaveSpeaker(edit) => {
                 Transcripts::open(&self.recordings)?.save_speaker(edit)?;
+                return processed(1);
+            }
+            Action::Summarize(job) => {
+                sync_data::finished(&self.recordings, reader.as_ref(), &job.session_id)?
+                    .ok_or(Error::NoTranscript)?;
+                job.run(
+                    &self.recordings,
+                    reader.as_ref(),
+                    cancelled,
+                    resource_sample,
+                )?;
+                return processed(1);
+            }
+            Action::SaveSummary(edit) => {
+                sync_data::finished(&self.recordings, reader.as_ref(), &edit.session_id)?
+                    .ok_or(Error::NoTranscript)?;
+                edit.save(&Transcripts::open(&self.recordings)?)?;
                 return processed(1);
             }
             Action::SaveTranslation(edit) => {
@@ -393,8 +574,15 @@ impl Request {
             action => action,
         };
         let id = match &action {
-            Action::Inspect { .. }
+            Action::Preferences
+            | Action::SavePreferences { .. }
+            | Action::LiveModel { .. }
+            | Action::LiveTranscript { .. }
+            | Action::TranscribeLive { .. }
+            | Action::TranscribeExternal(_)
+            | Action::Inspect { .. }
             | Action::History { .. }
+            | Action::TranscriptPage { .. }
             | Action::Export { .. }
             | Action::TrackTimeline { .. }
             | Action::Playback { .. }
@@ -404,7 +592,10 @@ impl Request {
             | Action::Transcribe { model_id, .. }
             | Action::Translate { model_id, .. } => model_id,
             Action::SaveTranslation(_)
+            | Action::Summarize(_)
+            | Action::SaveSummary(_)
             | Action::SaveUtterance(_)
+            | Action::ResolveConflict { .. }
             | Action::RenameSession(_)
             | Action::SaveSpeaker(_) => {
                 return Err(Error::Invalid);
@@ -427,6 +618,8 @@ impl Request {
         let threads = device
             .logical_cpu_count
             .map_or(1, |value| value.get().min(2) as i32);
+        let initial = initial_resources(&device);
+        let observe = || resource_sample().unwrap_or_default().with_fallback(initial);
         let request = InstallRequest {
             root: &model_root,
             device: &device,
@@ -434,9 +627,9 @@ impl Request {
                 approved: true,
                 recording_active: active,
             },
+            resources: Some(&observe),
+            progress: None,
         };
-        let initial = initial_resources(&device);
-        let observe = || resource_sample().unwrap_or_default().with_fallback(initial);
         let interrupted = || cancelled() || observe().emergency().is_some();
         let stop_loading = || {
             interrupted()
@@ -465,15 +658,21 @@ impl Request {
                 return processed(result?);
             }
             Action::Install { .. } => {
-                let agent = transfer::agent();
-                let fetch = |artifact: &voiceledger_core::models::Artifact, offset| {
-                    transfer::fetch(&agent, artifact, offset)
+                let stop_loading = || {
+                    stop_loading()
+                        || (model.translation.is_some()
+                            && !model_memory_ok(model, &device, observe()))
+                };
+                let fetch = transfer::fetcher(&stop_loading);
+                let mut progress =
+                    |downloaded_bytes| publish(Some(Update::Download { downloaded_bytes }));
+                let request = InstallRequest {
+                    progress: Some(&mut progress),
+                    ..request
                 };
                 let result = if model.translation.is_some() {
                     let adapter = TranslationAdapter::load(model, &self.adapters)?;
-                    voiceledger_core::models::install(model, request, &adapter, fetch, || {
-                        stop_loading() || !translation_memory_ok(model, &device, observe())
-                    })
+                    voiceledger_core::models::install(model, request, &adapter, fetch, stop_loading)
                 } else {
                     let adapter = Adapter::load(model, &self.adapters, threads)?;
                     voiceledger_core::models::install(model, request, &adapter, fetch, stop_loading)
@@ -484,7 +683,7 @@ impl Request {
                     if matches!(error, Error::Cancelled)
                         && !cancelled()
                         && model.translation.is_some()
-                        && !translation_memory_ok(model, &device, sample)
+                        && !model_memory_ok(model, &device, sample)
                     {
                         return Error::Deferred(Reason::Memory);
                     }
@@ -495,12 +694,31 @@ impl Request {
             _ => return Err(Error::Invalid),
         };
         let reader = reader.as_ref().ok_or(Error::NoAudio)?;
+        let transcripts = Transcripts::open(&self.recordings)?;
+        let queue = transcripts.queue();
+        for track in reader.session_tracks(&session)? {
+            if queue.live_exists(&session, &jobs::SourceJob::live(&track, model, language))? {
+                return processed(
+                    live::Task {
+                        reader,
+                        store: &transcripts,
+                        session: &session,
+                        model,
+                        translation: None,
+                        language,
+                        adapters: &self.adapters,
+                        model_root: &model_root,
+                        device: &device,
+                        allow_active: false,
+                    }
+                    .run(cancelled, &observe, &mut publish)?,
+                );
+            }
+        }
         let tracks = reader.inputs(&session)?;
         if tracks.is_empty() {
             return Err(Error::NoAudio);
         }
-        let transcripts = Transcripts::open(&self.recordings)?;
-        let queue = transcripts.queue();
         queue.recover()?;
         let spec = jobs::SourceJob::new(&tracks, model, language);
         let vad = queue.enqueue(transcripts.id()?, &session, JobKind::Vad, &spec)?;
@@ -531,27 +749,28 @@ impl Request {
             };
             policy(None)?;
             let adapter = Adapter::load(model, &self.adapters, threads)?;
-            let installed = voiceledger_core::models::install(
+            let installed = voiceledger_core::models::verify_installed(
                 model,
-                request,
-                &adapter,
-                |_, _| {
-                    Err(io::Error::new(
-                        io::ErrorKind::NotFound,
-                        "Model not installed.",
-                    ))
-                },
+                &model_root,
+                &device,
+                runtime,
                 stop_loading,
             )?;
             check_cancel(&interrupted)?;
             policy(None)?;
-            let mut engine = adapter.engine(model, installed.directory(), language)?;
+            if !model_memory_ok(model, &device, observe()) {
+                return Err(Error::Deferred(Reason::Memory));
+            }
+            let mut engine = adapter.engine(model, installed.directory(), language, true)?;
+            let provenance = model_ref(model)?;
+            let mut publish_partial = |value: Option<Partial>| publish(value.map(Update::Partial));
             let mut writer = Writer {
                 transcripts: &transcripts,
                 session: &session,
-                model,
+                model: &provenance,
                 language,
                 job: Some(&asr),
+                translate: None,
                 publish_partial: &mut publish_partial,
                 saved: 0,
             };
@@ -564,23 +783,12 @@ impl Request {
                 policy: &mut policy,
             };
             for track in &tracks {
-                let mut from_ns = match &cursor {
+                let from_ns = match &cursor {
                     Some(saved) if track.track_id < saved.track => continue,
                     Some(saved) if track.track_id == saved.track => saved.next_ns,
                     _ => track.start_ns,
                 };
-                let mut segments = Segmenter::new();
-                loop {
-                    (processor.policy)(None)?;
-                    check_cancel(&interrupted)?;
-                    let Some(chunk) = reader.input_chunk(&session, track, from_ns)? else {
-                        break;
-                    };
-                    let end = chunk.end_ns;
-                    segments.ingest(chunk, from_ns, &mut processor)?;
-                    from_ns = end;
-                }
-                segments.flush(&mut processor)?;
+                process_saved_track(reader, &session, track, from_ns, &mut processor)?;
                 queue.checkpoint(&asr, &track.track_id, track.end_ns)?;
             }
             Ok(writer.saved)
@@ -613,13 +821,7 @@ fn translate_saved(task: TranslateSaved<'_>) -> Result<u64> {
         cancelled,
         observe,
     } = task;
-    let weights = model.artifacts.first().ok_or(Error::Invalid)?;
-    let provenance = ModelRef {
-        model_id: model.id.clone(),
-        model_version: model.version.clone(),
-        runtime_version: model.runtime.version.clone(),
-        sha256: weights.sha256.clone(),
-    };
+    let provenance = model_ref(model)?;
     let queue = store.queue();
     queue.recover()?;
     let mut governor = Governor::default();
@@ -668,14 +870,17 @@ fn translate_saved(task: TranslateSaved<'_>) -> Result<u64> {
             let attempt = (|| {
                 policy()?;
                 if engine.is_none() {
-                    if !translation_memory_ok(model, request.device, observe()) {
+                    if !model_memory_ok(model, request.device, observe()) {
                         return Err(Error::Deferred(Reason::Memory));
                     }
                     let installed = voiceledger_core::models::install(
                         model,
-                        InstallRequest { ..request },
+                        InstallRequest {
+                            progress: None,
+                            ..request
+                        },
                         &adapter,
-                        |_, _| {
+                        |_, _, _| {
                             Err(io::Error::new(
                                 io::ErrorKind::NotFound,
                                 "Model not installed.",
@@ -685,7 +890,7 @@ fn translate_saved(task: TranslateSaved<'_>) -> Result<u64> {
                             let sample = observe();
                             cancelled()
                                 || sample.emergency().is_some()
-                                || !translation_memory_ok(model, request.device, sample)
+                                || !model_memory_ok(model, request.device, sample)
                                 || reader.recording().unwrap_or(true)
                         },
                     )?;
@@ -704,7 +909,7 @@ fn translate_saved(task: TranslateSaved<'_>) -> Result<u64> {
                 let error = deferred(error, cancelled(), sample, Some(reader));
                 if matches!(error, Error::Cancelled)
                     && !cancelled()
-                    && !translation_memory_ok(model, request.device, sample)
+                    && !model_memory_ok(model, request.device, sample)
                 {
                     return Error::Deferred(Reason::Memory);
                 }
@@ -722,25 +927,51 @@ fn translate_saved(task: TranslateSaved<'_>) -> Result<u64> {
     }
 }
 
-fn translation_memory_ok(
+fn model_memory_ok(
     model: &Model,
     device: &DeviceCapabilityProfile,
     sample: ResourceSample,
 ) -> bool {
-    sample
-        .available_memory_bytes
-        .and_then(|available| {
-            current_memory_budget(
-                device,
-                available,
-                sample.low_memory_threshold_bytes.unwrap_or(0),
-            )
-        })
-        .zip(model.peak_ram_estimate.as_ref())
-        .is_some_and(|(budget, peak)| budget >= peak.bytes)
+    check_model_memory(model, device, sample).is_ok()
 }
 
-pub fn encode_partial(value: Partial) -> Result<Vec<u8>> {
+fn model_ref(model: &Model) -> Result<ModelRef> {
+    Ok(ModelRef {
+        model_id: model.id.clone(),
+        model_version: model.version.clone(),
+        runtime_version: model.runtime.version.clone(),
+        sha256: model
+            .artifacts
+            .first()
+            .ok_or(Error::Invalid)?
+            .sha256
+            .clone(),
+    })
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum Update {
+    Partial(Partial),
+    Download {
+        downloaded_bytes: u64,
+    },
+    Live {
+        stage: LiveStage,
+        partials: Vec<Partial>,
+        processed_chunks: u64,
+    },
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LiveStage {
+    Loading,
+    WaitingForAudio,
+    Listening,
+}
+
+pub fn encode_update(value: Update) -> Result<Vec<u8>> {
     Ok(serde_json::to_vec(&value)?)
 }
 
@@ -760,6 +991,10 @@ struct Inspection<'a> {
     has_translation_source: bool,
     tracks: Vec<HistoryTrack>,
     title: Option<String>,
+    text_only: bool,
+    external_transcription_providers: &'static [remote::Provider],
+    summary_providers: &'static [remote::Provider],
+    summary: summary::View,
 }
 
 const WORKER_LOCK: &str = "speech-worker.lock";
