@@ -148,7 +148,10 @@ fn retired_whisper_model_cannot_install_or_transcribe() {
     for action in [
         json!({"op":"live_model","model_id":RETIRED_WHISPER}),
         json!({"op":"install","model_id":RETIRED_WHISPER,"approved":true}),
-        json!({"op":"transcribe","model_id":RETIRED_WHISPER,"session_id":id(1),"approved":true}),
+        json!({
+            "op":"transcribe","model_id":RETIRED_WHISPER,"session_id":id(1),
+            "language":"auto","approved":true,
+        }),
     ] {
         let request = Request::decode(
             &serde_json::to_vec(&json!({
