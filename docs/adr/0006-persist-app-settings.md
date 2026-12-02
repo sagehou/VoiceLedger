@@ -1,0 +1,7 @@
+# Save recording defaults and reusable external services
+
+VoiceLedger uses one Settings entry on each client. The settings file stores recording preferences and named service profiles in the local app profile directory. Each external task selects its own service and model ID. The recording screen and send dialogs use the saved choices as initial values. External requests start when the user sends from a dialog that displays the destination and data type.
+
+The shared core validates settings, rejects a save based on an older revision, and atomically replaces the file. Windows restores a saved endpoint by device ID and requires a choice when that endpoint is unavailable. Each platform can keep an API key when the user selects **Save API key on this device**. Windows protects the key with DPAPI. Android uses a dedicated Keystore key with AES-GCM. The protected value is bound to its profile, provider and Base URL. Service removal and saving with the key option cleared remove the stored value. Keys and settings stay local to the device.
+
+Existing users start with the current recording defaults and an empty service list. The settings file adds no recording database migration. Older clients can continue to open the recording library. A rollout rollback can leave the separate settings file available for reinstallation. [External transcription](0004-on-demand-external-transcription.md) · [Session notes](0005-session-notes-and-summaries.md)

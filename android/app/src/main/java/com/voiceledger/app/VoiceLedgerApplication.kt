@@ -16,6 +16,7 @@ class VoiceLedgerApplication : Application() {
                 ?.firstOrNull { it.pid == Process.myPid() }?.processName
         }
         if (process?.endsWith(":speech") == true) return
+        AppLanguage.migrate(this)
         thread(name = "VoiceLedger device profile") {
             try {
                 DeviceProfiler.capture(this)
