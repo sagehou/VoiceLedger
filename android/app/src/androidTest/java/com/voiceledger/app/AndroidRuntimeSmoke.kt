@@ -180,6 +180,11 @@ class AndroidRuntimeSmoke : Instrumentation() {
             AppLanguage.Japanese -> listOf("表示言語", "設定を保存", "システムに従う", "録音を開始")
             else -> listOf("Interface language", "Save settings", "Follow system", "Start recording")
         }
+        val liveModelLabel = when (selection(expected)) {
+            AppLanguage.SimplifiedChinese -> "实时转写模型"
+            AppLanguage.Japanese -> "リアルタイム文字起こしモデル"
+            else -> "Live transcription model"
+        }
         fun display(language: AppLanguage) = when (language) {
             AppLanguage.System -> system
             AppLanguage.SimplifiedChinese -> "简体中文"
@@ -197,9 +202,17 @@ class AndroidRuntimeSmoke : Instrumentation() {
         }
         val screen = startActivitySync(Intent(app, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            awaitVisible(label, display(selection(expected)), save)
-            if (expected != "system") saveScreenshot("settings-$expected")
             val before = store.read().preferences.recording
+            val initialModel = LiveAsrModel.fromId(before.liveModelId)
+            awaitVisible(label, display(selection(expected)), save, liveModelLabel, app.getString(initialModel.label))
+            if (expected != "system") saveScreenshot("settings-$expected")
+            val selectedModel = if (expected == "zh-Hans") {
+                val choice = LiveAsrModel.SenseVoiceGgufQ6
+                clickLabel(liveModelLabel)
+                clickLabel(app.getString(choice.label))
+                awaitVisible(liveModelLabel, app.getString(choice.label))
+                choice
+            } else initialModel
             clickLabel(label)
             clickLabel(display(selection(next)))
             clickLabel(save)
@@ -208,10 +221,10 @@ class AndroidRuntimeSmoke : Instrumentation() {
                 SystemClock.sleep(80)
             }
             check(AppLanguage.read(app) == selection(next)) { "Settings did not save the interface language." }
-            val expectedRecording = before.copy(liveModelId = LiveAsrModel.fromId(before.liveModelId).id)
-            check(store.read().preferences.recording == expectedRecording) { "Settings did not preserve the resolved recording defaults." }
+            val restored = store.read().preferences.recording
+            check(restored == before.copy(liveModelId = selectedModel.id)) { "Settings did not save the selected live model." }
             if (expected == "system") {
-                check(store.read().preferences.recording.liveModelId == LiveAsrModel.SenseVoiceGguf.id) {
+                check(restored.liveModelId == LiveAsrModel.SenseVoiceGguf.id) {
                     "The retired preference did not migrate to SenseVoice Q8_0."
                 }
             }

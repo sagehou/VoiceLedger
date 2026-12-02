@@ -375,6 +375,9 @@
   <data name="LiveTranscriptionActive" xml:space="preserve">
     <value>ライブ文字起こし中。</value>
   </data>
+  <data name="LiveTranscriptionModel" xml:space="preserve">
+    <value>リアルタイム文字起こしモデル</value>
+  </data>
   <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
     <value>次の録音でライブ文字起こしを利用できます。</value>
   </data>

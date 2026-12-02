@@ -375,6 +375,9 @@
   <data name="LiveTranscriptionActive" xml:space="preserve">
     <value>正在实时转写。</value>
   </data>
+  <data name="LiveTranscriptionModel" xml:space="preserve">
+    <value>实时转写模型</value>
+  </data>
   <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
     <value>实时转写已就绪，将用于下一次录音。</value>
   </data>

@@ -61,6 +61,12 @@ internal static class WorkspaceSmoke
                             AppLanguage.Japanese => "表示言語",
                             _ => "Interface language",
                         };
+                        string liveModelLabel = expected switch
+                        {
+                            AppLanguage.SimplifiedChinese => "实时转写模型",
+                            AppLanguage.Japanese => "リアルタイム文字起こしモデル",
+                            _ => "Live transcription model",
+                        };
                         var main = (MainWindow)app.MainWindow;
                         var content = (FrameworkElement)main.Content;
                         var recorder = (RecordingViewModel)main.DataContext;
@@ -88,6 +94,8 @@ internal static class WorkspaceSmoke
                         await ClickAsync(content, UiText.Get("Settings"));
                         var save = await FindButtonAsync(content, UiText.Get("SaveSettings"));
                         await WaitForAsync(() => VisibleText(content, settings), settings);
+                        await WaitForAsync(() => VisibleText(content, liveModelLabel) &&
+                            VisibleText(content, LiveTranscript.SenseVoiceModelName), liveModelLabel);
                         var selector = Descendants(content).OfType<ComboBox>().Single(control =>
                             AutomationProperties.GetAutomationId(control) == "InterfaceLanguageSelector");
                         if (!Equals(selector.SelectedValue, expected))

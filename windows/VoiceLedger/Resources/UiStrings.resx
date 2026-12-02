@@ -375,6 +375,9 @@
   <data name="LiveTranscriptionActive" xml:space="preserve">
     <value>Live transcription active.</value>
   </data>
+  <data name="LiveTranscriptionModel" xml:space="preserve">
+    <value>Live transcription model</value>
+  </data>
   <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
     <value>Live transcription ready for the next recording.</value>
   </data>

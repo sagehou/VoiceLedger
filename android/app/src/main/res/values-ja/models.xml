@@ -179,8 +179,8 @@
     <string name="sync_machine">自動生成</string>
     <string name="sync_revision_author">%1$s · %2$s</string>
     <string name="live_transcription">ライブ文字起こし</string>
-    <string name="live_model">文字起こしモデル</string>
-    <string name="live_sensevoice">SenseVoice Small (ONNX)</string>
+    <string name="live_model">リアルタイム文字起こしモデル</string>
+    <string name="live_sensevoice">SenseVoice Small (ONNX INT8)</string>
     <string name="live_sensevoice_gguf">SenseVoice Small (GGUF Q8_0)</string>
     <string name="live_sensevoice_gguf_q6">SenseVoice Small (GGUF Q6_K)</string>
     <string name="live_nemotron">Nemotron 3.5 Streaming (Q4_K_M)</string>

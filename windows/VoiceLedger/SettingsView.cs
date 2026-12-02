@@ -143,6 +143,12 @@ internal sealed class SettingsView : UserControl
         live.IsChecked = saved.LiveTranscription;
         live.Margin = new Thickness(0, 10, 0, 6);
         recordingFields.Children.Add(live);
+        recordingFields.Children.Add(LedgerUi.Caption(UiText.Get("LiveTranscriptionModel")));
+        recordingFields.Children.Add(new TextBlock
+        {
+            Text = LiveTranscript.SenseVoiceModelName,
+            TextWrapping = TextWrapping.Wrap,
+        });
         language.SelectedIndex = SpeechWorker.LanguageIndex(saved.Language);
         Field(recordingFields, UiText.Get("TranscriptionLanguage"), language);
         translate.IsChecked = saved.LiveTranslation;
