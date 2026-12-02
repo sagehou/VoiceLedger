@@ -28,6 +28,15 @@ impl From<voiceledger_speech::Error> for Error {
             Speech::Integrity => Self::SpeechIntegrity,
             Speech::Busy => Self::SpeechBusy,
             Speech::Deferred(_) => Self::SpeechDeferred,
+            Speech::RevisionConflict => Self::SpeechRevisionConflict,
+            Speech::TranslationTextLimit => Self::SpeechTranslationTextLimit,
+            Speech::ExternalConfiguration => Self::SpeechExternalConfiguration,
+            Speech::ExternalAuthentication => Self::SpeechExternalAuthentication,
+            Speech::ExternalRateLimit => Self::SpeechExternalRateLimit,
+            Speech::ExternalConnection => Self::SpeechExternalConnection,
+            Speech::ExternalResponse => Self::SpeechExternalResponse,
+            Speech::NoTranscript => Self::SpeechNoTranscript,
+            Speech::SummaryInputLimit => Self::SpeechSummaryInputLimit,
         }
     }
 }
@@ -54,7 +63,7 @@ fn request(data: &[u8]) -> Result<Vec<u8>, Error> {
         |value| {
             if let Ok(mut partial) = PARTIAL.lock() {
                 *partial = value
-                    .and_then(|value| voiceledger_speech::encode_partial(value).ok())
+                    .and_then(|value| voiceledger_speech::encode_update(value).ok())
                     .unwrap_or_default();
             }
         },

@@ -3,13 +3,14 @@ package com.voiceledger.app.recording
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-internal enum class RecordingPhase { Recovering, Idle, Preparing, Recording, Stopping }
+internal enum class RecordingPhase { Recovering, Idle, Preparing, Recording, Pausing, Paused, Stopping }
 
 internal data class SavedAudio(
     val chunks: Int = 0,
     val throughNs: Long = 0,
     val gaps: Int = 0,
     val unknownTail: Boolean = false,
+    val sessionId: String? = null,
 )
 
 internal data class RecoveryReport(
