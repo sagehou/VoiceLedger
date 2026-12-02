@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using VoiceLedger.Core;
 
 namespace VoiceLedger;
 
@@ -19,6 +20,19 @@ internal static class WorkspaceSmoke
             try
             {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+                AppPreferences previous = PreferencesStore.Read().Preferences;
+                if (expected == AppLanguage.System && previous.Revision == 0)
+                {
+                    // Seed the saved defaults from the previous version.
+                    PreferencesStore.Save(previous with
+                    {
+                        Recording = previous.Recording with
+                        {
+                            LiveTranscription = true,
+                            LiveModelId = "whisper-tiny-multilingual-q5-1",
+                        },
+                    });
+                }
                 var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.InitializeComponent();
                 app.Startup += async (_, _) =>
@@ -51,9 +65,9 @@ internal static class WorkspaceSmoke
                         var content = (FrameworkElement)main.Content;
                         var recorder = (RecordingViewModel)main.DataContext;
                         await WaitForAsync(() => recorder.History.Count > 0 && recorder.CanSelect, "recording library");
-                        string expectedModel = expected == AppLanguage.System ? LiveTranscript.WhisperModelId : LiveTranscript.SenseVoiceModelId;
-                        if (recorder.LiveModel.Id != expectedModel)
-                            throw new InvalidOperationException("The default live model was not restored on the recording page.");
+                        await WaitForAsync(() => recorder.LiveEnabled &&
+                            recorder.LiveSetupStatus == UiText.Format("InstallLiveModel", LiveTranscript.SenseVoiceModelName),
+                            "SenseVoice setup from saved recording defaults");
                         await FindButtonAsync(content, record, enabled: false);
                         Capture(main, Path.Combine(output, $"windows-ui-recording{suffix}.png"));
 
@@ -84,14 +98,11 @@ internal static class WorkspaceSmoke
                         models.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         await verifyModels;
                         selector.SelectedValue = next;
-                        var liveModel = Descendants(content).OfType<ComboBox>().Single(control =>
-                            AutomationProperties.GetAutomationId(control) == "DefaultLiveModelSelector");
-                        liveModel.SelectedItem = LiveTranscript.SelectModel(LiveTranscript.SenseVoiceModelId);
                         save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         await WaitForAsync(() => VisibleText(content, UiText.Get("UiLanguageRestart")), "language saved");
                         if (UiText.ReadLanguage() != next)
                             throw new InvalidOperationException("Saving Settings did not persist the interface language.");
-                        if (VoiceLedger.Core.PreferencesStore.Read().Preferences.Recording.LiveModelId != LiveTranscript.SenseVoiceModelId)
+                        if (PreferencesStore.Read().Preferences.Recording.LiveModelId != LiveTranscript.SenseVoiceModelId)
                             throw new InvalidOperationException("Saving Settings did not persist the default live model.");
                         await ClickAsync(content, UiText.Get("Recording"));
                         await FindButtonAsync(content, record, enabled: false);
@@ -128,7 +139,7 @@ internal static class WorkspaceSmoke
                 window.Owner == owner && window.IsVisible && window.Content is ModelsView)) is not null, "local models window");
             Window models = dialog!;
             var view = (ModelsView)models.Content;
-            const string firstModel = "Whisper Tiny multilingual";
+            const string firstModel = "SenseVoice Small";
             string unavailable = UiText.Get("ModelCatalogUnavailableRecordingOnly");
             await WaitForAsync(() => VisibleText(view, firstModel) || VisibleText(view, unavailable), "local models result");
             Capture(models, output);

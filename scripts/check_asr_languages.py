@@ -1,4 +1,4 @@
-"""Evaluate the packaged offline ASR adapters on the same synthetic speech."""
+"""Evaluate the packaged offline SenseVoice adapter on synthetic speech."""
 import argparse
 from array import array
 import ctypes
@@ -29,7 +29,6 @@ SAMPLES = {
            "The microphone is ready for the next test. Check the battery before you start, and write down the time when you finish."),
 }
 CODES = {1: "zh", 2: "en", 3: "ja"}
-WHISPER = "whisper-tiny-multilingual-q5-1"
 SENSEVOICE = "sensevoice-small-int8"
 
 
@@ -48,8 +47,7 @@ def download(folder, model):
 
 def prepare(folder):
     folder = folder.resolve()
-    for model_id in (WHISPER, SENSEVOICE):
-        download(folder, candidate(model_id))
+    download(folder, candidate(SENSEVOICE))
     cli = "sherpa-onnx-v1.12.20-linux-x64-shared"
     voice_package = "kokoro-int8-multi-lang-v1_0"
     unpack(fetch(folder, cli + ".tar.bz2", SHERPA_RELEASE + cli + ".tar.bz2",
@@ -202,10 +200,9 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("--library", type=Path)
     parser.add_argument("--report", type=Path)
-    parser.add_argument("--model", choices=(WHISPER, SENSEVOICE), default=WHISPER)
     args = parser.parse_args()
     if args.library:
-        evaluate(args.folder, args.library, args.report, candidate(args.model))
+        evaluate(args.folder, args.library, args.report, candidate(SENSEVOICE))
     else:
         prepare(args.folder)
 

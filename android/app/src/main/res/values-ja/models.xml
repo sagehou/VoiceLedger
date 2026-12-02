@@ -180,7 +180,6 @@
     <string name="sync_revision_author">%1$s · %2$s</string>
     <string name="live_transcription">ライブ文字起こし</string>
     <string name="live_model">文字起こしモデル</string>
-    <string name="live_whisper">Whisper Tiny 多言語</string>
     <string name="live_sensevoice">SenseVoice Small (ONNX)</string>
     <string name="live_sensevoice_gguf">SenseVoice Small (GGUF Q8_0)</string>
     <string name="live_sensevoice_gguf_q6">SenseVoice Small (GGUF Q6_K)</string>

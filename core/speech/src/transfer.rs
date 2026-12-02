@@ -151,7 +151,9 @@ mod tests {
             .into();
         assert!(probe_source(&agent, &url, 1, 3).is_err());
         probe_source(&agent, &url, 1, 3).unwrap();
-        let mut artifact = Catalog::bundled().unwrap().models()[0].artifacts[0].clone();
+        let catalog = Catalog::bundled().unwrap();
+        let model = crate::live::asr_model(&catalog, Some(crate::live::SENSEVOICE)).unwrap();
+        let mut artifact = model.artifacts[0].clone();
         artifact.size_bytes = 3;
         let mut download = fetch(&agent, &artifact, &url, 1).unwrap();
         assert_eq!(download.start, 1);

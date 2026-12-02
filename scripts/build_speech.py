@@ -10,7 +10,6 @@ import urllib.request
 from zipfile import ZipFile
 
 
-WHISPER = "4979e04f5dcaccb36057e059bbaed8a2f5288315"
 SHERPA = "5ce3d6d93a5f4fe11657bf11a6bf3a022eeef22f"
 SHERPA_RELEASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.20/"
 REPO = Path(__file__).resolve().parents[1]
@@ -129,10 +128,6 @@ def main():
     output = args.output.resolve()
     work.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
-    archive = fetch(work, "whisper-source.tar.gz",
-        f"https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/{WHISPER}",
-        "ec8e33f4c838ed459ad0a23da255c0262f150a6f54839a17e504ddf1495305d5")
-    unpack(archive, work)
 
     options = ["-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"]
     if args.android_ndk:
@@ -148,7 +143,6 @@ def main():
 
     build = work / "adapters"
     run("cmake", "-S", str(REPO / "native/speech"), "-B", str(build), *options,
-        f"-DWHISPER_SOURCE={work / f'whisper.cpp-{WHISPER}'}",
         f"-DSHERPA_INCLUDE={include}", f"-DSHERPA_LIBRARY={library}")
     run("cmake", "--build", str(build), "--config", "Release", "--parallel", "3")
     if not args.android_ndk:
@@ -160,7 +154,6 @@ def main():
     for library in libs:
         shutil.copyfile(library, output / library.name)
     shutil.copyfile(REPO / "native/speech/THIRD-PARTY.md", output / "THIRD-PARTY.md")
-    shutil.copyfile(work / f"whisper.cpp-{WHISPER}" / "LICENSE", output / "WHISPER-LICENSE.txt")
     notices(work, output, bool(args.android_ndk))
 
 

@@ -23,20 +23,24 @@ use crate::{
     Error, LiveStage, Result, Update, check_cancel, model_dir, model_memory_ok, model_ref,
 };
 
-const WHISPER: &str = "whisper-tiny-multilingual-q5-1";
-const SENSEVOICE: &str = "sensevoice-small-int8";
+pub(super) const SENSEVOICE: &str = "sensevoice-small-int8";
 const SENSEVOICE_GGUF: &str = "sensevoice-small-gguf-q8-0";
 const SENSEVOICE_GGUF_Q6: &str = "sensevoice-small-gguf-q6-k";
 pub(super) const NEMOTRON: &str = "nemotron-3-5-asr-streaming-0-6b-q4-k-m";
 pub(super) const TRANSLATION_MODEL: &str = "opus-mt-en-zh-int8";
+const DEFAULT_ASR: &str = if cfg!(target_os = "android") {
+    SENSEVOICE_GGUF
+} else {
+    SENSEVOICE
+};
 const POLL: Duration = Duration::from_millis(200);
 const QUIET: Duration = Duration::from_secs(3);
 
 pub(super) fn asr_model<'a>(catalog: &'a Catalog, model_id: Option<&str>) -> Result<&'a Model> {
-    let id = model_id.unwrap_or(WHISPER);
+    let id = model_id.unwrap_or(DEFAULT_ASR);
     if !matches!(
         id,
-        WHISPER | SENSEVOICE | SENSEVOICE_GGUF | SENSEVOICE_GGUF_Q6 | NEMOTRON
+        SENSEVOICE | SENSEVOICE_GGUF | SENSEVOICE_GGUF_Q6 | NEMOTRON
     ) {
         return Err(Error::Invalid);
     }

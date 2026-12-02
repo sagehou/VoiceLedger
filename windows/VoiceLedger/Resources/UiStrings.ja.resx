@@ -366,9 +366,6 @@
   <data name="ListeningForSpeech" xml:space="preserve">
     <value>音声を検出中…</value>
   </data>
-  <data name="LiveModelLabel" xml:space="preserve">
-    <value>ローカル文字起こしモデル</value>
-  </data>
   <data name="LiveTranscript" xml:space="preserve">
     <value>ライブ文字起こし</value>
   </data>

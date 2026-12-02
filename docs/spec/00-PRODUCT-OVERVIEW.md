@@ -36,7 +36,7 @@ Cross-device continuity is optional and uses client-side encrypted objects in a 
 - Windows: C#/.NET 10 LTS + WPF/MVVM; NAudio WASAPI adapter.
 - Android: Kotlin + Jetpack Compose + AudioRecord + microphone foreground service + Room/SQLite.
 - Shared core: Rust library with C ABI for .NET and JNI/Kotlin bindings, subject to a vertical-slice build spike.
-- AI: WebRTC VAD or Silero VAD; Whisper.cpp multilingual Tiny quantized and sherpa-onnx SenseVoice INT8 as ASR candidates; CAM++ as speaker candidate; translation candidates evaluated separately.
+- AI: WebRTC VAD or Silero VAD; SenseVoice Small ONNX INT8 on Windows and SenseVoice Small GGUF Q8_0 as the default Android ASR candidate; CAM++ as speaker candidate; translation candidates evaluated separately.
 - Local database: SQLite; original audio in bounded rolling segments.
 - Sync: immutable per-device encrypted event objects and optional encrypted audio blobs.
 

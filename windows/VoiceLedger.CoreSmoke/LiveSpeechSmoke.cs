@@ -7,8 +7,9 @@ using VoiceLedger.Core;
 internal static class LiveSpeechSmoke
 {
     internal static async Task RunAsync(string executable, string profile, string sample,
-        string model = LiveTranscript.WhisperModelId, string expectedLanguage = "en", string? comparison = null)
+        string expectedLanguage = "en", string? comparison = null)
     {
+        const string model = LiveTranscript.SenseVoiceModelId;
         if (!DeviceProfiler.Capture(profile)) throw new InvalidOperationException("Device profile unavailable.");
         string recordings = Path.Combine(profile, "Recordings");
         using var store = new AudioStore(recordings);

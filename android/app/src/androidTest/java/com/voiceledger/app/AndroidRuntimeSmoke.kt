@@ -146,7 +146,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
         try {
             store.save(original.copy(
                 recording = original.recording.copy(
-                    language = "ja", liveTranscription = true, liveTranslation = true, liveModelId = LiveAsrModel.Whisper.id,
+                    language = "ja", liveTranscription = true, liveTranslation = true, liveModelId = LiveAsrModel.SenseVoiceGgufQ6.id,
                 ),
                 services = listOf(config),
                 transcription = ModelDefault(config.id, "fixture-audio"),
@@ -154,7 +154,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
             ))
             val restored = PreferencesStore(app, root).read().preferences
             check(restored.recording.language == "ja" && restored.recording.liveTranscription && restored.recording.liveTranslation)
-            check(restored.recording.liveModelId == LiveAsrModel.Whisper.id)
+            check(restored.recording.liveModelId == LiveAsrModel.SenseVoiceGgufQ6.id)
             check(restored.transcription == ModelDefault(config.id, "fixture-audio"))
             check(restored.summary == ModelDefault(config.id, "fixture-text"))
             val service = restored.services.single()
@@ -190,11 +190,16 @@ class AndroidRuntimeSmoke : Instrumentation() {
             captureScreen(Intent(app, MainActivity::class.java), "recording-$expected", recording)
         }
 
+        val store = PreferencesStore(app)
+        if (expected == "system") {
+            val previous = store.read().preferences
+            store.save(previous.copy(recording = previous.recording.copy(liveModelId = "whisper-tiny-multilingual-q5-1")))
+        }
         val screen = startActivitySync(Intent(app, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             awaitVisible(label, display(selection(expected)), save)
             if (expected != "system") saveScreenshot("settings-$expected")
-            val before = PreferencesStore(app).read().preferences.recording
+            val before = store.read().preferences.recording
             clickLabel(label)
             clickLabel(display(selection(next)))
             clickLabel(save)
@@ -203,7 +208,13 @@ class AndroidRuntimeSmoke : Instrumentation() {
                 SystemClock.sleep(80)
             }
             check(AppLanguage.read(app) == selection(next)) { "Settings did not save the interface language." }
-            check(PreferencesStore(app).read().preferences.recording == before) { "Changing interface language changed recording defaults." }
+            val expectedRecording = before.copy(liveModelId = LiveAsrModel.fromId(before.liveModelId).id)
+            check(store.read().preferences.recording == expectedRecording) { "Settings did not preserve the resolved recording defaults." }
+            if (expected == "system") {
+                check(store.read().preferences.recording.liveModelId == LiveAsrModel.SenseVoiceGguf.id) {
+                    "The retired preference did not migrate to SenseVoice Q8_0."
+                }
+            }
         } finally {
             runOnMainSync(screen::finish)
             waitForIdleSync()
@@ -436,7 +447,6 @@ class AndroidRuntimeSmoke : Instrumentation() {
 
     private fun verifyLiveSpeech(model: LiveAsrModel): JSONObject {
         val app = targetContext
-        val baseline = model == LiveAsrModel.Whisper
         val corpus = context.assets.open("live-speech-corpus.json").bufferedReader().use { JSONArray(it.readText()) }
         val clips = JSONArray()
         val stages = mutableMapOf<String, Long>()
@@ -482,7 +492,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
                     }
                     val startedAt = origin
                     // Observe the Compose captions without putting UI queries on the audio writer.
-                    val captions = thread(name = "Observe live captions", isDaemon = true) {
+                    thread(name = "Observe live captions", isDaemon = true) {
                         while (observing.get()) {
                             val state = LiveSpeech.state.value
                             if (state.lines.isNotEmpty() || state.partials.isNotEmpty()) {
@@ -516,7 +526,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
                             if (waitNs > 0) SystemClock.sleep((waitNs + 999_999) / 1_000_000)
                             manifest.append(packet, time)
                             val state = LiveSpeech.state.value
-                            check(baseline || state.running) { "Worker exited during capture with ${state.result}; stage ${state.stage}." }
+                            check(state.running) { "Worker exited during capture with ${state.result}; stage ${state.stage}." }
                             observe()
                         }
                     }
@@ -535,30 +545,23 @@ class AndroidRuntimeSmoke : Instrumentation() {
                     }
                     val textDuringCapture = firstTextMs.get() >= firstCommitMs && firstCommitMs >= 0
                     val finalDuringCapture = firstFinalMs >= firstCommitMs && firstCommitMs >= 0
-                    if (!baseline) {
-                        observing.set(false)
-                        check(textDuringCapture) { "No visible text during recording." }
-                        if (model == LiveAsrModel.Nemotron) {
-                            check(firstPartialMs.get() >= firstCommitMs) { "No visible streaming partial during recording." }
-                        }
-                        check(finalDuringCapture) { "No final text during recording." }
+                    observing.set(false)
+                    check(textDuringCapture) { "No visible text during recording." }
+                    if (model == LiveAsrModel.Nemotron) {
+                        check(firstPartialMs.get() >= firstCommitMs) { "No visible streaming partial during recording." }
                     }
+                    check(finalDuringCapture) { "No final text during recording." }
                     val stop = SystemClock.elapsedRealtime()
                     val saved = manifest.finish(StopRequest(CaptureEnd.User, frames * SECOND_NS / SAMPLE_RATE))
                     check(saved.gaps == 0 && !saved.unknownTail) { "Paced capture lost audio." }
                     runOnMainSync(LiveSpeech::drain)
                     while (LiveSpeech.state.value.running && SystemClock.elapsedRealtime() - stop < 600_000) {
-                        if (baseline) observe()
                         SystemClock.sleep(50)
                     }
                     val finished = LiveSpeech.state.value
                     val completedMs = SystemClock.elapsedRealtime() - stop
-                    check(baseline || finished.result == 0) {
+                    check(finished.result == 0) {
                         "Transcript result ${finished.result}, reason ${finished.reason}, processed ${finished.processedChunks} of ${saved.chunks} chunks."
-                    }
-                    if (baseline) {
-                        observe()
-                        if (finished.lines.isNotEmpty()) captions.join(1000)
                     }
                     val export = JSONObject().put("op", "export").put("session_id", manifest.sessionId).put("format", "json")
                     val transcript = JSONObject(NativeCore.speechRequest(speechRequest(app, export)).decodeToString())

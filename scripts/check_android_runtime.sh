@@ -119,7 +119,7 @@ ANDROID
     sampler_pid=$!
 }
 
-models=(nemotron-3-5-asr-streaming-0-6b-q4-k-m sensevoice-small-gguf-q8-0 sensevoice-small-gguf-q6-k whisper-tiny-multilingual-q5-1)
+models=(nemotron-3-5-asr-streaming-0-6b-q4-k-m sensevoice-small-gguf-q8-0 sensevoice-small-gguf-q6-k)
 for model in "${models[@]}"; do
     echo "Installing $model"
     adb shell -T am force-stop com.voiceledger.app.test

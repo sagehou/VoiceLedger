@@ -366,9 +366,6 @@
   <data name="ListeningForSpeech" xml:space="preserve">
     <value>正在监听语音…</value>
   </data>
-  <data name="LiveModelLabel" xml:space="preserve">
-    <value>本地转写模型</value>
-  </data>
   <data name="LiveTranscript" xml:space="preserve">
     <value>实时转写</value>
   </data>

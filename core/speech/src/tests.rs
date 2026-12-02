@@ -27,6 +27,12 @@ impl Drop for Directory {
     }
 }
 
+const RETIRED_WHISPER: &str = "whisper-tiny-multilingual-q5-1";
+
+fn candidate<'a>(catalog: &'a Catalog, id: &str) -> &'a Model {
+    catalog.models().iter().find(|model| model.id == id).unwrap()
+}
+
 fn id(number: u32) -> StableId {
     format!("00000000-0000-4000-8000-{number:012}")
         .try_into()
@@ -34,10 +40,17 @@ fn id(number: u32) -> StableId {
 }
 
 #[test]
-fn retry_and_second_language_preserve_the_selected_durable_revision() {
+fn retry_and_second_language_preserve_the_selected_revision_from_a_retired_model() {
     let root = Directory::new();
-    let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[0];
+    let model = ModelRef {
+        model_id: RETIRED_WHISPER.into(),
+        model_version: "5359861c739e955e79d9a303bcbc70fb988958b1".into(),
+        runtime_version: "1.8.2".into(),
+        sha256: "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
+            .to_owned()
+            .try_into()
+            .unwrap(),
+    };
     let session = id(1);
     let track = id(2);
     let chunk = id(3);
@@ -49,7 +62,7 @@ fn retry_and_second_language_preserve_the_selected_durable_revision() {
     let mut writer = Writer {
         transcripts: &store,
         session: &session,
-        model: &model_ref(model).unwrap(),
+        model: &model,
         language: LanguagePolicy::Auto,
         job: None,
         translate: None,
@@ -96,10 +109,7 @@ fn retry_and_second_language_preserve_the_selected_durable_revision() {
     assert_eq!(selected.text, "synthetic first");
     assert_eq!(selected.track_id, track);
     assert_eq!(selected.source[0].chunk_id, chunk);
-    assert_eq!(
-        selected.model.unwrap().runtime_version,
-        model.runtime.version
-    );
+    assert_eq!(selected.model.unwrap(), model);
 }
 
 #[test]
@@ -107,13 +117,44 @@ fn unapproved_install_does_not_create_model_storage_or_network_operation() {
     let root = Directory::new();
     let request = Request::decode(&serde_json::to_vec(&serde_json::json!({
         "recordings": root.0, "profiles": root.0, "adapters": root.0,
-        "action": {"op": "install", "model_id": "whisper-tiny-multilingual-q5-1", "approved": false}
+        "action": {"op": "install", "model_id": live::SENSEVOICE, "approved": false}
     })).unwrap()).unwrap();
     assert!(matches!(
         request.run(&|| false, &|| None, |_| {}),
         Err(Error::Blocked(Block::ApprovalRequired))
     ));
     assert!(!root.0.join("models").exists());
+}
+
+#[test]
+fn retired_whisper_model_cannot_install_or_transcribe() {
+    use serde_json::json;
+
+    let root = Directory::new();
+    let model_dir = root.0.join("models").join(format!(
+        "{RETIRED_WHISPER}-5359861c739e955e79d9a303bcbc70fb988958b1"
+    ));
+    fs::create_dir_all(&model_dir).unwrap();
+    let weights = model_dir.join("ggml-tiny-q5_1.bin");
+    fs::write(&weights, b"previous installation").unwrap();
+    for action in [
+        json!({"op":"live_model","model_id":RETIRED_WHISPER}),
+        json!({"op":"install","model_id":RETIRED_WHISPER,"approved":true}),
+        json!({"op":"transcribe","model_id":RETIRED_WHISPER,"session_id":id(1),"approved":true}),
+    ] {
+        let request = Request::decode(
+            &serde_json::to_vec(&json!({
+                "recordings":root.0,"profiles":root.0,"adapters":root.0,"action":action
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(matches!(
+            request.run(&|| false, &|| None, |_| {}),
+            Err(Error::Invalid)
+        ));
+    }
+    assert_eq!(fs::read(weights).unwrap(), b"previous installation");
 }
 
 #[test]
@@ -416,7 +457,7 @@ fn session_note_pages_and_summary_cover_the_saved_transcript() {
     })).unwrap(), &[]).unwrap();
     let store = Transcripts::open(&root.0).unwrap();
     let catalog = Catalog::bundled().unwrap();
-    let model = model_ref(&catalog.models()[0]).unwrap();
+    let model = model_ref(candidate(&catalog, live::SENSEVOICE)).unwrap();
     let mut writer = Writer {
         transcripts: &store,
         session: &session,
@@ -647,7 +688,7 @@ fn session_note_pages_and_summary_cover_the_saved_transcript() {
 fn interrupted_jobs_resume_with_one_identity_and_atomic_final_progress() {
     let root = Directory::new();
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[0];
+    let model = candidate(&catalog, live::SENSEVOICE);
     let session = id(1);
     let track = id(2);
     let source = id(3);
@@ -791,8 +832,8 @@ fn translation_versions_keep_manual_edits_and_bind_to_the_selected_source() {
 
     let root = Directory::new();
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[0];
-    let translator = &catalog.models()[2];
+    let model = candidate(&catalog, live::SENSEVOICE);
+    let translator = candidate(&catalog, live::TRANSLATION_MODEL);
     let session = id(1);
     let track = id(2);
     let range = TimeRange {
@@ -955,7 +996,7 @@ fn native_translation_app_flow() {
 
     let root = Directory::new();
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[2];
+    let model = candidate(&catalog, live::TRANSLATION_MODEL);
     let session = id(1);
     let track = id(2);
     let chunk = id(3);
@@ -1019,7 +1060,7 @@ fn native_translation_app_flow() {
     Writer {
         transcripts: &store,
         session: &session,
-        model: &model_ref(&catalog.models()[0]).unwrap(),
+        model: &model_ref(candidate(&catalog, live::SENSEVOICE)).unwrap(),
         language: LanguagePolicy::En,
         job: None,
         translate: None,

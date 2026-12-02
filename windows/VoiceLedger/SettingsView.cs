@@ -29,7 +29,6 @@ internal sealed class SettingsView : UserControl
     private readonly ComboBox system = new() { DisplayMemberPath = nameof(DeviceChoice.Name) };
     private readonly ComboBox language = new() { ItemsSource = SpeechWorker.Languages };
     private readonly CheckBox live = new() { Content = UiText.Get("LiveTranscription") };
-    private readonly ComboBox liveModel = new() { ItemsSource = LiveTranscript.Models, DisplayMemberPath = nameof(LiveModelChoice.Name) };
     private readonly CheckBox translate = new()
     {
         Content = new TextBlock { Text = UiText.Get("TranslateEnglishToSimplifiedChinese"), TextWrapping = TextWrapping.Wrap },
@@ -144,9 +143,6 @@ internal sealed class SettingsView : UserControl
         live.IsChecked = saved.LiveTranscription;
         live.Margin = new Thickness(0, 10, 0, 6);
         recordingFields.Children.Add(live);
-        liveModel.SelectedItem = LiveTranscript.SelectModel(saved.LiveModelId);
-        AutomationProperties.SetAutomationId(liveModel, "DefaultLiveModelSelector");
-        Field(recordingFields, UiText.Get("LiveModelLabel"), liveModel);
         language.SelectedIndex = SpeechWorker.LanguageIndex(saved.Language);
         Field(recordingFields, UiText.Get("TranscriptionLanguage"), language);
         translate.IsChecked = saved.LiveTranslation;
@@ -277,7 +273,7 @@ internal sealed class SettingsView : UserControl
                 MicrophoneId = (microphone.SelectedItem as DeviceChoice)?.Id,
                 SystemId = (system.SelectedItem as DeviceChoice)?.Id,
                 LiveTranscription = live.IsChecked == true,
-                LiveModelId = (liveModel.SelectedItem as LiveModelChoice)?.Id,
+                LiveModelId = LiveTranscript.SenseVoiceModelId,
                 Language = SpeechWorker.LanguageCode(language.SelectedIndex),
                 LiveTranslation = translate.IsChecked == true,
             },

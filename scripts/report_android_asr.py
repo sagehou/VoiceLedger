@@ -9,8 +9,7 @@ import sys
 
 from check_asr_languages import ROOT, edits, units
 
-WHISPER_BASELINE = "whisper-tiny-multilingual-q5-1"
-MODELS = (WHISPER_BASELINE, "sensevoice-small-gguf-q8-0", "sensevoice-small-gguf-q6-k",
+MODELS = ("sensevoice-small-gguf-q8-0", "sensevoice-small-gguf-q6-k",
           "nemotron-3-5-asr-streaming-0-6b-q4-k-m")
 SPEECH_WORKER = "com.voiceledger.app:speech"
 
@@ -90,8 +89,7 @@ def compare(fixtures, raw, output):
             issues.append(f"{identifier} did not show text before Stop")
         if result["worker_result"] != 0:
             issues.append(f"{identifier} did not complete its transcript")
-        if identifier != WHISPER_BASELINE:
-            failures.extend(issues)
+        failures.extend(issues)
         reports.append({
             **result,
             "observations": issues,
@@ -107,7 +105,6 @@ def compare(fixtures, raw, output):
         "workload": "six paced 48 kHz synthetic clips, 2 s silence between clips, Auto, translation disabled",
         "peak_method": "VmHWM of each process from /proc; fresh app and worker for each run",
         "first_text_method": "From paced capture start to the first visible caption in the Compose accessibility tree",
-        "baseline": "Whisper Tiny records late or missing captions and drain failures for comparison. The three existing models still require captions and final text during recording.",
         "scoring": "NFKC, case-folded, punctuation excluded; Chinese script variants scored as written",
         "corpus_sha256": sha256(data).hexdigest(),
         "models": reports, "failures": failures,

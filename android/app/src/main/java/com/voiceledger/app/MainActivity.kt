@@ -201,9 +201,8 @@ private fun RecordingScreen(
     var transcribe by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.liveTranscription) }
     var language by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.language) }
     var translate by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.liveTranslation) }
-    var model by rememberSaveable(defaultsRevision) {
-        mutableStateOf(LiveAsrModel.entries.firstOrNull { it.id == defaults.liveModelId } ?: LiveAsrModel.Whisper)
-    }
+    var modelId by rememberSaveable(defaultsRevision) { mutableStateOf(defaults.liveModelId) }
+    val model = LiveAsrModel.fromId(modelId)
     val idle = status.phase == RecordingPhase.Idle
     LedgerPage(page = WorkspacePage.Record, navigate = navigate, footer = {
         RecordingTransport(
@@ -235,7 +234,7 @@ private fun RecordingScreen(
             LedgerSectionTitle(stringResource(R.string.recording_transcript_options))
             RecordingOption(R.string.live_transcription, transcribe) { transcribe = it }
             if (transcribe) {
-                LiveModelPicker(model) { model = it }
+                LiveModelPicker(model) { modelId = it.id }
                 LanguagePicker(language, enabled = true) { language = it }
                 RecordingOption(R.string.live_translate, translate) { translate = it }
                 val modelStatus = when (liveModels[model]) {

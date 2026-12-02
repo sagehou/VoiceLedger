@@ -39,8 +39,7 @@ class RecordingService : Service() {
         when (intent?.action) {
             START -> if (active == null) {
                 val options = intent.getStringExtra(LIVE_LANGUAGE)?.let {
-                    val modelId = intent.getStringExtra(LIVE_MODEL)
-                    val model = LiveAsrModel.entries.firstOrNull { model -> model.id == modelId } ?: LiveAsrModel.Whisper
+                    val model = LiveAsrModel.fromId(intent.getStringExtra(LIVE_MODEL))
                     LiveSpeechOptions(it, intent.getBooleanExtra(LIVE_TRANSLATE, false), model)
                 }
                 startRecording(options)

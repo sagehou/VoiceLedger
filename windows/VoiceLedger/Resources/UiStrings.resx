@@ -366,9 +366,6 @@
   <data name="ListeningForSpeech" xml:space="preserve">
     <value>Listening for speech…</value>
   </data>
-  <data name="LiveModelLabel" xml:space="preserve">
-    <value>Local transcription model</value>
-  </data>
   <data name="LiveTranscript" xml:space="preserve">
     <value>Live transcript</value>
   </data>

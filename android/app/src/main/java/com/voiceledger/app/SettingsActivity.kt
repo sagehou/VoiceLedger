@@ -95,7 +95,7 @@ private fun SettingsForm(
     BackHandler(enabled = saving) {}
     val recording = preferences.recording
     val services = preferences.services
-    val model = LiveAsrModel.entries.firstOrNull { it.id == recording.liveModelId } ?: LiveAsrModel.Whisper
+    val model = LiveAsrModel.fromId(recording.liveModelId)
     val footer: @Composable () -> Unit = {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column {
@@ -107,7 +107,7 @@ private fun SettingsForm(
                     Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), onClick = {
                         saving = true
                         error = null
-                        val updated = preferences
+                        val updated = preferences.copy(recording = recording.copy(liveModelId = model.id))
                         val locale = interfaceLanguage
                         scope.launch {
                             try {

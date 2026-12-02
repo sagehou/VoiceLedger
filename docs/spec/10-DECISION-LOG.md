@@ -17,12 +17,13 @@
 - Device hardware detection and model recommendation.
 - Rust shared core with C ABI and JNI after the [vertical-slice decision](../adr/0001-retain-rust-shared-core.md).
 - Recording-only mode must always remain available.
+- Whisper Tiny is retired. SenseVoice Small is the local default on both clients. [Decision](../adr/0007-retire-whisper-tiny.md)
 
 ## Proposed, must validate
 - .NET 10 LTS, WPF, NAudio version.
 - Kotlin/Compose, minSdk and target SDK.
 - Audio chunk duration/codec/bitrate.
-- Whisper Tiny multilingual quantized and SenseVoice INT8 candidates.
+- Hardware qualification for the SenseVoice and Nemotron candidates.
 - CAM++ speaker candidate.
 - Marian/Bergamot/ML Kit translation candidates.
 - Exact crypto envelope, algorithms, event format and conflict protocol.
