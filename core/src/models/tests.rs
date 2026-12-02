@@ -42,7 +42,11 @@ fn device() -> DeviceCapabilityProfile {
 }
 
 fn candidate<'a>(catalog: &'a Catalog, id: &str) -> &'a Model {
-    catalog.models().iter().find(|model| model.id == id).unwrap()
+    catalog
+        .models()
+        .iter()
+        .find(|model| model.id == id)
+        .unwrap()
 }
 
 fn model() -> Model {

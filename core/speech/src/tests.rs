@@ -30,7 +30,11 @@ impl Drop for Directory {
 const RETIRED_WHISPER: &str = "whisper-tiny-multilingual-q5-1";
 
 fn candidate<'a>(catalog: &'a Catalog, id: &str) -> &'a Model {
-    catalog.models().iter().find(|model| model.id == id).unwrap()
+    catalog
+        .models()
+        .iter()
+        .find(|model| model.id == id)
+        .unwrap()
 }
 
 fn id(number: u32) -> StableId {
@@ -115,10 +119,14 @@ fn retry_and_second_language_preserve_the_selected_revision_from_a_retired_model
 #[test]
 fn unapproved_install_does_not_create_model_storage_or_network_operation() {
     let root = Directory::new();
-    let request = Request::decode(&serde_json::to_vec(&serde_json::json!({
-        "recordings": root.0, "profiles": root.0, "adapters": root.0,
-        "action": {"op": "install", "model_id": live::SENSEVOICE, "approved": false}
-    })).unwrap()).unwrap();
+    let request = Request::decode(
+        &serde_json::to_vec(&serde_json::json!({
+            "recordings": root.0, "profiles": root.0, "adapters": root.0,
+            "action": {"op": "install", "model_id": live::SENSEVOICE, "approved": false}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
     assert!(matches!(
         request.run(&|| false, &|| None, |_| {}),
         Err(Error::Blocked(Block::ApprovalRequired))
