@@ -13,9 +13,11 @@ import android.os.RemoteException
 import java.io.File
 import org.json.JSONObject
 
-internal fun speechRequest(context: Context, action: JSONObject): String = JSONObject()
+internal fun speechRequest(
+    context: Context, action: JSONObject, profiles: File = context.noBackupFilesDir,
+): String = JSONObject()
     .put("recordings", File(context.filesDir, "recordings").absolutePath)
-    .put("profiles", context.noBackupFilesDir.absolutePath)
+    .put("profiles", profiles.absolutePath)
     .put("adapters", context.applicationInfo.nativeLibraryDir)
     .put("action", action)
     .toString()

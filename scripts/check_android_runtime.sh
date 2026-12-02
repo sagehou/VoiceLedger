@@ -45,6 +45,9 @@ timeout 220s bash -c '
 adb shell -T getprop ro.product.cpu.abilist | tee artifacts/android-emulator-abis.txt | grep -q arm64-v8a
 adb shell -T settings put system screen_off_timeout 1800000
 adb shell -T wm dismiss-keyguard
+adb shell -T settings put global window_animation_scale 0
+adb shell -T settings put global transition_animation_scale 0
+adb shell -T settings put global animator_duration_scale 0
 apk="${1:-app/build/outputs/apk/debug/app-debug.apk}"
 seed_apk="${2:-$RUNNER_TEMP/voiceledger-upgrade-base.apk}"
 version_code() {
@@ -68,10 +71,32 @@ instrument() {
 }
 
 instrument | tee artifacts/android-runtime.log
-for stage in recording recording_pause_resume device_profile sensevoice_memory model_download; do
+for screen in recording settings sessions note; do
+    if adb shell -T run-as com.voiceledger.app test -s "cache/ui-$screen.png"; then
+        adb exec-out run-as com.voiceledger.app cat "cache/ui-$screen.png" > "artifacts/android-ui-$screen.png"
+        test -s "artifacts/android-ui-$screen.png"
+    fi
+done
+for stage in recording recording_pause_resume settings workspace device_profile sensevoice_memory; do
     grep -Fx "INSTRUMENTATION_RESULT: $stage=passed" artifacts/android-runtime.log
 done
 grep -Fx 'INSTRUMENTATION_CODE: -1' artifacts/android-runtime.log
+
+languages=(system zh-Hans ja en system)
+for ((index=0; index<${#languages[@]}-1; index++)); do
+    locale="${languages[index]}"
+    adb shell -T am force-stop com.voiceledger.app
+    instrument -e interface_language "$locale" -e choose_language "${languages[index+1]}" \
+        | tee "artifacts/android-language-$locale.log"
+    grep -Fx 'INSTRUMENTATION_RESULT: interface_language=passed' "artifacts/android-language-$locale.log"
+    grep -Fx 'INSTRUMENTATION_CODE: -1' "artifacts/android-language-$locale.log"
+    if [[ "$locale" != system ]]; then
+        for screen in recording settings; do
+            adb exec-out run-as com.voiceledger.app cat "cache/ui-$screen-$locale.png" > "artifacts/android-ui-$screen-$locale.png"
+            test -s "artifacts/android-ui-$screen-$locale.png"
+        done
+    fi
+done
 
 timeout 45s bash -c '
     until [[ "$(adb shell -T id -u 2>/dev/null)" == 0 ]]; do
@@ -123,7 +148,13 @@ for model in "${models[@]}"; do
     fi
     stop_sampler
     adb exec-out run-as com.voiceledger.app cat cache/asr-comparison.json > "$raw/$model.json"
-    python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "first_visible_partial_ms", "completion_after_stop_ms")})' < "$raw/$model.json"
+    python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "text_during_capture", "final_during_capture", "worker_result", "completion_after_stop_ms")})' < "$raw/$model.json"
 done
 test "$benchmarks_passed" = true
+adb shell -T am force-stop com.voiceledger.app.test
+adb shell -T am force-stop com.voiceledger.app
+instrument -e preview_note true | tee artifacts/android-note.log
+grep -Fx 'INSTRUMENTATION_RESULT: saved_note=passed' artifacts/android-note.log
+adb exec-out run-as com.voiceledger.app cat cache/ui-note.png > artifacts/android-ui-note.png
+test -s artifacts/android-ui-note.png
 python3 ../scripts/report_android_asr.py live-speech "$raw" artifacts/android-asr-comparison.json

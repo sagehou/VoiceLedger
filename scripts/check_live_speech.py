@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from uuid import uuid4
 
-from check_asr_languages import ROOT, SAMPLES, waveform
+from check_asr_languages import ROOT, SAMPLES, SENSEVOICE, waveform
 
 RATE = 48000
 
@@ -48,7 +48,7 @@ class Core:
         profile = json.dumps(dict(
             id=str(uuid4()), device_id=str(uuid4()), observed_at_unix_ms=1, platform="windows",
             os_version="10.0.26100", logical_cpu_count=2, low_memory=False, process_memory_bytes=128_000_000,
-            available_memory_bytes=4_000_000_000, storage_available_bytes=2_000_000_000,
+            available_memory_bytes=6_000_000_000, storage_available_bytes=2_000_000_000,
         )).encode()
         save_profile = bind(lib, "device_profile_save", c.c_int32, c.c_char_p, c.c_uint32,
                             c.c_char_p, c.c_uint32)
@@ -189,7 +189,7 @@ def verify(core, samples, executor):
     chinese_line = next(line for line in snapshot()["lines"] if line["source"] == "mic" and line["language"] == "zh")
     assert not japanese_line["translation"] and not chinese_line["translation"]
     assert result["saved"] >= 3
-    replay = core.speech("transcribe", session, model_id="whisper-tiny-multilingual-q5-1",
+    replay = core.speech("transcribe", session, model_id=SENSEVOICE,
                          language="auto", approved=True)
     assert replay["saved"] == 0
 
@@ -209,7 +209,7 @@ def verify(core, samples, executor):
         core.commit(chunk)
     core.state(pressured, 5, end)
     core.pressure(False)
-    resumed = core.speech("transcribe", pressured, model_id="whisper-tiny-multilingual-q5-1",
+    resumed = core.speech("transcribe", pressured, model_id=SENSEVOICE,
                           language="auto", approved=True)
     assert resumed["saved"] > 0
 
@@ -241,7 +241,7 @@ def main():
     parser.add_argument("report", type=Path)
     args = parser.parse_args()
     catalog = json.loads((ROOT / "models/catalog-v1.json").read_text(encoding="utf-8"))
-    inputs = {"whisper-tiny-multilingual-q5-1": args.samples, "opus-mt-en-zh-int8": args.translation}
+    inputs = {SENSEVOICE: args.samples, "opus-mt-en-zh-int8": args.translation}
     with TemporaryDirectory() as work, ThreadPoolExecutor(max_workers=1) as executor:
         root = Path(work)
         core = Core(args.ffi, root, args.adapters)

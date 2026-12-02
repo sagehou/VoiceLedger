@@ -85,12 +85,8 @@ jobs:
           samples="$RUNNER_TEMP/voiceledger-asr"
           python3 ../scripts/check_asr_languages.py "$samples"
           sudo unshare --net --setgid="$(id -g)" --setuid="$(id -u)" -- env \
-            GITHUB_SHA="$GITHUB_SHA" "$(command -v python3)" \
-            ../scripts/check_asr_languages.py "$samples" --library artifacts/speech/libvoiceledger_whisper.so \
-            --report artifacts/asr-automatic-languages.json
-          sudo unshare --net --setgid="$(id -g)" --setuid="$(id -u)" -- env \
             GITHUB_SHA="$GITHUB_SHA" LD_LIBRARY_PATH="$PWD/artifacts/speech" "$(command -v python3)" \
-            ../scripts/check_asr_languages.py "$samples" --model sensevoice-small-int8 \
+            ../scripts/check_asr_languages.py "$samples" \
             --library artifacts/speech/libvoiceledger_sensevoice.so --report artifacts/asr-sensevoice-languages.json
       - name: Exercise live committed audio and final-only translation offline
         run: |
@@ -274,11 +270,19 @@ jobs:
               throw "Publish output is missing $file"
             }
           }
+          foreach ($locale in 'zh-Hans', 'ja') {
+            if (-not (Test-Path "artifacts/windows/$locale/VoiceLedger.resources.dll" -PathType Leaf)) {
+              throw "Publish output is missing $locale language resources"
+            }
+          }
           (Get-Item artifacts/windows/voiceledger_ffi.dll).Length | Set-Content artifacts/windows-native-bytes.log
-          foreach ($file in 'voiceledger_whisper.dll', 'voiceledger_sensevoice.dll', 'voiceledger_translation.dll', 'voiceledger_speaker.dll', 'sherpa-onnx-c-api.dll', 'onnxruntime.dll') {
+          foreach ($file in 'voiceledger_sensevoice.dll', 'voiceledger_translation.dll', 'voiceledger_speaker.dll', 'sherpa-onnx-c-api.dll', 'onnxruntime.dll') {
             if (-not (Test-Path "artifacts/windows/speech/$file" -PathType Leaf)) {
               throw "Publish output is missing speech/$file"
             }
+          }
+          if (Test-Path 'artifacts/windows/speech/voiceledger_whisper.dll') {
+            throw 'Publish output contains the retired Whisper adapter'
           }
       - name: Check the separate Windows speech worker without model weights
         run: |
@@ -287,7 +291,7 @@ jobs:
             recordings = $root
             profiles = $root
             adapters = (Resolve-Path 'artifacts/windows/speech').Path
-            action = @{ op = 'install'; model_id = 'whisper-tiny-multilingual-q5-1'; approved = $false }
+            action = @{ op = 'install'; model_id = 'sensevoice-small-int8'; approved = $false }
           } | ConvertTo-Json -Compress
           $info = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path 'artifacts/windows/VoiceLedger.exe').Path)
           $info.UseShellExecute = $false
@@ -309,20 +313,41 @@ jobs:
       - name: Verify live text through the packaged Windows worker
         run: |
           $catalog = Get-Content models/catalog-v1.json -Raw | ConvertFrom-Json
-          $model = $catalog.models | Where-Object id -eq 'whisper-tiny-multilingual-q5-1'
           $profile = Join-Path $env:RUNNER_TEMP "voiceledger-live-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $model = $catalog.models | Where-Object id -eq 'sensevoice-small-int8'
           $modelDir = Join-Path $profile "models/$($model.id)-$($model.version)"
           New-Item -ItemType Directory -Force $modelDir | Out-Null
           foreach ($artifact in $model.artifacts) {
             $file = Join-Path $modelDir $artifact.file
             Invoke-WebRequest $artifact.url -OutFile $file
             if ((Get-FileHash -Algorithm SHA256 $file).Hash -ne $artifact.sha256) {
-              throw 'Whisper weight checksum mismatch'
+              throw "ASR artifact checksum mismatch for $($artifact.file)"
             }
           }
           $executable = (Resolve-Path 'artifacts/windows/VoiceLedger.exe').Path
           $sample = (Resolve-Path 'artifacts/live-speech/live-speech-english.f32').Path
           dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --live-speech $executable $profile $sample 2>&1 | Tee-Object artifacts/windows-live-speech.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $profile | Set-Content (Join-Path $env:RUNNER_TEMP 'voiceledger-workspace-profile')
+      - name: Navigate and render the Windows workspace
+        run: |
+          $profile = Get-Content (Join-Path $env:RUNNER_TEMP 'voiceledger-workspace-profile')
+          $appData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VoiceLedger'
+          $recordings = Join-Path $appData 'Recordings'
+          if (Test-Path $recordings) { throw 'Expected a clean Windows workspace for the synthetic session' }
+          New-Item -ItemType Directory -Path $appData -Force | Out-Null
+          Copy-Item -Recurse (Join-Path $profile 'Recordings') -Destination $recordings
+          $languages = 'System', 'SimplifiedChinese', 'Japanese', 'English', 'System'
+          for ($index = 0; $index -lt $languages.Length - 1; $index++) {
+            dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --workspace artifacts $languages[$index] $languages[$index + 1] 2>&1 | Tee-Object -Append artifacts/windows-ui.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Measure SenseVoice on paced Mandarin audio in the packaged Windows worker
+        run: |
+          $profile = Get-Content (Join-Path $env:RUNNER_TEMP 'voiceledger-workspace-profile')
+          $executable = (Resolve-Path 'artifacts/windows/VoiceLedger.exe').Path
+          $sample = (Resolve-Path 'artifacts/live-speech/live-speech-mandarin.f32').Path
+          dotnet run --project windows/VoiceLedger.CoreSmoke/VoiceLedger.CoreSmoke.csproj --configuration Release --no-build -- --live-speech $executable $profile $sample zh "artifacts/windows-asr-sensevoice-small-int8.json" 2>&1 | Tee-Object -Append artifacts/windows-live-speech.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
@@ -331,6 +356,8 @@ jobs:
           path: |
             artifacts/windows/
             artifacts/windows-*.log
+            artifacts/windows-ui-*.png
+            artifacts/windows-asr-*.json
             artifacts/Measure-WasapiEvidence.ps1
 
   android-client:
@@ -428,6 +455,7 @@ jobs:
 
           with ZipFile(sys.argv[1]) as apk:
               abi = {p.split("/")[1] for p in apk.namelist() if p.startswith("lib/") and p.endswith(".so")}
+              assert "lib/arm64-v8a/libvoiceledger_whisper.so" not in apk.namelist()
           assert abi == {"arm64-v8a"}, abi
 
           manifest = ElementTree.parse("artifacts/android-manifest.xml")
@@ -455,7 +483,7 @@ jobs:
           assert speech.get(ns + "process", "").endswith(":speech"), speech.attrib
           PY
           unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libvoiceledger_ffi.so'
-          for library in voiceledger_whisper voiceledger_sensevoice voiceledger_sensevoice_gguf voiceledger_translation voiceledger_speaker sherpa-onnx-c-api onnxruntime; do
+          for library in voiceledger_sensevoice voiceledger_sensevoice_gguf voiceledger_translation voiceledger_speaker sherpa-onnx-c-api onnxruntime; do
             unzip -Z1 "$apk" | grep -Fx "lib/arm64-v8a/lib${library}.so"
           done
           stat -c '%s' app/src/main/jniLibs/arm64-v8a/libvoiceledger_ffi.so > artifacts/android-native-bytes.log

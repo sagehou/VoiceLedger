@@ -30,8 +30,9 @@ internal static class DeviceProfileSmoke
             Require(preview.RootElement.GetProperty("mode").GetString() == "recording_only", "catalog fallback");
             var models = preview.RootElement.GetProperty("candidates").EnumerateArray()
                 .ToDictionary(entry => entry.GetProperty("model").GetProperty("id").GetString()!);
-            Require(models["whisper-tiny-multilingual-q5-1"].GetProperty("download_bytes").GetInt64() == 32152673,
-                "Whisper download size");
+            Require(!models.ContainsKey("whisper-tiny-multilingual-q5-1"), "retired model hidden from the catalog");
+            Require(models["sensevoice-small-int8"].GetProperty("download_bytes").GetInt64() == 239549735,
+                "SenseVoice download size");
             Require(models["opus-mt-en-zh-int8"].GetProperty("model").GetProperty("translation")
                 .GetProperty("target").GetString() == "zh",
                 "English to Chinese model");
