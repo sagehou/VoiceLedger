@@ -2,39 +2,6 @@
   "schema_version": 1,
   "models": [
     {
-      "id": "whisper-tiny-multilingual-q5-1",
-      "name": "Whisper Tiny multilingual",
-      "version": "5359861c739e955e79d9a303bcbc70fb988958b1",
-      "mode": "lightweight",
-      "quantization": "Q5_1",
-      "languages": ["zh", "en", "ja"],
-      "runtime": {
-        "id": "whisper.cpp",
-        "version": "1.8.2",
-        "source_url": "https://github.com/ggml-org/whisper.cpp/tree/4979e04f5dcaccb36057e059bbaed8a2f5288315"
-      },
-      "license": {
-        "id": "MIT",
-        "url": "https://github.com/openai/whisper/blob/6e3be77e1a105e59086e3e21ff5f609fd6fa89a5/LICENSE"
-      },
-      "targets": [
-        {"platform": "windows", "abi": "x86_64", "min_os": 10, "cpu_features": ["sse2"]},
-        {"platform": "android", "abi": "arm64-v8a", "min_os": 26, "cpu_features": ["neon"]}
-      ],
-      "artifacts": [
-        {
-          "file": "ggml-tiny-q5_1.bin",
-          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny-q5_1.bin",
-          "size_bytes": 32152673,
-          "sha256": "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
-        }
-      ],
-      "peak_ram_estimate": {
-        "bytes": 273000000,
-        "source_url": "https://github.com/ggml-org/whisper.cpp/blob/4979e04f5dcaccb36057e059bbaed8a2f5288315/README.md#memory-usage"
-      }
-    },
-    {
       "id": "sensevoice-small-int8",
       "name": "SenseVoice Small",
       "version": "2365baeacb507f821a0c8120fcee3d484dba7a07",

@@ -3,6 +3,9 @@ mod jobs;
 mod library;
 mod live;
 mod pipeline;
+mod preferences;
+mod remote;
+mod summary;
 mod sync_data;
 mod sync_request;
 mod transcript;
@@ -32,7 +35,7 @@ use voiceledger_core::scheduler::{Governor, Heat, JobKind, Observation, Reason, 
 
 use crate::engine::{Adapter, adapter_path};
 pub use crate::pipeline::Partial;
-use crate::pipeline::{Processing, Segmenter};
+use crate::pipeline::{Processing, process_saved_track};
 pub use crate::sync_request::request as sync_request;
 use crate::transcript::{Transcripts, Writer};
 use crate::translation_engine::TranslationAdapter;
@@ -51,6 +54,13 @@ pub enum Error {
     Busy,
     RevisionConflict,
     TranslationTextLimit,
+    ExternalConfiguration,
+    ExternalAuthentication,
+    ExternalRateLimit,
+    ExternalConnection,
+    ExternalResponse,
+    NoTranscript,
+    SummaryInputLimit,
     Deferred(Reason),
 }
 
@@ -112,6 +122,10 @@ pub struct Request {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Action {
+    Preferences,
+    SavePreferences {
+        preferences: preferences::Preferences,
+    },
     LiveModel {
         model_id: Option<String>,
     },
@@ -130,6 +144,11 @@ enum Action {
     },
     History {
         query: Option<String>,
+    },
+    TranscriptPage {
+        session_id: StableId,
+        after: Option<transcript::PageCursor>,
+        track_id: Option<StableId>,
     },
     Export {
         session_id: StableId,
@@ -172,12 +191,15 @@ enum Action {
         language: LanguagePolicy,
         approved: bool,
     },
+    TranscribeExternal(remote::Job),
     Translate {
         model_id: String,
         session_id: StableId,
         approved: bool,
     },
     SaveTranslation(translations::ManualEdit),
+    Summarize(summary::Generate),
+    SaveSummary(summary::Edit),
 }
 
 impl Request {
@@ -188,10 +210,12 @@ impl Request {
     pub fn read_only(&self) -> bool {
         matches!(
             self.action,
-            Action::LiveModel { .. }
+            Action::Preferences
+                | Action::LiveModel { .. }
                 | Action::LiveTranscript { .. }
                 | Action::Inspect { .. }
                 | Action::History { .. }
+                | Action::TranscriptPage { .. }
                 | Action::Export { .. }
                 | Action::TrackTimeline { .. }
                 | Action::Playback { .. }
@@ -215,8 +239,31 @@ impl Request {
         if let Action::LiveModel { model_id } = &self.action {
             return live::model_status(&self.profiles, &self.adapters, model_id.as_deref());
         }
+        match &self.action {
+            Action::Preferences => return preferences::read(&self.profiles),
+            Action::SavePreferences { preferences } => {
+                check_cancel(cancelled)?;
+                return preferences::save(&self.profiles, preferences);
+            }
+            _ => {}
+        }
         let reader = audio_reader(&self.recordings)?;
         match &self.action {
+            Action::TranscriptPage {
+                session_id,
+                after,
+                track_id,
+            } => {
+                if sync_data::finished(&self.recordings, reader.as_ref(), session_id)?.is_none() {
+                    return Err(Error::NoTranscript);
+                }
+                return Ok(serde_json::to_vec(&transcript::page(
+                    &self.recordings,
+                    session_id,
+                    after.as_ref(),
+                    track_id.as_ref(),
+                )?)?);
+            }
             Action::LiveTranscript { session_id } => {
                 return live::transcript(
                     &self.recordings,
@@ -335,6 +382,11 @@ impl Request {
                 .map(|item| transcript::has_translation_source(recordings, &item.id))
                 .transpose()?
                 .unwrap_or(false);
+            let summary = session
+                .as_ref()
+                .map(|session| summary::read(recordings, &session.id))
+                .transpose()?
+                .unwrap_or_default();
             let models: Vec<_> = catalog
                 .models()
                 .iter()
@@ -376,6 +428,9 @@ impl Request {
                 tracks,
                 title,
                 text_only,
+                external_transcription_providers: &remote::PROVIDERS,
+                summary_providers: &remote::SUMMARY_PROVIDERS,
+                summary,
             })?);
         }
         check_cancel(cancelled)?;
@@ -390,7 +445,13 @@ impl Request {
             } | Action::Transcribe {
                 approved: false,
                 ..
-            } | Action::Translate {
+            } | Action::TranscribeExternal(remote::Job {
+                approved: false,
+                ..
+            }) | Action::Summarize(summary::Generate {
+                approved: false,
+                ..
+            }) | Action::Translate {
                 approved: false,
                 ..
             }
@@ -413,6 +474,10 @@ impl Request {
             .open(self.profiles.join(WORKER_LOCK))?;
         lock.try_lock().map_err(|_| Error::Busy)?;
         let action = match self.action {
+            Action::TranscribeExternal(job) => {
+                let reader = reader.as_ref().ok_or(Error::NoAudio)?;
+                return processed(job.run(reader, &self.recordings, cancelled, resource_sample)?);
+            }
             Action::TranscribeLive {
                 session_id,
                 model_id,
@@ -485,6 +550,23 @@ impl Request {
                 Transcripts::open(&self.recordings)?.save_speaker(edit)?;
                 return processed(1);
             }
+            Action::Summarize(job) => {
+                sync_data::finished(&self.recordings, reader.as_ref(), &job.session_id)?
+                    .ok_or(Error::NoTranscript)?;
+                job.run(
+                    &self.recordings,
+                    reader.as_ref(),
+                    cancelled,
+                    resource_sample,
+                )?;
+                return processed(1);
+            }
+            Action::SaveSummary(edit) => {
+                sync_data::finished(&self.recordings, reader.as_ref(), &edit.session_id)?
+                    .ok_or(Error::NoTranscript)?;
+                edit.save(&Transcripts::open(&self.recordings)?)?;
+                return processed(1);
+            }
             Action::SaveTranslation(edit) => {
                 Transcripts::open(&self.recordings)?.save_manual_translation(edit)?;
                 return processed(1);
@@ -492,11 +574,15 @@ impl Request {
             action => action,
         };
         let id = match &action {
-            Action::LiveModel { .. }
+            Action::Preferences
+            | Action::SavePreferences { .. }
+            | Action::LiveModel { .. }
             | Action::LiveTranscript { .. }
             | Action::TranscribeLive { .. }
+            | Action::TranscribeExternal(_)
             | Action::Inspect { .. }
             | Action::History { .. }
+            | Action::TranscriptPage { .. }
             | Action::Export { .. }
             | Action::TrackTimeline { .. }
             | Action::Playback { .. }
@@ -506,6 +592,8 @@ impl Request {
             | Action::Transcribe { model_id, .. }
             | Action::Translate { model_id, .. } => model_id,
             Action::SaveTranslation(_)
+            | Action::Summarize(_)
+            | Action::SaveSummary(_)
             | Action::SaveUtterance(_)
             | Action::ResolveConflict { .. }
             | Action::RenameSession(_)
@@ -674,11 +762,12 @@ impl Request {
                 return Err(Error::Deferred(Reason::Memory));
             }
             let mut engine = adapter.engine(model, installed.directory(), language, true)?;
+            let provenance = model_ref(model)?;
             let mut publish_partial = |value: Option<Partial>| publish(value.map(Update::Partial));
             let mut writer = Writer {
                 transcripts: &transcripts,
                 session: &session,
-                model,
+                model: &provenance,
                 language,
                 job: Some(&asr),
                 translate: None,
@@ -694,23 +783,12 @@ impl Request {
                 policy: &mut policy,
             };
             for track in &tracks {
-                let mut from_ns = match &cursor {
+                let from_ns = match &cursor {
                     Some(saved) if track.track_id < saved.track => continue,
                     Some(saved) if track.track_id == saved.track => saved.next_ns,
                     _ => track.start_ns,
                 };
-                let mut segments = Segmenter::new();
-                loop {
-                    (processor.policy)(None)?;
-                    check_cancel(&interrupted)?;
-                    let Some(chunk) = reader.input_chunk(&session, track, from_ns)? else {
-                        break;
-                    };
-                    let end = chunk.end_ns;
-                    segments.ingest(chunk, from_ns, &mut processor)?;
-                    from_ns = end;
-                }
-                segments.flush(&mut processor)?;
+                process_saved_track(reader, &session, track, from_ns, &mut processor)?;
                 queue.checkpoint(&asr, &track.track_id, track.end_ns)?;
             }
             Ok(writer.saved)
@@ -914,6 +992,9 @@ struct Inspection<'a> {
     tracks: Vec<HistoryTrack>,
     title: Option<String>,
     text_only: bool,
+    external_transcription_providers: &'static [remote::Provider],
+    summary_providers: &'static [remote::Provider],
+    summary: summary::View,
 }
 
 const WORKER_LOCK: &str = "speech-worker.lock";

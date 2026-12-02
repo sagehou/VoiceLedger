@@ -23,20 +23,24 @@ use crate::{
     Error, LiveStage, Result, Update, check_cancel, model_dir, model_memory_ok, model_ref,
 };
 
-const WHISPER: &str = "whisper-tiny-multilingual-q5-1";
-const SENSEVOICE: &str = "sensevoice-small-int8";
+pub(super) const SENSEVOICE: &str = "sensevoice-small-int8";
 const SENSEVOICE_GGUF: &str = "sensevoice-small-gguf-q8-0";
 const SENSEVOICE_GGUF_Q6: &str = "sensevoice-small-gguf-q6-k";
 pub(super) const NEMOTRON: &str = "nemotron-3-5-asr-streaming-0-6b-q4-k-m";
 pub(super) const TRANSLATION_MODEL: &str = "opus-mt-en-zh-int8";
+const DEFAULT_ASR: &str = if cfg!(target_os = "android") {
+    SENSEVOICE_GGUF
+} else {
+    SENSEVOICE
+};
 const POLL: Duration = Duration::from_millis(200);
 const QUIET: Duration = Duration::from_secs(3);
 
 pub(super) fn asr_model<'a>(catalog: &'a Catalog, model_id: Option<&str>) -> Result<&'a Model> {
-    let id = model_id.unwrap_or(WHISPER);
+    let id = model_id.unwrap_or(DEFAULT_ASR);
     if !matches!(
         id,
-        WHISPER | SENSEVOICE | SENSEVOICE_GGUF | SENSEVOICE_GGUF_Q6 | NEMOTRON
+        SENSEVOICE | SENSEVOICE_GGUF | SENSEVOICE_GGUF_Q6 | NEMOTRON
     ) {
         return Err(Error::Invalid);
     }
@@ -75,7 +79,7 @@ struct Transcript {
 
 pub(super) fn transcript(root: &Path, session: &StableId, worker_active: bool) -> Result<Vec<u8>> {
     let mut lines = Vec::new();
-    transcript::visit_selected(root, session, 8, true, |line| {
+    transcript::visit_selected(root, session, transcript::Selection::Recent, |line| {
         lines.push(line);
         Ok(())
     })?;
@@ -262,6 +266,7 @@ impl Task<'_> {
             .transpose()?;
         let mut translator = None;
         let mut translation_failed = false;
+        let provenance = model_ref(self.model)?;
         let mut partials = BTreeMap::new();
         let mut saved = 0;
         let mut processed_chunks = 0;
@@ -316,7 +321,7 @@ impl Task<'_> {
                 let mut writer = Writer {
                     transcripts: self.store,
                     session: self.session,
-                    model: self.model,
+                    model: &provenance,
                     language: self.language,
                     job: Some(&track.asr),
                     translate: translation.as_ref().map(|task| &task.provenance),

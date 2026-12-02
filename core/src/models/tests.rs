@@ -20,8 +20,8 @@ const SAFE: Activity = Activity {
     recording_active: false,
 };
 const RUNTIME: RuntimeIdentity<'_> = RuntimeIdentity {
-    id: "whisper.cpp",
-    version: "1.8.2",
+    id: "sherpa-onnx",
+    version: "1.12.20",
 };
 const QUALITY_LIMITS: ErrorRates = ErrorRates {
     zh_cer: 0.25,
@@ -41,8 +41,18 @@ fn device() -> DeviceCapabilityProfile {
     .unwrap()
 }
 
+fn candidate<'a>(catalog: &'a Catalog, id: &str) -> &'a Model {
+    catalog
+        .models()
+        .iter()
+        .find(|model| model.id == id)
+        .unwrap()
+}
+
 fn model() -> Model {
-    let mut model = Catalog::bundled().unwrap().models()[0].clone();
+    let catalog = Catalog::bundled().unwrap();
+    let mut model = candidate(&catalog, "sensevoice-small-int8").clone();
+    model.artifacts.truncate(1);
     model.artifacts[0].size_bytes = 3;
     model.artifacts[0].sha256 = format!("{:x}", Sha256::digest(b"abc")).try_into().unwrap();
     model
@@ -106,14 +116,17 @@ fn fetch_body(start: u64, bytes: &[u8]) -> Download {
 #[test]
 fn published_candidates_use_their_own_download_and_memory_metadata() {
     let catalog = Catalog::bundled().unwrap();
-    let [whisper, sensevoice, translation, gguf, q6, nemotron] = catalog.models() else {
-        panic!("Expected five transcription candidates and one translation candidate");
-    };
-    assert_eq!(whisper.download_bytes(), 32_152_673);
-    assert_eq!(
-        whisper.peak_ram_estimate.as_ref().unwrap().bytes,
-        273_000_000
+    assert!(
+        catalog
+            .models()
+            .iter()
+            .all(|model| model.id != "whisper-tiny-multilingual-q5-1")
     );
+    let sensevoice = candidate(&catalog, "sensevoice-small-int8");
+    let translation = candidate(&catalog, "opus-mt-en-zh-int8");
+    let gguf = candidate(&catalog, "sensevoice-small-gguf-q8-0");
+    let q6 = candidate(&catalog, "sensevoice-small-gguf-q6-k");
+    let nemotron = candidate(&catalog, "nemotron-3-5-asr-streaming-0-6b-q4-k-m");
     assert_eq!(sensevoice.download_bytes(), 239_549_735);
     assert_eq!(
         sensevoice.peak_ram_estimate.as_ref().unwrap().bytes,
@@ -135,7 +148,7 @@ fn published_candidates_use_their_own_download_and_memory_metadata() {
     assert_eq!(pair.target.code(), "zh");
     assert_eq!(translation.download_bytes(), 82_482_780);
 
-    let mut altered = json!({"schema_version": 1, "models": [whisper]});
+    let mut altered = json!({"schema_version": 1, "models": [sensevoice]});
     altered["models"][0]["artifacts"][0]["file"] = json!("../weights");
     assert_eq!(
         Catalog::decode(&serde_json::to_vec(&altered).unwrap()).unwrap_err(),
@@ -147,7 +160,7 @@ fn published_candidates_use_their_own_download_and_memory_metadata() {
 fn candidate_retains_hard_gates_and_the_recording_only_default() {
     let catalog = Catalog::bundled().unwrap();
     let mut current = device();
-    let models = catalog.models();
+    let models = std::slice::from_ref(candidate(&catalog, "sensevoice-small-int8"));
     let supported = model_options(models, Some(&current), &[RUNTIME]);
     assert_eq!(supported.mode, Mode::RecordingOnly);
     assert_eq!(supported.candidates[0].compatibility, "compatible");
@@ -181,7 +194,7 @@ fn candidate_retains_hard_gates_and_the_recording_only_default() {
 #[test]
 fn android_sensevoice_keeps_two_estimated_peaks_after_reserves() {
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[1];
+    let model = candidate(&catalog, "sensevoice-small-int8");
     let runtime = RuntimeIdentity {
         id: &model.runtime.id,
         version: &model.runtime.version,
@@ -224,7 +237,7 @@ fn android_sensevoice_keeps_two_estimated_peaks_after_reserves() {
         Err(Block::MemoryBudget)
     );
 
-    let gguf = &catalog.models()[3];
+    let gguf = candidate(&catalog, "sensevoice-small-gguf-q8-0");
     let runtimes = [RuntimeIdentity {
         id: &gguf.runtime.id,
         version: &gguf.runtime.version,
@@ -526,7 +539,7 @@ fn recommendation_requires_target_workload_safety_and_separate_language_quality(
             &result,
             Workload::WindowsBoth,
             &measured,
-            Some(Mode::Lightweight)
+            Some(Mode::Balanced)
         ),
         Reason::MeasuredRealtime
     );
@@ -546,7 +559,7 @@ fn recommendation_requires_target_workload_safety_and_separate_language_quality(
             &result,
             Workload::WindowsBoth,
             &constrained,
-            Some(Mode::Lightweight)
+            Some(Mode::Balanced)
         ),
         Reason::NoQualifiedModel
     );

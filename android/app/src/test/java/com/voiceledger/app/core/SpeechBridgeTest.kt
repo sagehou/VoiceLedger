@@ -21,7 +21,7 @@ class SpeechBridgeTest {
         assertTrue(report.contains("\"lines\":[]"))
         assertTrue(NativeCore.speechPartial().isEmpty())
         val error = runCatching {
-            NativeCore.speechRequest(request.format("""{"op":"install","model_id":"whisper-tiny-multilingual-q5-1","approved":false}"""))
+            NativeCore.speechRequest(request.format("""{"op":"install","model_id":"sensevoice-small-int8","approved":false}"""))
         }.exceptionOrNull()
         assertEquals(-34, (error as CoreException).code)
         assertFalse(File(root, "models").exists())

@@ -27,6 +27,16 @@ impl Drop for Directory {
     }
 }
 
+const RETIRED_WHISPER: &str = "whisper-tiny-multilingual-q5-1";
+
+fn candidate<'a>(catalog: &'a Catalog, id: &str) -> &'a Model {
+    catalog
+        .models()
+        .iter()
+        .find(|model| model.id == id)
+        .unwrap()
+}
+
 fn id(number: u32) -> StableId {
     format!("00000000-0000-4000-8000-{number:012}")
         .try_into()
@@ -34,10 +44,17 @@ fn id(number: u32) -> StableId {
 }
 
 #[test]
-fn retry_and_second_language_preserve_the_selected_durable_revision() {
+fn retry_and_second_language_preserve_the_selected_revision_from_a_retired_model() {
     let root = Directory::new();
-    let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[0];
+    let model = ModelRef {
+        model_id: RETIRED_WHISPER.into(),
+        model_version: "5359861c739e955e79d9a303bcbc70fb988958b1".into(),
+        runtime_version: "1.8.2".into(),
+        sha256: "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
+            .to_owned()
+            .try_into()
+            .unwrap(),
+    };
     let session = id(1);
     let track = id(2);
     let chunk = id(3);
@@ -49,7 +66,7 @@ fn retry_and_second_language_preserve_the_selected_durable_revision() {
     let mut writer = Writer {
         transcripts: &store,
         session: &session,
-        model,
+        model: &model,
         language: LanguagePolicy::Auto,
         job: None,
         translate: None,
@@ -96,19 +113,20 @@ fn retry_and_second_language_preserve_the_selected_durable_revision() {
     assert_eq!(selected.text, "synthetic first");
     assert_eq!(selected.track_id, track);
     assert_eq!(selected.source[0].chunk_id, chunk);
-    assert_eq!(
-        selected.model.unwrap().runtime_version,
-        model.runtime.version
-    );
+    assert_eq!(selected.model.unwrap(), model);
 }
 
 #[test]
 fn unapproved_install_does_not_create_model_storage_or_network_operation() {
     let root = Directory::new();
-    let request = Request::decode(&serde_json::to_vec(&serde_json::json!({
-        "recordings": root.0, "profiles": root.0, "adapters": root.0,
-        "action": {"op": "install", "model_id": "whisper-tiny-multilingual-q5-1", "approved": false}
-    })).unwrap()).unwrap();
+    let request = Request::decode(
+        &serde_json::to_vec(&serde_json::json!({
+            "recordings": root.0, "profiles": root.0, "adapters": root.0,
+            "action": {"op": "install", "model_id": live::SENSEVOICE, "approved": false}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
     assert!(matches!(
         request.run(&|| false, &|| None, |_| {}),
         Err(Error::Blocked(Block::ApprovalRequired))
@@ -117,10 +135,571 @@ fn unapproved_install_does_not_create_model_storage_or_network_operation() {
 }
 
 #[test]
+fn retired_whisper_model_cannot_install_or_transcribe() {
+    use serde_json::json;
+
+    let root = Directory::new();
+    let model_dir = root.0.join("models").join(format!(
+        "{RETIRED_WHISPER}-5359861c739e955e79d9a303bcbc70fb988958b1"
+    ));
+    fs::create_dir_all(&model_dir).unwrap();
+    let weights = model_dir.join("ggml-tiny-q5_1.bin");
+    fs::write(&weights, b"previous installation").unwrap();
+    for action in [
+        json!({"op":"live_model","model_id":RETIRED_WHISPER}),
+        json!({"op":"install","model_id":RETIRED_WHISPER,"approved":true}),
+        json!({
+            "op":"transcribe","model_id":RETIRED_WHISPER,"session_id":id(1),
+            "language":"auto","approved":true,
+        }),
+    ] {
+        let request = Request::decode(
+            &serde_json::to_vec(&json!({
+                "recordings":root.0,"profiles":root.0,"adapters":root.0,"action":action
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(matches!(
+            request.run(&|| false, &|| None, |_| {}),
+            Err(Error::Invalid)
+        ));
+    }
+    assert_eq!(fs::read(weights).unwrap(), b"previous installation");
+}
+
+#[test]
+fn external_transcription_sends_one_saved_track_and_keeps_manual_text_selected() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    use serde_json::json;
+    use voiceledger_audio::Store;
+
+    let root = Directory::new();
+    let audio = Store::open(&root.0).unwrap();
+    let send = |value, samples: &[f32]| {
+        audio
+            .execute_json(&serde_json::to_vec(&value).unwrap(), samples)
+            .unwrap();
+    };
+    let session = id(1);
+    let mic = id(2);
+    let loopback = id(3);
+    let end_ns = 240_000_000_i64;
+    let samples: Vec<f32> = (0..11_520)
+        .map(|index| {
+            let phase = index as f32 * std::f32::consts::TAU * 220.0 / 48_000.0;
+            0.4 * phase.sin() + 0.1 * (3.0 * phase).sin() + 0.05 * (6.0 * phase).sin()
+        })
+        .collect();
+    send(
+        json!({"op":"create_session","id":session,"created_at_ms":1,"clock":"synthetic","clock_origin":0,
+            "tracks":[{"id":mic,"source":"mic","endpoint_id":"synthetic"},
+                      {"id":loopback,"source":"system_loopback","endpoint_id":"synthetic"}]}),
+        &[],
+    );
+    for (track, chunk) in [(&mic, id(4)), (&loopback, id(5))] {
+        send(
+            json!({"op":"begin_stream","track_id":track,"epoch":0,"start_ns":0,"rate":48000,
+                "channels":1,"sample_format":"pcm_f32le","native_format":"synthetic"}),
+            &[],
+        );
+        send(
+            json!({"op":"begin_chunk","id":chunk,"track_id":track,"epoch":0,"start_ns":0,"end_ns":end_ns}),
+            &[],
+        );
+        send(
+            json!({"op":"seal_chunk","id":chunk,"end_ns":end_ns,"packets":[
+                {"start_ns":0,"end_ns":end_ns,"frames":samples.len(),"device_position_frames":0,"qpc100ns":0,
+                "flags":0,"estimated_timestamp":false}]}),
+            &samples,
+        );
+    }
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let action = |approved, model_id: &str| {
+        json!({"op":"transcribe_external","session_id":session,"track_id":mic,"language":"en","approved":approved,
+            "settings":{"provider":"custom","base_url":base_url,"model_id":model_id,"api_key":"fixture"}})
+    };
+    let request = |action| {
+        let bytes = serde_json::to_vec(
+            &json!({"action":action,"recordings":root.0,"profiles":root.0,"adapters":root.0}),
+        )
+        .unwrap();
+        Request::decode(&bytes)
+            .unwrap()
+            .run(&|| false, &|| None, |_| {})
+    };
+    assert!(matches!(
+        request(action(false, "fixture-first")),
+        Err(Error::Blocked(Block::ApprovalRequired))
+    ));
+    assert!(matches!(
+        request(action(true, "fixture-first")),
+        Err(Error::Blocked(Block::RecordingActive))
+    ));
+    assert!(matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
+    assert!(!root.0.join(transcript::PATH).exists());
+
+    send(
+        json!({"op":"session_state","id":session,"state":6,"elapsed_ns":end_ns,"snapshot":{}}),
+        &[],
+    );
+    let server = thread::spawn(move || {
+        for (model, status, text) in [
+            ("fixture-first", "200 OK", r#"{"text":"initial draft"}"#),
+            (
+                "fixture-second",
+                "307 Temporary Redirect",
+                "provider diagnostic",
+            ),
+            (
+                "fixture-second",
+                "429 Too Many Requests",
+                "provider diagnostic",
+            ),
+            ("fixture-second", "200 OK", r#"{"text":"external draft"}"#),
+        ] {
+            let deadline = Instant::now() + Duration::from_secs(12);
+            let mut socket = loop {
+                match listener.accept() {
+                    Ok((socket, _)) => break socket,
+                    Err(error)
+                        if error.kind() == io::ErrorKind::WouldBlock
+                            && Instant::now() < deadline =>
+                    {
+                        thread::sleep(Duration::from_millis(10));
+                    }
+                    Err(error) => panic!("fixture did not receive its expected request: {error}"),
+                }
+            };
+            socket.set_nonblocking(false).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(4)))
+                .unwrap();
+            let mut reader = BufReader::new(&mut socket);
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            assert_eq!(line, "POST /v1/audio/transcriptions HTTP/1.1\r\n");
+            let mut length = 0;
+            let mut authorized = false;
+            loop {
+                line.clear();
+                assert_ne!(reader.read_line(&mut line).unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+                let (name, value) = line.split_once(':').unwrap();
+                if name.eq_ignore_ascii_case("content-length") {
+                    length = value.trim().parse().unwrap();
+                }
+                if name.eq_ignore_ascii_case("authorization") {
+                    authorized = value.trim() == "Bearer fixture";
+                }
+            }
+            assert!(authorized && (45..=16_384).contains(&length));
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            let model_field = format!("name=\"model\"\r\n\r\n{model}\r\n");
+            assert!(
+                body.windows(model_field.len())
+                    .any(|part| part == model_field.as_bytes())
+            );
+            let language = b"name=\"language\"\r\n\r\nen\r\n";
+            assert!(body.windows(language.len()).any(|part| part == language));
+            let start = body.windows(4).position(|part| part == b"RIFF").unwrap();
+            let wave = &body[start..];
+            assert_eq!(&wave[8..12], b"WAVE");
+            assert_eq!(&wave[22..24], &1u16.to_le_bytes());
+            assert_eq!(&wave[24..28], &16_000u32.to_le_bytes());
+            assert_eq!(&wave[34..36], &16u16.to_le_bytes());
+            let data_bytes = u32::from_le_bytes(wave[40..44].try_into().unwrap());
+            assert!((640..=7_680).contains(&data_bytes));
+            write!(
+                socket,
+                "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Type: application/json\r\nLocation: /other-endpoint\r\nContent-Length: {}\r\n\r\n{text}",
+                text.len()
+            )
+            .unwrap();
+        }
+    });
+
+    assert_eq!(
+        request(action(true, "fixture-first")).unwrap(),
+        br#"{"saved":1}"#
+    );
+    let inspect = || {
+        let bytes = request(json!({"op":"inspect","session_id":session})).unwrap();
+        serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()
+    };
+    let report = inspect();
+    assert_eq!(
+        report["external_transcription_providers"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    let line = &report["lines"][0];
+    assert_eq!(line["text"], "initial draft");
+    assert_eq!(line["source"], "mic");
+    request(json!({
+        "op":"save_utterance","session_id":session,"utterance_id":line["utterance_id"],
+        "expected_revision_id":line["revision_id"],"text":"manual edit",
+    }))
+    .unwrap();
+    let rerun = action(true, "fixture-second");
+    assert!(matches!(
+        request(rerun.clone()),
+        Err(Error::ExternalResponse)
+    ));
+    assert!(matches!(
+        request(rerun.clone()),
+        Err(Error::ExternalRateLimit)
+    ));
+    assert_eq!(request(rerun.clone()).unwrap(), br#"{"saved":1}"#);
+    server.join().unwrap();
+    assert_eq!(request(rerun).unwrap(), br#"{"saved":0}"#);
+    let report = inspect();
+    assert_eq!(report["lines"].as_array().unwrap().len(), 1);
+    let line = &report["lines"][0];
+    assert_eq!(line["text"], "manual edit");
+    assert_eq!(line["external_draft"], "external draft");
+}
+
+#[test]
+fn preferences_round_trip_and_protect_the_latest_settings_revision() {
+    use serde_json::{Value, json};
+
+    let root = Directory::new();
+    let run = |action| {
+        let value = json!({"action":action,"recordings":root.0.join("recordings"),"profiles":root.0,"adapters":root.0});
+        Request::decode(&serde_json::to_vec(&value).unwrap())
+            .unwrap()
+            .run(&|| false, &|| None, |_| {})
+    };
+    let read =
+        || serde_json::from_slice::<Value>(&run(json!({"op":"preferences"})).unwrap()).unwrap();
+    let save =
+        |preferences: &Value| run(json!({"op":"save_preferences","preferences":preferences}));
+    let initial = read();
+    assert_eq!(initial["preferences"]["recording"]["language"], "auto");
+    assert_eq!(
+        initial["preferences"]["recording"]["live_transcription"],
+        false
+    );
+    assert!(initial["preferences"]["transcription"].is_null());
+    assert!(initial["preferences"]["summary"].is_null());
+    assert!(!root.0.join("preferences.v1.json").exists());
+
+    let mut draft = initial["preferences"].clone();
+    draft["recording"] = json!({
+        "source_mode":"both","microphone_id":"synthetic microphone","system_id":"synthetic speakers",
+        "language":"ja","live_transcription":true,"live_translation":true,
+        "live_model_id":"sensevoice-small-int8"
+    });
+    draft["services"] = json!([
+        {"id":id(11),"name":"Audio service","provider":"custom","base_url":"https://audio.example/v1","protected_key":"AQID"},
+        {"id":id(12),"name":"Text service","provider":"custom","base_url":"http://127.0.0.1:9000/v1"}
+    ]);
+    draft["transcription"] = json!({"service_id":id(11),"model_id":"audio-model"});
+    draft["summary"] = json!({"service_id":id(12),"model_id":"summary-model"});
+    save(&draft).unwrap();
+    let stored = read()["preferences"].clone();
+    assert_eq!(stored["revision"], 1);
+    assert_eq!(stored["recording"], draft["recording"]);
+    assert_eq!(stored["services"][0]["protected_key"], "AQID");
+    assert_eq!(stored["transcription"], draft["transcription"]);
+    assert_eq!(stored["summary"], draft["summary"]);
+    assert!(matches!(save(&draft), Err(Error::RevisionConflict)));
+
+    let mut invalid = stored.clone();
+    invalid["services"][1]["base_url"] = json!("http://text.example/v1");
+    assert!(matches!(save(&invalid), Err(Error::ExternalConfiguration)));
+    invalid = stored.clone();
+    invalid["summary"]["service_id"] = json!(id(13));
+    assert!(matches!(save(&invalid), Err(Error::ExternalConfiguration)));
+    assert_eq!(read()["preferences"], stored);
+
+    let mut updated = stored;
+    updated["summary"]["service_id"] = json!(id(11));
+    updated["services"].as_array_mut().unwrap().pop();
+    save(&updated).unwrap();
+    let result = read();
+    assert_eq!(result["preferences"]["revision"], 2);
+    assert_eq!(
+        result["preferences"]["transcription"]["model_id"],
+        "audio-model"
+    );
+    assert_eq!(
+        result["preferences"]["summary"]["model_id"],
+        "summary-model"
+    );
+    assert_eq!(
+        result["preferences"]["summary"]["service_id"],
+        json!(id(11))
+    );
+}
+
+#[test]
+fn session_note_pages_and_summary_cover_the_saved_transcript() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    use serde_json::{Value, json};
+    use voiceledger_audio::Store;
+
+    let root = Directory::new();
+    let audio = Store::open(&root.0).unwrap();
+    let session = id(1);
+    let mic = id(2);
+    let loopback = id(3);
+    audio.execute_json(&serde_json::to_vec(&json!({
+        "op":"create_session","id":session,"created_at_ms":1,"clock":"synthetic","clock_origin":0,
+        "tracks":[{"id":mic,"source":"mic","endpoint_id":"fixture"},
+                  {"id":loopback,"source":"system_loopback","endpoint_id":"fixture"}]
+    })).unwrap(), &[]).unwrap();
+    let store = Transcripts::open(&root.0).unwrap();
+    let catalog = Catalog::bundled().unwrap();
+    let model = model_ref(candidate(&catalog, live::SENSEVOICE)).unwrap();
+    let mut writer = Writer {
+        transcripts: &store,
+        session: &session,
+        model: &model,
+        language: LanguagePolicy::En,
+        job: None,
+        translate: None,
+        publish_partial: &mut |_| {},
+        saved: 0,
+    };
+    for index in 0..85 {
+        let start = i64::from(index / 2) * 1_000_000_000;
+        let range = TimeRange {
+            start_ns: start.try_into().unwrap(),
+            end_ns: (start + 100_000_000).try_into().unwrap(),
+        };
+        writer
+            .finish(Final {
+                id: id(index + 100),
+                track_id: if index % 2 == 0 {
+                    mic.clone()
+                } else {
+                    loopback.clone()
+                },
+                range,
+                spans: vec![ChunkSpan {
+                    chunk_id: id(4),
+                    range,
+                }],
+                recognition: Recognition {
+                    language: Language::En,
+                    text: format!("Item {index:03} {}", "fixture ".repeat(46)),
+                },
+            })
+            .unwrap();
+    }
+    drop(store);
+    let request = |action| {
+        let input =
+            json!({"action":action,"recordings":root.0,"profiles":root.0,"adapters":root.0});
+        Request::decode(&serde_json::to_vec(&input).unwrap())
+            .unwrap()
+            .run(&|| false, &|| None, |_| {})
+    };
+    let read = |action| serde_json::from_slice::<Value>(&request(action).unwrap()).unwrap();
+    let note = || read(json!({"op":"inspect","session_id":session}));
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let generate = |approved| {
+        json!({
+            "op":"summarize","session_id":session,"approved":approved,
+            "settings":{"provider":"custom","base_url":base_url,"model_id":"fixture-chat"}
+        })
+    };
+    assert!(matches!(
+        request(generate(false)),
+        Err(Error::Blocked(Block::ApprovalRequired))
+    ));
+    assert!(matches!(
+        request(generate(true)),
+        Err(Error::Blocked(Block::RecordingActive))
+    ));
+    assert!(matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
+    audio.execute_json(&serde_json::to_vec(&json!({
+        "op":"session_state","id":session,"state":6,"elapsed_ns":43_000_000_000_i64,"snapshot":{}
+    })).unwrap(), &[]).unwrap();
+
+    let mut cursor = Value::Null;
+    let mut count = 0;
+    for page_count in [40, 40, 5] {
+        let page = read(json!({"op":"transcript_page","session_id":session,"after":cursor}));
+        let lines = page["lines"].as_array().unwrap();
+        assert_eq!(lines.len(), page_count);
+        for line in lines {
+            assert!(
+                line["text"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with(&format!("Item {count:03} "))
+            );
+            count += 1;
+        }
+        cursor = page["next"].clone();
+    }
+    assert!(cursor.is_null());
+    let filtered = read(json!({"op":"transcript_page","session_id":session,"track_id":loopback}));
+    let filtered_tail = read(
+        json!({"op":"transcript_page","session_id":session,"track_id":loopback,"after":filtered["next"]}),
+    );
+    assert_eq!(filtered_tail["lines"].as_array().unwrap().len(), 2);
+    assert!(
+        filtered_tail["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|line| line["track_id"] == json!(loopback))
+    );
+
+    let server = thread::spawn(move || {
+        for round in 0..2 {
+            for stage in 0..3 {
+                let deadline = Instant::now() + Duration::from_secs(12);
+                let mut socket = loop {
+                    match listener.accept() {
+                        Ok((socket, _)) => break socket,
+                        Err(error)
+                            if error.kind() == io::ErrorKind::WouldBlock
+                                && Instant::now() < deadline =>
+                        {
+                            thread::sleep(Duration::from_millis(10));
+                        }
+                        Err(error) => {
+                            panic!("summary fixture did not receive the expected request: {error}")
+                        }
+                    }
+                };
+                socket.set_nonblocking(false).unwrap();
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(4)))
+                    .unwrap();
+                let mut input = BufReader::new(&mut socket);
+                let mut line = String::new();
+                input.read_line(&mut line).unwrap();
+                assert_eq!(line, "POST /v1/chat/completions HTTP/1.1\r\n");
+                let mut length = 0;
+                loop {
+                    line.clear();
+                    assert_ne!(input.read_line(&mut line).unwrap(), 0);
+                    if line == "\r\n" {
+                        break;
+                    }
+                    let (name, value) = line.split_once(':').unwrap();
+                    if name.eq_ignore_ascii_case("content-length") {
+                        length = value.trim().parse().unwrap();
+                    }
+                }
+                assert!((1..32 * 1024).contains(&length));
+                let mut body = vec![0; length];
+                input.read_exact(&mut body).unwrap();
+                let request: Value = serde_json::from_slice(&body).unwrap();
+                assert_eq!(request["model"], "fixture-chat");
+                assert_eq!(request["messages"][1]["role"], "user");
+                assert_eq!(request["stream"], false);
+                assert!(request.get("tools").is_none());
+                let text = request["messages"][1]["content"].as_str().unwrap();
+                let reply = match stage {
+                    0 => {
+                        assert!(text.starts_with(if round == 0 {
+                            "Item 000 "
+                        } else {
+                            "Corrected opening"
+                        }));
+                        "Start of meeting"
+                    }
+                    1 => {
+                        assert!(text.contains("Item 084 "));
+                        "End of meeting"
+                    }
+                    _ => {
+                        assert_eq!(text, "Start of meeting\nEnd of meeting");
+                        if round == 0 {
+                            "Initial summary"
+                        } else {
+                            "Updated summary"
+                        }
+                    }
+                };
+                let response =
+                    json!({"choices":[{"message":{"content":reply},"finish_reason":"stop"}]})
+                        .to_string();
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{response}",
+                    response.len()
+                )
+                .unwrap();
+            }
+        }
+    });
+    request(generate(true)).unwrap();
+    let initial = note();
+    assert_eq!(initial["summary"]["current"]["text"], "Initial summary");
+    assert_eq!(initial["summary"]["current"]["generated"], true);
+    let edit = |expected: &Value, draft: &Value, text: &str| json!({"op":"save_summary","session_id":session,"expected_revision_id":expected,"draft_id":draft,"text":text});
+    request(edit(
+        &initial["summary"]["current"]["id"],
+        &Value::Null,
+        "Manual summary",
+    ))
+    .unwrap();
+    assert!(matches!(
+        request(edit(
+            &initial["summary"]["current"]["id"],
+            &Value::Null,
+            "Competing edit"
+        )),
+        Err(Error::RevisionConflict)
+    ));
+    let line = &initial["lines"][0];
+    request(
+        json!({"op":"save_utterance","session_id":session,"utterance_id":line["utterance_id"],
+        "expected_revision_id":line["revision_id"],"text":"Corrected opening"}),
+    )
+    .unwrap();
+    assert_eq!(note()["summary"]["current"]["stale"], true);
+    request(generate(true)).unwrap();
+    server.join().unwrap();
+    let saved = note();
+    assert_eq!(saved["summary"]["current"]["text"], "Manual summary");
+    assert_eq!(saved["summary"]["draft"]["text"], "Updated summary");
+    assert_eq!(saved["summary"]["draft"]["stale"], false);
+    request(edit(
+        &saved["summary"]["current"]["id"],
+        &saved["summary"]["draft"]["id"],
+        "Reviewed summary",
+    ))
+    .unwrap();
+    let exported = read(json!({"op":"export","session_id":session,"format":"json"}));
+    assert_eq!(exported["summary"]["text"], "Reviewed summary");
+    assert_eq!(exported["summary"]["generated"], false);
+    assert_eq!(exported["lines"].as_array().unwrap().len(), 85);
+    assert!(note()["summary"]["draft"].is_null());
+}
+
+#[test]
 fn interrupted_jobs_resume_with_one_identity_and_atomic_final_progress() {
     let root = Directory::new();
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[0];
+    let model = candidate(&catalog, live::SENSEVOICE);
     let session = id(1);
     let track = id(2);
     let source = id(3);
@@ -152,7 +731,7 @@ fn interrupted_jobs_resume_with_one_identity_and_atomic_final_progress() {
         let mut writer = Writer {
             transcripts: &store,
             session: &session,
-            model,
+            model: &model_ref(model).unwrap(),
             language: LanguagePolicy::Auto,
             job: Some(&asr),
             translate: None,
@@ -247,8 +826,15 @@ fn migration_preserves_the_version_one_transcript_database() {
             .0
             .query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
             .unwrap(),
-        5
+        6
     );
+    let summary_count: i64 = migrated
+        .db
+        .query_row("SELECT count(*) FROM session_summaries", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(summary_count, 0);
 }
 
 #[test]
@@ -257,8 +843,8 @@ fn translation_versions_keep_manual_edits_and_bind_to_the_selected_source() {
 
     let root = Directory::new();
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[0];
-    let translator = &catalog.models()[2];
+    let model = candidate(&catalog, live::SENSEVOICE);
+    let translator = candidate(&catalog, live::TRANSLATION_MODEL);
     let session = id(1);
     let track = id(2);
     let range = TimeRange {
@@ -269,7 +855,7 @@ fn translation_versions_keep_manual_edits_and_bind_to_the_selected_source() {
     let mut writer = Writer {
         transcripts: &store,
         session: &session,
-        model,
+        model: &model_ref(model).unwrap(),
         language: LanguagePolicy::En,
         job: None,
         translate: None,
@@ -421,7 +1007,7 @@ fn native_translation_app_flow() {
 
     let root = Directory::new();
     let catalog = Catalog::bundled().unwrap();
-    let model = &catalog.models()[2];
+    let model = candidate(&catalog, live::TRANSLATION_MODEL);
     let session = id(1);
     let track = id(2);
     let chunk = id(3);
@@ -485,7 +1071,7 @@ fn native_translation_app_flow() {
     Writer {
         transcripts: &store,
         session: &session,
-        model: &catalog.models()[0],
+        model: &model_ref(candidate(&catalog, live::SENSEVOICE)).unwrap(),
         language: LanguagePolicy::En,
         job: None,
         translate: None,

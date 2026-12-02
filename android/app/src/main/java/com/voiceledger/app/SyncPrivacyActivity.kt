@@ -2,18 +2,12 @@ package com.voiceledger.app
 
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -21,7 +15,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,20 +41,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-class SyncPrivacyActivity : ComponentActivity() {
+class SyncPrivacyActivity : LedgerActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        enableEdgeToEdge()
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(stringResource(R.string.sync_privacy), style = MaterialTheme.typography.headlineLarge)
-                        val settings = remember { ProviderSettings() }
+            VoiceLedgerTheme {
+                LedgerPage {
+                    TextButton(onClick = ::finish) { Text(stringResource(R.string.back_to_settings)) }
+                    LedgerTitle(stringResource(R.string.sync_privacy))
+                    val settings = remember { ProviderSettings() }
+                    LedgerPanel {
+                        LedgerSectionTitle(stringResource(R.string.storage_provider))
                         ProviderCheck(settings)
+                    }
+                    LedgerPanel {
+                        LedgerSectionTitle(stringResource(R.string.encrypted_vault))
                         LocalVault(File(noBackupFilesDir, "sync"), File(filesDir, "recordings"), settings)
                     }
                 }

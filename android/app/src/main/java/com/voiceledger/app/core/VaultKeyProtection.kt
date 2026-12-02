@@ -16,6 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
 internal object VaultKeyProtection {
     private const val store = "AndroidKeyStore"
     private const val alias = "com.voiceledger.vault.local-wrap.v1"
+    private const val serviceAlias = "com.voiceledger.external-service.local-wrap.v1"
     private const val activeKey = "vault-key.v1"
     private const val pendingPrefix = "vault-rotation-"
     private const val nonceBytes = 12
@@ -24,19 +25,37 @@ internal object VaultKeyProtection {
 
     fun wrap(recovery: ByteArray): ByteArray {
         require(recovery.size in 1..128)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
-        check(cipher.iv.size == nonceBytes)
-        cipher.updateAAD(context)
-        return cipher.iv + cipher.doFinal(recovery)
+        return encrypt(recovery, alias, context)
     }
 
     fun unwrap(wrapped: ByteArray): ByteArray {
         require(wrapped.size in (nonceBytes + tagBits / 8 + 1)..(nonceBytes + tagBits / 8 + 128))
+        return decrypt(wrapped, alias, context)
+    }
+
+    fun wrapServiceKey(value: ByteArray, binding: ByteArray): ByteArray {
+        require(value.size in 1..4096)
+        return encrypt(value, serviceAlias, binding)
+    }
+
+    fun unwrapServiceKey(wrapped: ByteArray, binding: ByteArray): ByteArray {
+        require(wrapped.size in (nonceBytes + tagBits / 8 + 1)..(nonceBytes + tagBits / 8 + 4096))
+        return decrypt(wrapped, serviceAlias, binding)
+    }
+
+    private fun encrypt(value: ByteArray, alias: String, binding: ByteArray): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(tagBits, wrapped, 0, nonceBytes))
-        cipher.updateAAD(context)
-        return cipher.doFinal(wrapped, nonceBytes, wrapped.size - nonceBytes)
+        cipher.init(Cipher.ENCRYPT_MODE, key(alias, create = true))
+        check(cipher.iv.size == nonceBytes)
+        cipher.updateAAD(binding)
+        return cipher.iv + cipher.doFinal(value)
+    }
+
+    private fun decrypt(value: ByteArray, alias: String, binding: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(alias, create = false), GCMParameterSpec(tagBits, value, 0, nonceBytes))
+        cipher.updateAAD(binding)
+        return cipher.doFinal(value, nonceBytes, value.size - nonceBytes)
     }
 
     @Synchronized
@@ -146,7 +165,7 @@ internal object VaultKeyProtection {
     }
 
     @Synchronized
-    private fun key(create: Boolean): SecretKey {
+    private fun key(alias: String, create: Boolean): SecretKey {
         val keys = KeyStore.getInstance(store).apply { load(null) }
         val existing = keys.getKey(alias, null) as? SecretKey
         if (existing != null) return existing

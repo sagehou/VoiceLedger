@@ -17,10 +17,12 @@ internal sealed record HistoryTrack(Guid Id, Guid SessionId, string Source, long
     {
         get
         {
-            string source = Source == "mic" ? "Microphone" : "System loopback";
-            string evidence = InterruptedTail ? " · interrupted" : "";
-            if (LossIntervals > 0) evidence += $" · {LossIntervals} gaps";
-            return $"{DateTimeOffset.FromUnixTimeMilliseconds(CreatedAtMs).LocalDateTime:g} · {source} · {CommittedChunks} segments{evidence}";
+            string source = Source == "mic" ? UiText.Get("Microphone") : UiText.Get("SystemLoopback");
+            var date = DateTimeOffset.FromUnixTimeMilliseconds(CreatedAtMs).LocalDateTime.ToString("g", UiText.Culture);
+            string label = UiText.Format("SavedAudioTrack", date, source, CommittedChunks);
+            if (InterruptedTail) label += " · " + UiText.Get("Interrupted");
+            if (LossIntervals > 0) label += " · " + UiText.Format("CaptureGapCount", LossIntervals);
+            return label;
         }
     }
 }
