@@ -8,11 +8,25 @@ namespace VoiceLedger;
 
 internal sealed record LiveLine(string Caption, string Text, string? Translation, bool IsPartial);
 
+internal sealed record LiveModelChoice(string Id, string Name);
+
 internal static class LiveTranscript
 {
-    internal static string ModelStatus()
+    internal const string WhisperModelId = "whisper-tiny-multilingual-q5-1";
+    internal const string SenseVoiceModelId = "sensevoice-small-int8";
+
+    internal static IReadOnlyList<LiveModelChoice> Models { get; } =
+    [
+        new(WhisperModelId, "Whisper Tiny multilingual"),
+        new(SenseVoiceModelId, "SenseVoice Small (ONNX INT8)"),
+    ];
+
+    internal static LiveModelChoice SelectModel(string? id) => Models.FirstOrDefault(model => model.Id == id) ?? Models[0];
+
+    internal static string ModelStatus(string modelId)
     {
-        using var report = JsonDocument.Parse(NativeCore.SpeechRequest(SpeechWorker.Request(new { op = "live_model" })));
+        string request = SpeechWorker.Request(new { op = "live_model", model_id = modelId });
+        using var report = JsonDocument.Parse(NativeCore.SpeechRequest(request));
         return Text(report.RootElement, "status");
     }
 

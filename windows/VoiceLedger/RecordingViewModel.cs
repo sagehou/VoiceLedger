@@ -39,10 +39,24 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
     private RecordingDefaults defaults = new();
     private bool defaultsPending;
     private bool liveEnabled;
+    private LiveModelChoice liveModel = LiveTranscript.Models[0];
     private string? liveSetup;
 
     public string[] SpeechLanguages { get; } = SpeechWorker.Languages;
     public int SpeechLanguage { get; set; }
+    public IReadOnlyList<LiveModelChoice> LiveModels => LiveTranscript.Models;
+    public LiveModelChoice LiveModel
+    {
+        get => liveModel;
+        set
+        {
+            if (value is null || value == liveModel) return;
+            liveModel = value;
+            liveSetup = null;
+            Update();
+            if (LiveEnabled) _ = RefreshLiveModelAsync();
+        }
+    }
     public bool TranslateLive { get; set; }
     public bool LiveEnabled
     {
@@ -235,6 +249,7 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         mic = Selection(Microphones, saved.MicrophoneId);
         system = Selection(RenderEndpoints, saved.SystemId);
         SpeechLanguage = SpeechWorker.LanguageIndex(saved.Language);
+        LiveModel = LiveTranscript.SelectModel(saved.LiveModelId);
         TranslateLive = saved.LiveTranslation;
         LiveEnabled = saved.LiveTranscription;
         Update();
@@ -281,7 +296,7 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
         }
         Volatile.Write(ref session, recording);
         if (recording.Active && LiveEnabled)
-            _ = WatchSpeechAsync(recording, SpeechWorker.LanguageCode(SpeechLanguage), TranslateLive);
+            _ = WatchSpeechAsync(recording, LiveModel, SpeechWorker.LanguageCode(SpeechLanguage), TranslateLive);
         else if (!recording.Active)
             await RefreshHistoryAsync();
     }, UiText.Get("RecordingCouldNotStartCheckThe"));
@@ -371,25 +386,29 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
     internal async Task RefreshLiveModelAsync()
     {
         if (!LiveEnabled) return;
+        LiveModelChoice model = LiveModel;
+        string setup;
         try
         {
-            string model = await Task.Run(LiveTranscript.ModelStatus);
-            liveSetup = model switch
+            string status = await Task.Run(() => LiveTranscript.ModelStatus(model.Id));
+            setup = status switch
             {
                 "installed" => UiText.Get("LiveTranscriptionReadyForTheNext"),
-                "not_installed" => UiText.Get("InstallWhisperTinyMultilingualInModels"),
-                _ => UiText.Get("WhisperRuntimeUnavailable"),
+                "not_installed" => UiText.Format("InstallLiveModel", model.Name),
+                _ => UiText.Get("LocalRuntimeUnavailable"),
             };
         }
         catch (Exception error) when (error is InvalidOperationException or JsonException or TypeInitializationException
             or EntryPointNotFoundException)
         {
-            liveSetup = UiText.Get("CouldNotCheckTheTranscriptionModel");
+            setup = UiText.Get("CouldNotCheckTheTranscriptionModel");
         }
+        if (!LiveEnabled || model != LiveModel) return;
+        liveSetup = setup;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LiveSetupStatus)));
     }
 
-    private async Task WatchSpeechAsync(RecordingSession recording, string language, bool translate)
+    private async Task WatchSpeechAsync(RecordingSession recording, LiveModelChoice model, string language, bool translate)
     {
         using var worker = new CancellationTokenSource();
         liveWorker = worker;
@@ -409,7 +428,7 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
                 jobReason = reason;
                 string? message = stage switch
                 {
-                    "loading" => UiText.Get("LoadingWhisperTinyMultilingual"),
+                    "loading" => UiText.Format("LoadingLiveModel", model.Name),
                     "waiting_for_audio" => UiText.Get("WaitingForTheFirstSavedAudio"),
                     "listening" when lines.Length == 0 => UiText.Get("ListeningForSpeech"),
                     "listening" => UiText.Get("LiveTranscriptionActive"),
@@ -443,7 +462,7 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
             if (liveWorker != worker) return;
             result = profiled
                 ? await SpeechWorker.RunAsync(SpeechWorker.Request(new
-                    { op = "transcribe_live", session_id = recording.Id, language, translate, approved = true }),
+                    { op = "transcribe_live", session_id = recording.Id, model_id = model.Id, language, translate, approved = true }),
                     RefreshAsync, worker.Token)
                 : -34;
             await RefreshAsync("");
@@ -459,8 +478,8 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
                     0 => UiText.Get("TranscriptionComplete"),
                     -30 => UiText.Get("CouldNotReadOrSaveThe"),
                     -32 => UiText.Get("NoCommittedAudioForTranscription"),
-                    -33 => UiText.Get("InstallWhisperTinyMultilingualInModels"),
-                    -36 => UiText.Get("WhisperModelChecksumFailed"),
+                    -33 => UiText.Format("InstallLiveModel", model.Name),
+                    -36 => UiText.Get("ModelChecksumFailed"),
                     -37 => UiText.Get("AnotherLocalSpeechTaskIsRunning"),
                     -38 => jobReason switch
                     {
@@ -470,7 +489,7 @@ internal sealed class RecordingViewModel : INotifyPropertyChanged, IAsyncDisposa
                         "storage_pressure" => UiText.Get("TranscriptionPausedDueToLowStorage"),
                         _ => UiText.Get("TranscriptionDeferredResumeInSessions"),
                     },
-                    -34 => UiText.Get("DeviceCannotLoadWhisperSafelyCheck"),
+                    -34 => UiText.Format("DeviceCannotLoadLiveModel", model.Name),
                     -4 => UiText.Get("TranscriptionPausedResumeInSessions"),
                     _ => UiText.Get("LocalSpeechWorkerUnavailableRetryIn"),
                 };

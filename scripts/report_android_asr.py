@@ -9,7 +9,8 @@ import sys
 
 from check_asr_languages import ROOT, edits, units
 
-MODELS = ("sensevoice-small-gguf-q8-0", "sensevoice-small-gguf-q6-k", "nemotron-3-5-asr-streaming-0-6b-q4-k-m")
+MODELS = ("whisper-tiny-multilingual-q5-1", "sensevoice-small-gguf-q8-0", "sensevoice-small-gguf-q6-k",
+          "nemotron-3-5-asr-streaming-0-6b-q4-k-m")
 SPEECH_WORKER = "com.voiceledger.app:speech"
 
 

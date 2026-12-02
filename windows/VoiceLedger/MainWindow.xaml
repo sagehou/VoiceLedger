@@ -245,9 +245,11 @@
             <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
               <StackPanel>
               <TextBlock Text="{local:Loc Transcription}" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-              <CheckBox Content="{local:Loc LiveTranscription}" IsChecked="{Binding LiveEnabled}" IsEnabled="{Binding CanSelect}"
-                        ToolTip="{local:Loc UsesTheInstalledWhisperTinyMultilingual}" />
+              <CheckBox Content="{local:Loc LiveTranscription}" IsChecked="{Binding LiveEnabled}" IsEnabled="{Binding CanSelect}" />
               <StackPanel Margin="0,7,0,0" Visibility="{Binding LiveEnabled, Converter={StaticResource VisibleWhen}}">
+                <Label Content="{local:Loc LiveModelLabel}" Target="{Binding ElementName=LiveModelSelector}" Padding="0,0,0,4" />
+                <ComboBox x:Name="LiveModelSelector" ItemsSource="{Binding LiveModels}" DisplayMemberPath="Name"
+                          SelectedItem="{Binding LiveModel}" IsEnabled="{Binding CanConfigureSpeech}" Margin="0,0,0,8" />
                 <Label Content="{local:Loc LanguageAccessKey}" Target="{Binding ElementName=SpeechLanguagePicker}" Padding="0,0,0,4" />
                 <ComboBox x:Name="SpeechLanguagePicker" ItemsSource="{Binding SpeechLanguages}"
                           SelectedIndex="{Binding SpeechLanguage}" IsEnabled="{Binding CanConfigureSpeech}" />

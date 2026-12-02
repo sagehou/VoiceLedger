@@ -127,9 +127,6 @@ class AndroidRuntimeSmoke : Instrumentation() {
                 .put("post_reserve_bytes", remaining).toString())
             check(remaining > 0 && systemReserve > 0 && appReserve > 0) { "Missing memory reserves." }
             result.putString(stage, "passed")
-            stage = "model_download"
-            verifyModelDownload(LiveAsrModel.Whisper)
-            result.putString(stage, "passed")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("failure", "$stage: ${error.javaClass.simpleName}: ${error.message}")

@@ -198,8 +198,8 @@
   <data name="DeviceActive" xml:space="preserve">
     <value>可用</value>
   </data>
-  <data name="DeviceCannotLoadWhisperSafelyCheck" xml:space="preserve">
-    <value>设备无法安全加载 Whisper。请检查「本地模型」。</value>
+  <data name="DeviceCannotLoadLiveModel" xml:space="preserve">
+    <value>此设备无法安全加载 {0}。请检查「本地模型」。</value>
   </data>
   <data name="DeviceCapabilitiesUnavailable" xml:space="preserve">
     <value>无法获取设备能力</value>
@@ -342,8 +342,8 @@
   <data name="IncompatibleDevice" xml:space="preserve">
     <value>设备不兼容</value>
   </data>
-  <data name="InstallWhisperTinyMultilingualInModels" xml:space="preserve">
-    <value>请在「本地模型」中安装 Whisper Tiny 多语言模型。</value>
+  <data name="InstallLiveModel" xml:space="preserve">
+    <value>请在「本地模型」中安装 {0}。</value>
   </data>
   <data name="InsufficientAvailableRam" xml:space="preserve">
     <value>可用内存不足</value>
@@ -365,6 +365,9 @@
   </data>
   <data name="ListeningForSpeech" xml:space="preserve">
     <value>正在监听语音…</value>
+  </data>
+  <data name="LiveModelLabel" xml:space="preserve">
+    <value>本地转写模型</value>
   </data>
   <data name="LiveTranscript" xml:space="preserve">
     <value>实时转写</value>
@@ -390,8 +393,8 @@
   <data name="LoadingSessions" xml:space="preserve">
     <value>正在加载会话…</value>
   </data>
-  <data name="LoadingWhisperTinyMultilingual" xml:space="preserve">
-    <value>正在加载 Whisper Tiny 多语言模型…</value>
+  <data name="LoadingLiveModel" xml:space="preserve">
+    <value>正在加载 {0}…</value>
   </data>
   <data name="LocalModels" xml:space="preserve">
     <value>本地模型</value>
@@ -1110,9 +1113,6 @@
   <data name="UsesTheInstalledOpusMtModel" xml:space="preserve">
     <value>原文保存后使用已安装的 OPUS-MT 模型翻译。</value>
   </data>
-  <data name="UsesTheInstalledWhisperTinyMultilingual" xml:space="preserve">
-    <value>使用已安装的 Whisper Tiny 多语言模型。</value>
-  </data>
   <data name="VaultDeviceRemovedGeneration" xml:space="preserve">
     <value>设备已移除 · 请分享第 {0} 代恢复密钥。</value>
   </data>
@@ -1136,12 +1136,6 @@
   </data>
   <data name="Webdav" xml:space="preserve">
     <value>WebDAV</value>
-  </data>
-  <data name="WhisperModelChecksumFailed" xml:space="preserve">
-    <value>Whisper 模型校验失败。</value>
-  </data>
-  <data name="WhisperRuntimeUnavailable" xml:space="preserve">
-    <value>Whisper 运行时不可用。</value>
   </data>
   <data name="WindowsAudioDiscoveryFailed" xml:space="preserve">
     <value>Windows 无法检测音频设备</value>
