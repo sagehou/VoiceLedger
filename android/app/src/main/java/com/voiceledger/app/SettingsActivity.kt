@@ -84,7 +84,11 @@ private fun SettingsForm(
     openSync: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var preferences by remember(snapshot) { mutableStateOf(snapshot.preferences) }
+    var preferences by remember(snapshot) {
+        val defaults = snapshot.preferences.recording
+        val model = LiveAsrModel.fromId(defaults.liveModelId)
+        mutableStateOf(snapshot.preferences.copy(recording = defaults.copy(liveModelId = model.id)))
+    }
     var interfaceLanguage by remember(appLanguage) { mutableStateOf(appLanguage) }
     var saved by remember(snapshot) { mutableStateOf<AppPreferences?>(null) }
     var selectedService by remember { mutableStateOf(preferences.services.firstOrNull()?.id) }
@@ -95,7 +99,7 @@ private fun SettingsForm(
     BackHandler(enabled = saving) {}
     val recording = preferences.recording
     val services = preferences.services
-    val model = LiveAsrModel.entries.firstOrNull { it.id == recording.liveModelId } ?: LiveAsrModel.Whisper
+    val model = LiveAsrModel.fromId(recording.liveModelId)
     val footer: @Composable () -> Unit = {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column {
@@ -161,11 +165,13 @@ private fun SettingsForm(
                 preferences = preferences.copy(recording = recording.copy(liveTranscription = it))
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LiveModelPicker(model, enabled = !saving) {
+                preferences = preferences.copy(recording = recording.copy(liveModelId = it.id))
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LanguagePicker(recording.language, enabled = !saving, label = R.string.settings_language) {
                 preferences = preferences.copy(recording = recording.copy(language = it))
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LiveModelPicker(model, enabled = !saving) { preferences = preferences.copy(recording = recording.copy(liveModelId = it.id)) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             RecordingOption(R.string.settings_live_translation, recording.liveTranslation, !saving) {
                 preferences = preferences.copy(recording = recording.copy(liveTranslation = it))

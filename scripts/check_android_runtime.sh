@@ -77,7 +77,7 @@ for screen in recording settings sessions note; do
         test -s "artifacts/android-ui-$screen.png"
     fi
 done
-for stage in recording recording_pause_resume settings workspace device_profile sensevoice_memory model_download; do
+for stage in recording recording_pause_resume settings workspace device_profile sensevoice_memory; do
     grep -Fx "INSTRUMENTATION_RESULT: $stage=passed" artifacts/android-runtime.log
 done
 grep -Fx 'INSTRUMENTATION_CODE: -1' artifacts/android-runtime.log
@@ -148,7 +148,7 @@ for model in "${models[@]}"; do
     fi
     stop_sampler
     adb exec-out run-as com.voiceledger.app cat cache/asr-comparison.json > "$raw/$model.json"
-    python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "first_visible_partial_ms", "completion_after_stop_ms")})' < "$raw/$model.json"
+    python3 -c 'import json, sys; r = json.load(sys.stdin); print({key: r[key] for key in ("first_visible_text_ms", "text_during_capture", "final_during_capture", "worker_result", "completion_after_stop_ms")})' < "$raw/$model.json"
 done
 test "$benchmarks_passed" = true
 adb shell -T am force-stop com.voiceledger.app.test

@@ -1,11 +1,15 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using VoiceLedger;
 using VoiceLedger.Core;
 
 internal static class LiveSpeechSmoke
 {
-    internal static async Task RunAsync(string executable, string profile, string sample)
+    internal static async Task RunAsync(string executable, string profile, string sample,
+        string expectedLanguage = "en", string? comparison = null)
     {
+        const string model = LiveTranscript.SenseVoiceModelId;
         if (!DeviceProfiler.Capture(profile)) throw new InvalidOperationException("Device profile unavailable.");
         string recordings = Path.Combine(profile, "Recordings");
         using var store = new AudioStore(recordings);
@@ -30,17 +34,19 @@ internal static class LiveSpeechSmoke
         });
         string snapshot = Request(new { op = "live_transcript", session_id = session });
         var tracks = new Dictionary<Guid, string> { [track] = "Microphone" };
-        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var final = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clock = Stopwatch.StartNew();
+        var waiting = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var final = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string expectedCaption = $"{UiText.Get("Microphone")} · {SpeechWorker.LanguageName(expectedLanguage)}";
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         Task<int> worker = SpeechWorker.RunAsync(
-            Request(new { op = "transcribe_live", session_id = session, language = "auto", translate = false, approved = true }),
+            Request(new { op = "transcribe_live", session_id = session, model_id = model, language = "auto", translate = false, approved = true }),
             progress =>
             {
                 var report = LiveTranscript.Read(snapshot, progress, tracks);
-                if (report.Stage == "waiting_for_audio") waiting.TrySetResult();
-                if (report.Lines.Any(line => !line.IsPartial && line.Caption == "Microphone · English" && line.Text.Length > 0))
-                    final.TrySetResult();
+                if (report.Stage == "waiting_for_audio") waiting.TrySetResult(clock.ElapsedMilliseconds);
+                if (report.Lines.Any(line => !line.IsPartial && line.Caption == expectedCaption && line.Text.Length > 0))
+                    final.TrySetResult(clock.ElapsedMilliseconds);
                 return Task.CompletedTask;
             }, cancellation.Token, executable);
         try
@@ -51,11 +57,17 @@ internal static class LiveSpeechSmoke
             var samples = new float[bytes.Length / sizeof(float)];
             Buffer.BlockCopy(bytes, 0, samples, 0, bytes.Length);
             long end = 0;
+            long feedStarted = clock.ElapsedMilliseconds;
             for (int offset = 0; offset < samples.Length; )
             {
                 int count = Math.Min(samples.Length - offset, 2 * 48_000);
                 long start = end;
                 end += count * 1_000_000_000L / 48_000;
+                if (comparison is not null)
+                {
+                    long delay = feedStarted + end / 1_000_000 - clock.ElapsedMilliseconds;
+                    if (delay > 0) await Task.Delay(TimeSpan.FromMilliseconds(delay), cancellation.Token);
+                }
                 Guid chunk = Guid.NewGuid();
                 store.Write(new { op = "begin_chunk", id = chunk, trackId = track, epoch = 0, startNs = start, endNs = end });
                 store.Write(new
@@ -66,7 +78,7 @@ internal static class LiveSpeechSmoke
                 }, samples[offset..(offset + count)]);
                 offset += count;
             }
-            await WaitAsync(final.Task, worker, cancellation.Token, "English final while the manifest is recording");
+            await WaitAsync(final.Task, worker, cancellation.Token, $"{model} final in {expectedLanguage} while the manifest is recording");
             State(5, end);
             cancellation.CancelAfter(TimeSpan.FromSeconds(90));
             try
@@ -78,6 +90,26 @@ internal static class LiveSpeechSmoke
             catch (OperationCanceledException error)
             {
                 throw new TimeoutException("The Windows speech worker did not drain at Stop.", error);
+            }
+            if (comparison is not null)
+            {
+                using var transcript = JsonDocument.Parse(NativeCore.SpeechRequest(Request(new { op = "transcript_page", session_id = session })));
+                var evidence = new
+                {
+                    model, language = expectedLanguage,
+                    fixture_sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)),
+                    audio_ms = end / 1_000_000,
+                    worker_ready_ms = await waiting.Task,
+                    first_final_after_audio_start_ms = await final.Task - feedStarted,
+                    lines = transcript.RootElement.GetProperty("lines").EnumerateArray().Select(line => new
+                    {
+                        language = line.GetProperty("language").GetString(),
+                        text = line.GetProperty("text").GetString(),
+                    }).ToArray(),
+                };
+                File.WriteAllText(comparison, JsonSerializer.Serialize(evidence));
+                Console.WriteLine($"{model} reported a {expectedLanguage} final {evidence.first_final_after_audio_start_ms} ms after paced PCM started.");
+                return;
             }
             NativeCore.SpeechRequest(Request(new { op = "rename_session", session_id = session, text = "Studio review" }));
             NativeCore.SpeechRequest(Request(new

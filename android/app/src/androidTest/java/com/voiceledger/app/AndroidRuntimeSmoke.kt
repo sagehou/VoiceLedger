@@ -127,9 +127,6 @@ class AndroidRuntimeSmoke : Instrumentation() {
                 .put("post_reserve_bytes", remaining).toString())
             check(remaining > 0 && systemReserve > 0 && appReserve > 0) { "Missing memory reserves." }
             result.putString(stage, "passed")
-            stage = "model_download"
-            verifyModelDownload(LiveAsrModel.Whisper)
-            result.putString(stage, "passed")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("failure", "$stage: ${error.javaClass.simpleName}: ${error.message}")
@@ -149,7 +146,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
         try {
             store.save(original.copy(
                 recording = original.recording.copy(
-                    language = "ja", liveTranscription = true, liveTranslation = true, liveModelId = LiveAsrModel.Whisper.id,
+                    language = "ja", liveTranscription = true, liveTranslation = true, liveModelId = LiveAsrModel.SenseVoiceGgufQ6.id,
                 ),
                 services = listOf(config),
                 transcription = ModelDefault(config.id, "fixture-audio"),
@@ -157,7 +154,7 @@ class AndroidRuntimeSmoke : Instrumentation() {
             ))
             val restored = PreferencesStore(app, root).read().preferences
             check(restored.recording.language == "ja" && restored.recording.liveTranscription && restored.recording.liveTranslation)
-            check(restored.recording.liveModelId == LiveAsrModel.Whisper.id)
+            check(restored.recording.liveModelId == LiveAsrModel.SenseVoiceGgufQ6.id)
             check(restored.transcription == ModelDefault(config.id, "fixture-audio"))
             check(restored.summary == ModelDefault(config.id, "fixture-text"))
             val service = restored.services.single()
@@ -183,6 +180,11 @@ class AndroidRuntimeSmoke : Instrumentation() {
             AppLanguage.Japanese -> listOf("表示言語", "設定を保存", "システムに従う", "録音を開始")
             else -> listOf("Interface language", "Save settings", "Follow system", "Start recording")
         }
+        val liveModelLabel = when (selection(expected)) {
+            AppLanguage.SimplifiedChinese -> "实时转写模型"
+            AppLanguage.Japanese -> "リアルタイム文字起こしモデル"
+            else -> "Live transcription model"
+        }
         fun display(language: AppLanguage) = when (language) {
             AppLanguage.System -> system
             AppLanguage.SimplifiedChinese -> "简体中文"
@@ -193,11 +195,24 @@ class AndroidRuntimeSmoke : Instrumentation() {
             captureScreen(Intent(app, MainActivity::class.java), "recording-$expected", recording)
         }
 
+        val store = PreferencesStore(app)
+        if (expected == "system") {
+            val previous = store.read().preferences
+            store.save(previous.copy(recording = previous.recording.copy(liveModelId = "whisper-tiny-multilingual-q5-1")))
+        }
         val screen = startActivitySync(Intent(app, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            awaitVisible(label, display(selection(expected)), save)
+            val before = store.read().preferences.recording
+            val initialModel = LiveAsrModel.fromId(before.liveModelId)
+            awaitVisible(label, display(selection(expected)), save, liveModelLabel, app.getString(initialModel.label))
             if (expected != "system") saveScreenshot("settings-$expected")
-            val before = PreferencesStore(app).read().preferences.recording
+            val selectedModel = if (expected == "zh-Hans") {
+                val choice = LiveAsrModel.SenseVoiceGgufQ6
+                clickLabel(liveModelLabel)
+                clickLabel(app.getString(choice.label))
+                awaitVisible(liveModelLabel, app.getString(choice.label))
+                choice
+            } else initialModel
             clickLabel(label)
             clickLabel(display(selection(next)))
             clickLabel(save)
@@ -206,7 +221,13 @@ class AndroidRuntimeSmoke : Instrumentation() {
                 SystemClock.sleep(80)
             }
             check(AppLanguage.read(app) == selection(next)) { "Settings did not save the interface language." }
-            check(PreferencesStore(app).read().preferences.recording == before) { "Changing interface language changed recording defaults." }
+            val restored = store.read().preferences.recording
+            check(restored == before.copy(liveModelId = selectedModel.id)) { "Settings did not save the selected live model." }
+            if (expected == "system") {
+                check(restored.liveModelId == LiveAsrModel.SenseVoiceGguf.id) {
+                    "The retired preference did not migrate to SenseVoice Q8_0."
+                }
+            }
         } finally {
             runOnMainSync(screen::finish)
             waitForIdleSync()
@@ -535,12 +556,14 @@ class AndroidRuntimeSmoke : Instrumentation() {
                         append(samples)
                         append(silence)
                     }
+                    val textDuringCapture = firstTextMs.get() >= firstCommitMs && firstCommitMs >= 0
+                    val finalDuringCapture = firstFinalMs >= firstCommitMs && firstCommitMs >= 0
                     observing.set(false)
-                    check(firstTextMs.get() >= firstCommitMs && firstCommitMs >= 0) { "No visible text during recording." }
+                    check(textDuringCapture) { "No visible text during recording." }
                     if (model == LiveAsrModel.Nemotron) {
                         check(firstPartialMs.get() >= firstCommitMs) { "No visible streaming partial during recording." }
                     }
-                    check(firstFinalMs >= firstCommitMs) { "No final text during recording." }
+                    check(finalDuringCapture) { "No final text during recording." }
                     val stop = SystemClock.elapsedRealtime()
                     val saved = manifest.finish(StopRequest(CaptureEnd.User, frames * SECOND_NS / SAMPLE_RATE))
                     check(saved.gaps == 0 && !saved.unknownTail) { "Paced capture lost audio." }
@@ -549,19 +572,23 @@ class AndroidRuntimeSmoke : Instrumentation() {
                         SystemClock.sleep(50)
                     }
                     val finished = LiveSpeech.state.value
+                    val completedMs = SystemClock.elapsedRealtime() - stop
                     check(finished.result == 0) {
                         "Transcript result ${finished.result}, reason ${finished.reason}, processed ${finished.processedChunks} of ${saved.chunks} chunks."
                     }
-                    val completedMs = SystemClock.elapsedRealtime() - stop
                     val export = JSONObject().put("op", "export").put("session_id", manifest.sessionId).put("format", "json")
                     val transcript = JSONObject(NativeCore.speechRequest(speechRequest(app, export)).decodeToString())
                     return JSONObject().put("model", model.id)
                         .put("first_commit_ms", firstCommitMs)
-                        .put("first_visible_text_ms", firstTextMs.get())
+                        .put("first_visible_text_ms", firstTextMs.get().takeIf { it >= 0 } ?: JSONObject.NULL)
                         .put("first_visible_partial_ms", firstPartialMs.get().takeIf { it >= 0 } ?: JSONObject.NULL)
-                        .put("first_final_ms", firstFinalMs)
+                        .put("first_final_ms", firstFinalMs.takeIf { it >= 0 } ?: JSONObject.NULL)
+                        .put("text_during_capture", textDuringCapture)
+                        .put("final_during_capture", finalDuringCapture)
                         .put("stages_ms", JSONObject(stages))
-                        .put("completion_after_stop_ms", completedMs)
+                        .put("worker_result", finished.result ?: JSONObject.NULL)
+                        .put("worker_reason", finished.reason?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                        .put("completion_after_stop_ms", completedMs.takeIf { !finished.running } ?: JSONObject.NULL)
                         .put("max_commit_delay_ms", maxCommitDelayMs)
                         .put("committed_segments", saved.chunks)
                         .put("clips", clips)

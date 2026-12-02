@@ -180,9 +180,8 @@
     <string name="sync_machine">Machine</string>
     <string name="sync_revision_author">%1$s · %2$s</string>
     <string name="live_transcription">Live transcription</string>
-    <string name="live_model">Transcription model</string>
-    <string name="live_whisper">Whisper Tiny multilingual</string>
-    <string name="live_sensevoice">SenseVoice Small (ONNX)</string>
+    <string name="live_model">Live transcription model</string>
+    <string name="live_sensevoice">SenseVoice Small (ONNX INT8)</string>
     <string name="live_sensevoice_gguf">SenseVoice Small (GGUF Q8_0)</string>
     <string name="live_sensevoice_gguf_q6">SenseVoice Small (GGUF Q6_K)</string>
     <string name="live_nemotron">Nemotron 3.5 Streaming (Q4_K_M)</string>

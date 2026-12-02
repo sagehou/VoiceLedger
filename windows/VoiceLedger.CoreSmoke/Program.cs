@@ -4,9 +4,10 @@ using System.Globalization;
 using System.Security.Cryptography;
 using VoiceLedger.Core;
 
-if (args.Length == 4 && args[0] == "--live-speech")
+if ((args.Length is 4 or 6) && args[0] == "--live-speech")
 {
-    await LiveSpeechSmoke.RunAsync(args[1], args[2], args[3]);
+    if (args.Length == 4) await LiveSpeechSmoke.RunAsync(args[1], args[2], args[3]);
+    else await LiveSpeechSmoke.RunAsync(args[1], args[2], args[3], args[4], args[5]);
     return;
 }
 

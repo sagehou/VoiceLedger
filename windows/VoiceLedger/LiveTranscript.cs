@@ -10,9 +10,13 @@ internal sealed record LiveLine(string Caption, string Text, string? Translation
 
 internal static class LiveTranscript
 {
+    internal const string SenseVoiceModelId = "sensevoice-small-int8";
+    internal const string SenseVoiceModelName = "SenseVoice Small (ONNX INT8)";
+
     internal static string ModelStatus()
     {
-        using var report = JsonDocument.Parse(NativeCore.SpeechRequest(SpeechWorker.Request(new { op = "live_model" })));
+        string request = SpeechWorker.Request(new { op = "live_model", model_id = SenseVoiceModelId });
+        using var report = JsonDocument.Parse(NativeCore.SpeechRequest(request));
         return Text(report.RootElement, "status");
     }
 

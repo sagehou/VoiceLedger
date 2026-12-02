@@ -106,6 +106,7 @@ internal sealed class SettingsView : UserControl
         using var models = new ModelsView(dialog, () => recording.CanSelect, dialog.Close);
         dialog.Content = models;
         dialog.ShowDialog();
+        _ = recording.RefreshLiveModelAsync();
     }
 
     private void Build(PreferencesSnapshot snapshot)
@@ -142,6 +143,12 @@ internal sealed class SettingsView : UserControl
         live.IsChecked = saved.LiveTranscription;
         live.Margin = new Thickness(0, 10, 0, 6);
         recordingFields.Children.Add(live);
+        recordingFields.Children.Add(LedgerUi.Caption(UiText.Get("LiveTranscriptionModel")));
+        recordingFields.Children.Add(new TextBlock
+        {
+            Text = LiveTranscript.SenseVoiceModelName,
+            TextWrapping = TextWrapping.Wrap,
+        });
         language.SelectedIndex = SpeechWorker.LanguageIndex(saved.Language);
         Field(recordingFields, UiText.Get("TranscriptionLanguage"), language);
         translate.IsChecked = saved.LiveTranslation;
@@ -272,6 +279,7 @@ internal sealed class SettingsView : UserControl
                 MicrophoneId = (microphone.SelectedItem as DeviceChoice)?.Id,
                 SystemId = (system.SelectedItem as DeviceChoice)?.Id,
                 LiveTranscription = live.IsChecked == true,
+                LiveModelId = LiveTranscript.SenseVoiceModelId,
                 Language = SpeechWorker.LanguageCode(language.SelectedIndex),
                 LiveTranslation = translate.IsChecked == true,
             },

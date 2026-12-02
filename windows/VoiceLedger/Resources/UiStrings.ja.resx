@@ -198,8 +198,8 @@
   <data name="DeviceActive" xml:space="preserve">
     <value>利用可能</value>
   </data>
-  <data name="DeviceCannotLoadWhisperSafelyCheck" xml:space="preserve">
-    <value>Whisper を安全に読み込めません。「ローカルモデル」を確認してください。</value>
+  <data name="DeviceCannotLoadLiveModel" xml:space="preserve">
+    <value>{0} を安全に読み込めません。「ローカルモデル」を確認してください。</value>
   </data>
   <data name="DeviceCapabilitiesUnavailable" xml:space="preserve">
     <value>端末の性能情報を取得できません</value>
@@ -342,8 +342,8 @@
   <data name="IncompatibleDevice" xml:space="preserve">
     <value>この端末には対応していません</value>
   </data>
-  <data name="InstallWhisperTinyMultilingualInModels" xml:space="preserve">
-    <value>「ローカルモデル」で Whisper Tiny 多言語モデルをインストールしてください。</value>
+  <data name="InstallLiveModel" xml:space="preserve">
+    <value>「ローカルモデル」で {0} をインストールしてください。</value>
   </data>
   <data name="InsufficientAvailableRam" xml:space="preserve">
     <value>空きメモリが不足しています</value>
@@ -375,6 +375,9 @@
   <data name="LiveTranscriptionActive" xml:space="preserve">
     <value>ライブ文字起こし中。</value>
   </data>
+  <data name="LiveTranscriptionModel" xml:space="preserve">
+    <value>リアルタイム文字起こしモデル</value>
+  </data>
   <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
     <value>次の録音でライブ文字起こしを利用できます。</value>
   </data>
@@ -390,8 +393,8 @@
   <data name="LoadingSessions" xml:space="preserve">
     <value>セッションを読み込み中…</value>
   </data>
-  <data name="LoadingWhisperTinyMultilingual" xml:space="preserve">
-    <value>Whisper Tiny 多言語モデルを読み込み中…</value>
+  <data name="LoadingLiveModel" xml:space="preserve">
+    <value>{0} を読み込み中…</value>
   </data>
   <data name="LocalModels" xml:space="preserve">
     <value>ローカルモデル</value>
@@ -1110,9 +1113,6 @@
   <data name="UsesTheInstalledOpusMtModel" xml:space="preserve">
     <value>原文の保存後にインストール済みの OPUS-MT モデルで翻訳します。</value>
   </data>
-  <data name="UsesTheInstalledWhisperTinyMultilingual" xml:space="preserve">
-    <value>インストール済みの Whisper Tiny 多言語モデルを使用します。</value>
-  </data>
   <data name="VaultDeviceRemovedGeneration" xml:space="preserve">
     <value>端末を削除しました · 第 {0} 世代の復旧キーを共有してください。</value>
   </data>
@@ -1136,12 +1136,6 @@
   </data>
   <data name="Webdav" xml:space="preserve">
     <value>WebDAV</value>
-  </data>
-  <data name="WhisperModelChecksumFailed" xml:space="preserve">
-    <value>Whisper モデルのチェックサムが一致しません。</value>
-  </data>
-  <data name="WhisperRuntimeUnavailable" xml:space="preserve">
-    <value>Whisper ランタイムを利用できません。</value>
   </data>
   <data name="WindowsAudioDiscoveryFailed" xml:space="preserve">
     <value>Windows で音声デバイスを検出できませんでした</value>

@@ -198,8 +198,8 @@
   <data name="DeviceActive" xml:space="preserve">
     <value>Active</value>
   </data>
-  <data name="DeviceCannotLoadWhisperSafelyCheck" xml:space="preserve">
-    <value>Device cannot load Whisper safely. Check Models.</value>
+  <data name="DeviceCannotLoadLiveModel" xml:space="preserve">
+    <value>This device cannot safely load {0}. Check Local Models.</value>
   </data>
   <data name="DeviceCapabilitiesUnavailable" xml:space="preserve">
     <value>Device capabilities unavailable</value>
@@ -342,8 +342,8 @@
   <data name="IncompatibleDevice" xml:space="preserve">
     <value>Incompatible device</value>
   </data>
-  <data name="InstallWhisperTinyMultilingualInModels" xml:space="preserve">
-    <value>Install Whisper Tiny multilingual in Models.</value>
+  <data name="InstallLiveModel" xml:space="preserve">
+    <value>Install {0} in Local Models.</value>
   </data>
   <data name="InsufficientAvailableRam" xml:space="preserve">
     <value>Insufficient available RAM</value>
@@ -375,6 +375,9 @@
   <data name="LiveTranscriptionActive" xml:space="preserve">
     <value>Live transcription active.</value>
   </data>
+  <data name="LiveTranscriptionModel" xml:space="preserve">
+    <value>Live transcription model</value>
+  </data>
   <data name="LiveTranscriptionReadyForTheNext" xml:space="preserve">
     <value>Live transcription ready for the next recording.</value>
   </data>
@@ -390,8 +393,8 @@
   <data name="LoadingSessions" xml:space="preserve">
     <value>Loading sessions…</value>
   </data>
-  <data name="LoadingWhisperTinyMultilingual" xml:space="preserve">
-    <value>Loading Whisper Tiny multilingual…</value>
+  <data name="LoadingLiveModel" xml:space="preserve">
+    <value>Loading {0}…</value>
   </data>
   <data name="LocalModels" xml:space="preserve">
     <value>Local models</value>
@@ -1110,9 +1113,6 @@
   <data name="UsesTheInstalledOpusMtModel" xml:space="preserve">
     <value>Uses the installed OPUS-MT model after the source text is saved.</value>
   </data>
-  <data name="UsesTheInstalledWhisperTinyMultilingual" xml:space="preserve">
-    <value>Uses the installed Whisper Tiny multilingual model.</value>
-  </data>
   <data name="VaultDeviceRemovedGeneration" xml:space="preserve">
     <value>Device removed · Share the generation {0} recovery key.</value>
   </data>
@@ -1136,12 +1136,6 @@
   </data>
   <data name="Webdav" xml:space="preserve">
     <value>WebDAV</value>
-  </data>
-  <data name="WhisperModelChecksumFailed" xml:space="preserve">
-    <value>Whisper model checksum failed.</value>
-  </data>
-  <data name="WhisperRuntimeUnavailable" xml:space="preserve">
-    <value>Whisper runtime unavailable.</value>
   </data>
   <data name="WindowsAudioDiscoveryFailed" xml:space="preserve">
     <value>Windows audio discovery failed</value>

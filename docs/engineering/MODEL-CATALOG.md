@@ -4,7 +4,6 @@ Windows and Android open the same read-only catalog from the Models screen. The 
 
 | Candidate | Download | Peak RAM | Model terms |
 | --- | --- | --- | --- |
-| Whisper Tiny multilingual Q5_1 | 32,152,673 bytes | Upstream 273 MB estimate for the Tiny family. Target measurements pending. | [MIT](https://github.com/openai/whisper/blob/6e3be77e1a105e59086e3e21ff5f609fd6fa89a5/LICENSE) |
 | SenseVoice Small INT8 | 239,549,735 bytes, including the token table | Provisional 1.1 GB estimate. The API 35 emulator's speech process peaked at 980,652 KiB of RSS across install probes and paced inference with ARM64 translation. [Actions measurement](https://github.com/sagehou/VoiceLedger/actions/runs/45734214405/artifacts/15078975528) | [FunASR Model License](https://github.com/modelscope/FunASR/blob/58830eca4012644aac0c3218c3ccc7d98f003fda/MODEL_LICENSE) |
 | SenseVoice Small GGUF Q8_0 | 252,684,608 bytes | Provisional 650 MB estimate. The speech worker peaked at 519,032,832 bytes of RSS in the first paced Android APK comparison. [Actions measurement](https://github.com/sagehou/VoiceLedger/actions/runs/45740542409) | [FunASR Model License](https://huggingface.co/handy-computer/SenseVoiceSmall-gguf/blob/ff8f085a8fa2e5ccae0e849ef19ebc6dc18e608b/LICENSE) |
 | SenseVoice Small GGUF Q6_K | 196,438,336 bytes | Provisional 650 MB estimate shared with Q8_0. | [FunASR Model License](https://huggingface.co/handy-computer/SenseVoiceSmall-gguf/blob/ff8f085a8fa2e5ccae0e849ef19ebc6dc18e608b/LICENSE) |

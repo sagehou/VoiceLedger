@@ -179,9 +179,8 @@
     <string name="sync_machine">机器生成</string>
     <string name="sync_revision_author">%1$s · %2$s</string>
     <string name="live_transcription">实时转写</string>
-    <string name="live_model">转写模型</string>
-    <string name="live_whisper">Whisper Tiny 多语言</string>
-    <string name="live_sensevoice">SenseVoice Small (ONNX)</string>
+    <string name="live_model">实时转写模型</string>
+    <string name="live_sensevoice">SenseVoice Small (ONNX INT8)</string>
     <string name="live_sensevoice_gguf">SenseVoice Small (GGUF Q8_0)</string>
     <string name="live_sensevoice_gguf_q6">SenseVoice Small (GGUF Q6_K)</string>
     <string name="live_nemotron">Nemotron 3.5 Streaming (Q4_K_M)</string>

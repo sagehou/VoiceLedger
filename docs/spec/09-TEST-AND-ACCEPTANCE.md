@@ -38,7 +38,7 @@ Both:
 - AI failure and sync outage do not block capture.
 
 ## Gate G2 — Models and recommendation (evidence-led)
-- Compare multilingual Whisper Tiny quantized and SenseVoice INT8 on representative Windows and Android hardware; start with short, reproducible samples.
+- Test SenseVoice Small ONNX INT8 on representative Windows hardware and SenseVoice Small GGUF Q8_0 on representative Android hardware. Compare the other supported Android candidates with the same short, reproducible samples.
 - Report Chinese CER, English WER, Japanese CER and mixed-language behavior separately. Start with a small manually checked corpus (e.g. 10–20 utterances per language); expand only where results are ambiguous or before a wider release claim.
 - Measure cold/warm latency, RTF, peak process memory, CPU/thread count and device thermal/battery effects. Do not require every candidate to meet one universal score.
 - For real-time recommendation, RTF below 1 is the basic feasibility signal; <=0.7 is a desirable safety margin, not a universal hard gate. Slower models may still be recommended for deferred/post-session processing.
